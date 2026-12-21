@@ -89,8 +89,9 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
   `shared/`. Layer rules are in `docs/runbook.md` and enforced by `apps/client/test/architecture.test.ts`;
   only the director writes the stage. `director.test.ts` checks animated chips against the server
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
-  `runbook.md` (run/test/code map), `art-direction.md` (v1, under review), `credits.md`
-- `e2e/multitab.mcp.js`: 3-player browser check for the Playwright MCP
+  `runbook.md` (run/test/code map), `look-directions.md` (looks A/B/C, pick pending),
+  `art-direction.md` (v1 as built, replaced after the pick), `credits.md`, `shots/` (screenshots)
+- `e2e/multitab.mcp.js`: 3-player browser check; `e2e/shots.mcp.js`: screenshots at laptop sizes (Playwright MCP)
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
 ## Keep this file lean
