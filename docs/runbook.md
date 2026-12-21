@@ -53,7 +53,8 @@ flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → b
   with the profile above); MakeHuman system assets, clothes materials, hair materials from `files2.makehumancommunity.org/asset_packs/...`
   (`files.` refuses), unzipped into `<profile>/extensions/.user/user_default/mpfb/data`; Quaternius Universal Animation Library 1+2
   `opengameart.org/sites/default/files/universal_animation_library{,_2}standard.zip`; Universal Base Characters from
-  `quaternius.itch.io/universal-base-characters` (free download needs the real browser; curl's keys expire).
+  `quaternius.itch.io/universal-base-characters` (free download needs the real browser; curl's keys expire). Copies of every download are kept in
+  `%LOCALAPPDATA%/poker_game/downloads/` (audio packs too: `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir).
 - **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
   is the default (decision 44). `BLENDER=` overrides the Blender path.
 
