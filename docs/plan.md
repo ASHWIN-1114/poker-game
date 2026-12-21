@@ -22,7 +22,7 @@
 | **Current task** | 2.3 Board cards (Phase 1 waits on Y2) |
 | **State** | New art direction (session 5): a realistic, cozy casino card room with modelled, stylized characters and a detailed environment; drafted in `art-direction.md` v2. The tabletop look test (A/B/C) is deleted. 2.1 and 2.2 done; 182 tests and typecheck green |
 | **Next action** | 2.3: bigger board cards with the v2 face design (large indices on cream stock, wine back with brass crest) and a clear winning-five highlight (rim + lift, not the current yellow tint). Board card size feeds the `framing.test.ts` card floors |
-| **Waiting on you** | **Y2:** review the art-direction draft, and pick where the characters come from and the art budget. It unblocks 1.4 → 1.6 (vertical slice) → Phases 4–5 |
+| **Waiting on you** | **Y5:** OK to install Blender with `winget` (unblocks 1.5 → 1.6 vertical slice). Also read the `art-direction.md` v2 draft when you can |
 | **Last updated** | 2026-12-21, session 5 |
 
 ---
@@ -31,17 +31,15 @@
 
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
-| Y2 | Read `art-direction.md` v2; pick the character source (a CC0 modular base, b AI-generated cast + Mixamo rig, c paid stylized pack, or test a and b side by side) and an art budget ($0 / up to ~$80 / more) | Characters are the biggest single piece of the new look; the source decides quality, cost and how customization works | 1.4 | **open** |
 | Y3 | Maybe: download a sound pack by hand if the site blocks automated downloads | CC0 sounds | 3.1 | later |
 | Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
-| Y5 | Install Blender (free, blender.org) | Now required: room assembly, light baking and character prep run as Blender scripts | 1.5 | soon |
+| Y5 | OK for Claude to install Blender with `winget` (or install it yourself from blender.org) | Required: room assembly, light baking and character prep run as Blender scripts | 1.5 | **asked** |
 | Y6 | Open `?perf` on your laptop with 9–15 players, tell me the fps | The test browser has no GPU | 6.2 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | 6.3 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | 6.4 | later |
 | Y9 | Look at the vertical slice (`?slice`, screenshots) and approve or redirect | Proves the look in the real engine before the big rebuild | 1.6 | later |
-| Y10 | Maybe: a free Meshy account | Only if Y2 picks the AI-generated cast (b) | 1.6 | later |
 
-Answered: Y1 (first brief, F13: tabletop; replaced by F14: realistic cozy casino, stylized modelled characters, detailed room).
+Answered: Y1 (first brief, F13: tabletop; replaced by F14: realistic cozy casino, stylized modelled characters, detailed room). Y2 (budget $0; Claude picks the free source, decision 40).
 
 ---
 
@@ -69,7 +67,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 ### Phase 1: Prove the new look (needs you)
 - [-] **1.1–1.2** Tabletop brief and the A/B/C look test. Dropped: you rejected all three (F14); code, shots and doc deleted (decision 38).
 - [x] **1.3** Art direction v2 drafted from F14: setting, light, palette, room in three rings, "not Roblox" rules, character build, UI materials, sound, perf budget (`art-direction.md`).
-- [!] **1.4** Character source and budget (Y2). Options: (a) CC0 modular base (e.g. Quaternius base characters + outfits), restyled with our materials; (b) AI-generated cast (Meshy free tier is CC BY) rigged and animated with Mixamo; (c) a paid stylized modular pack. *My recommendation:* try (a) and (b) side by side in 1.6; buy (c) only if both fall short.
+- [x] **1.4** Character source (Y2: $0 budget, Claude's pick, decision 40): two free CC0 candidates tested side by side in 1.6: (a) Quaternius Universal Base Characters, restyled; (b) stylized humans from MPFB (MakeHuman for Blender) with its CC0 clothes and hair. Both animated with the Quaternius Universal Animation Library (CC0, one rig, sitting clips). Hats, glasses and other rigid props are modelled by script in Blender. The winner of 1.6 becomes the cast.
 - [ ] **1.5** Asset tooling: Blender (Y5) driven by scripts in `tools/blender/` (assemble, bake lightmaps, export glTF), a `gltf-transform` optimise step (meshopt + KTX2), folder and naming rules, credits checks. *Done when:* one prop goes from source file to an optimised glTF in the game with one command.
 - [ ] **1.6** Vertical slice at `?slice`: the real table plus one corner of the room (bar shelf, rainy window, sconce) with baked light; two seated characters from the 1.4 source(s) playing idle, bet and fold; v2 card faces and clay chips. Screenshots at 1280×720 and 1920×1080, draw calls and texture memory measured. *Done when:* you approve it (Y9).
 - [ ] **1.7** Lock it: art-direction v2 final (updated from the slice), `docs/ui-kit.md` (components, type, colour, motion), `docs/audio.md` (sound palette). Remove `?slice`.
@@ -164,3 +162,4 @@ design-changing decisions.
 - **S5, later**: 2.1 done: compact two-row action bar with chat/emote dock buttons in one bottom strip, Seat ▾ menu in the top bar, one-line badges, HUD stacked above 3D labels, throw targets in a grid. `shots.mcp.js` measures overlaps and console errors. 177 tests green; 30/30 shots layout ok. Next: 2.2.
 - **S5, later**: 2.2 done: hero hand layer (pop, flip, hover lift, showdown glow, fold drop), nameplate badge, hero zone in the camera fit and in `shots.mcp.js` (auto-rebuy confirmed working). 182 tests green; 30/30 layout ok. Next: 2.3.
 - **S5, later**: You rejected all three tabletop looks (F14): realistic cozy casino, stylized modelled characters (not Roblox-like), a detailed complete room. Look test deleted; `art-direction.md` rewritten as v2 draft; Phases 1, 4 and 5 replanned around a vertical slice, modelled and rigged characters, a baked room and Blender tooling. Waiting on Y2 (character source, budget). Next: 2.3.
+- **S5, later**: Y2 answered ($0, Claude picks). Decision 40: test Quaternius base characters vs MPFB humans in the slice, Quaternius animation library for both. Asked to install Blender via winget (Y5).

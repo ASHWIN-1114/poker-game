@@ -66,11 +66,14 @@ Built in three rings, with detail falling off with distance:
 Stylized adults who'd belong in this room: card-room regulars from a timeless 1950s–60s flavour.
 - **Built as:** one rigged base body (two builds) with swappable parts on the same skeleton: heads/faces,
   hair, hats, outfits, accessories. Merged into one skinned mesh per player at load (one draw call).
-  **Where the base comes from is decision Y2** (plan.md): a CC0 modular base, an AI-generated cast rigged
-  with Mixamo, or a paid stylized pack. Phase 1 tests the choice in the real room first.
+  **Source (decision 40, $0):** free CC0 only. Two candidates go head to head in the plan 1.6 slice:
+  Quaternius Universal Base Characters (restyled) and stylized MPFB / MakeHuman humans with their CC0
+  clothes and hair. Animation from the Quaternius Universal Animation Library (CC0). Rigid props (hats,
+  glasses, bow ties) are modelled by script in Blender and attached to bones.
 - **Seated, always:** forearms on the rail, chips and cards within reach. Animations from one shared clip
   library (Mixamo or the base's own): idle variants, think (tapping fingers, rubbing chin), check (knock),
   bet (slide chips), fold (toss and sit back), all-in (shove), win (gather the pot), lose (slump), away (doze).
+  Clips the library lacks are keyed by hand in Blender on the same rig.
 - **Faces:** expressions by swapping painted eye and mouth textures (cheap, readable), plus blinks and glances.
 - **Customization (F11):** every item belongs in this room: fedora, flat cap, newsboy, beret, no hat;
   waistcoat, suit jacket, cardigan, dress, rolled shirt sleeves; glasses, round specs, bow tie, pearls,
