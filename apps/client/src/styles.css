@@ -839,6 +839,25 @@ kbd {
 .badge.mine.acting {
   transform: scale(1.06);
 }
+.side-pot-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(28, 20, 24, 0.78);
+  border: 1px solid rgba(200, 161, 90, 0.45);
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+  white-space: nowrap;
+}
+.side-pot-pill span {
+  font-family: var(--sans);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(241, 230, 208, 0.7);
+  margin-right: 3px;
+}
 .timer {
   position: absolute;
   left: -20px;

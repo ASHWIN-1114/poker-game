@@ -1,42 +1,26 @@
 // Every chip in one InstancedMesh (stacks, bets, the pot and chips in flight): one draw call.
 // The edge spots and face inlay are drawn procedurally in the shader, tinted per instance.
+// Piles at rest are built by chipBreakdown (shared/chips.ts), so they always add up to their label
+// exactly (plan 2.4). Chips in flight are only a gesture: a handful, whatever the amount.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { useApp } from "../state/store";
 import { useStage, type Stage } from "../state/stage";
-import { CHIP, POT_SPOT, type SeatSpot } from "./layout";
+import { chipBreakdown, splitPot } from "../shared/chips";
+import { CHIP, POT_SPOT, potPileSpot, type SeatSpot } from "./layout";
 import { Mover } from "./motion";
 
-export const DENOMS = [
-  { v: 5000, c: "#C8A15A" },
-  { v: 1000, c: "#6A3E8C" },
-  { v: 500, c: "#2A2628" },
-  { v: 100, c: "#2F7A4E" },
-  { v: 25, c: "#2F5C9A" },
-  { v: 5, c: "#B8322C" },
-  { v: 1, c: "#E8E0CE" },
-];
-const COLORS = DENOMS.map((d) => new THREE.Color(d.c));
+/** Colour per chip value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
+const CHIP_COLORS = ["#C8A15A", "#6A3E8C", "#2A2628", "#2F7A4E", "#2F5C9A", "#B8322C", "#E8E0CE"];
+const COLORS = CHIP_COLORS.map((c) => new THREE.Color(c));
 const PILE_CAP = 1400;
 const FLIERS = 72;
 const COLUMN = 12;
 
-/** Chips for an amount: big enough denominations that a pile reads as a pile, capped in count. */
-export function breakdown(amount: number, minChips = 5, maxChips = 48): number[] {
-  const out: number[] = [];
-  if (amount <= 0) return out;
-  let start = DENOMS.findIndex((d) => amount / d.v >= minChips);
-  if (start === -1) start = DENOMS.length - 1;
-  let left = amount;
-  for (let i = start; i < DENOMS.length && out.length < maxChips; i++) {
-    while (left >= DENOMS[i].v && out.length < maxChips) {
-      out.push(i);
-      left -= DENOMS[i].v;
-    }
-  }
-  return out;
-}
+/** The pot's piles: main pot first, then side pots, from the server's pot list. */
+const viewPots = () => useApp.getState().view?.hand?.pot.pots ?? [];
 
 function chipGeometry() {
   const side = new THREE.CylinderGeometry(CHIP.r, CHIP.r, CHIP.h, 32, 1, true);
@@ -101,8 +85,21 @@ interface PileSpec {
   normal: THREE.Vector3;
 }
 
-function layoutPile(amount: number, spec: PileSpec, out: { pos: THREE.Vector3; denom: number; seed: number }[], seed: number, pot = false) {
-  const chips = breakdown(amount, pot ? 8 : 5, pot ? 90 : 48);
+/**
+ * Lay out one pile: a column per chip value (taller values split into more columns of ≤ COLUMN),
+ * columns side by side along `tangent`, extra rows towards the table centre. `grow` "centre" spreads
+ * columns both ways (bets, pot); "out" grows only along +tangent, so a player's stack spreads away
+ * from their cards instead of into them.
+ */
+function layoutPile(
+  amount: number,
+  spec: PileSpec,
+  out: { pos: THREE.Vector3; denom: number; seed: number }[],
+  seed: number,
+  pot = false,
+  grow: "centre" | "out" = "centre",
+) {
+  const chips = chipBreakdown(amount, pot ? 8 : 6, pot ? 60 : 40);
   // Group by denomination: each denomination gets its own column(s).
   const cols: number[][] = [];
   let last = -1;
@@ -116,7 +113,7 @@ function layoutPile(amount: number, spec: PileSpec, out: { pos: THREE.Vector3; d
   cols.forEach((col, ci) => {
     const row = Math.floor(ci / perRow);
     const inRow = Math.min(perRow, cols.length - row * perRow);
-    const x = (ci % perRow) - (inRow - 1) / 2;
+    const x = grow === "out" ? ci % perRow : (ci % perRow) - (inRow - 1) / 2;
     col.forEach((d, k) => {
       const s = seed + ci * 31 + k;
       const pos = spec.origin
@@ -180,7 +177,7 @@ export function Chips({ spots }: Props) {
       return m;
     };
     const fly = (from: string, to: string, amount: number, now: number, delay: number) => {
-      const chips = breakdown(amount, 3, 6);
+      const chips = chipBreakdown(amount, 3, 6).slice(0, 6);
       const a = where(from);
       const b = where(to);
       chips.forEach((d, i) => {
@@ -202,6 +199,8 @@ export function Chips({ spots }: Props) {
         const potUp = st.pot > prev.pot;
         const potDown = st.pot < prev.pot;
         let gatherDelay = 0;
+        // The pot grows bet by bet as each bet's chips land, never jumping to the total early.
+        let potSoFar = prev.pot;
         for (const s of st.seats) {
           const p = prev.seats[s.seat];
           if (!spots[s.seat] || !s.memberId || p.memberId !== s.memberId) continue;
@@ -214,7 +213,8 @@ export function Chips({ spots }: Props) {
           } else if (dBet < 0 && potUp) {
             const land = fly(`b${s.seat}`, "pot", -dBet, now, gatherDelay);
             gatherDelay += 0.05;
-            state.pending.push({ at: now + land, key: "pot", amount: st.pot });
+            potSoFar = Math.min(st.pot, potSoFar - dBet);
+            state.pending.push({ at: now + land, key: "pot", amount: potSoFar });
             next.delete("pot");
           } else if (dBet < 0 && dStack > 0) {
             const land = fly(`b${s.seat}`, `s${s.seat}`, -dBet, now, 0);
@@ -238,12 +238,25 @@ export function Chips({ spots }: Props) {
     });
   }, [spots, state, tmp]);
 
+  // Side pots appear or change: re-lay the pot piles.
+  useEffect(() => {
+    let last = JSON.stringify(viewPots());
+    return useApp.subscribe(() => {
+      const now = JSON.stringify(viewPots());
+      if (now !== last) {
+        last = now;
+        state.dirty = true;
+      }
+    });
+  }, [spots, state, tmp]);
+
   useFrame(() => {
     const now = performance.now() / 1000;
     if (state.pending.length) {
       const due = state.pending.filter((p) => p.at <= now);
       if (due.length) {
-        for (const p of due) state.shown.set(p.key, p.amount);
+        // In order of landing; a later bet's pot total never goes below an earlier one's.
+      for (const p of due.sort((a, b) => a.at - b.at)) state.shown.set(p.key, p.key === "pot" ? Math.max(p.amount, state.shown.get("pot") ?? 0) : p.amount);
         state.pending = state.pending.filter((p) => p.at > now);
         state.dirty = true;
       }
@@ -259,12 +272,16 @@ export function Chips({ spots }: Props) {
         seed += 101;
         if (amount <= 0) continue;
         if (key === "pot") {
-          layoutPile(amount, { origin: POT_SPOT, tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed, true);
+          const piles = splitPot(amount, viewPots());
+          piles.forEach((a, i) =>
+            layoutPile(a, { origin: potPileSpot(i, piles.length), tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true),
+          );
           continue;
         }
         const spot = spots[Number(key.slice(1))];
         if (!spot) continue;
-        layoutPile(amount, { origin: key[0] === "s" ? spot.stack : spot.bet, tangent: spot.tangent, normal: spot.normal }, state.piles, seed);
+        const isStack = key[0] === "s";
+        layoutPile(amount, { origin: isStack ? spot.stack : spot.bet, tangent: spot.tangent, normal: spot.normal }, state.piles, seed, false, isStack ? "out" : "centre");
       }
     }
     const im = mesh.current;

@@ -15,7 +15,7 @@ Open http://localhost:5173, make a character, **Create a room**, then **Sit here
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (182 unit tests: engine, server, client), `npm run typecheck`.
+Tests: `npm test` (194 unit tests: engine, server, client), `npm run typecheck`.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -86,7 +86,7 @@ apps/client/src
 | `scene/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), camera home |
 | `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
-| `scene/Chips.tsx` | One InstancedMesh for every chip; piles, bets, pot, chips in flight |
+| `scene/Chips.tsx` | One InstancedMesh for every chip; piles (exact, from `shared/chips.ts`), bets, pot and side-pot piles, chips in flight |
 | `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by modelled, rigged characters in plan 4.5 |
 | `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
 | `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
@@ -96,10 +96,10 @@ apps/client/src
 | `scene/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/*` | Home (create/join) and character creator with live preview |
-| `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room) |
+| `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room), `chips.ts` (exact chip breakdown and side-pot split, pure, `test/chips.test.ts`) |
 | `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
 | `e2e/shots.mcp.js` | Screenshot pass at the plan 2.7 sizes; reports badge/strip overlaps and console errors per shot |
 
-Tests: `npm test` runs engine, server and client tests (182).
+Tests: `npm test` runs engine, server and client tests (194).

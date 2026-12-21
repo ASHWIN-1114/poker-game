@@ -20,7 +20,7 @@ const ALLOWED: Record<string, string[]> = {
   lobby: ["state", "audio", "shared", "scene"], // the character creator previews scene/Character
 };
 /** Folders that must stay free of React and three.js (pure logic). */
-const PURE = ["director", "shared/format.ts", "shared/nav.ts", "shared/emotes.ts"];
+const PURE = ["director", "shared/format.ts", "shared/nav.ts", "shared/emotes.ts", "shared/chips.ts"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

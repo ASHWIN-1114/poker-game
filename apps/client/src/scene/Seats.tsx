@@ -11,7 +11,9 @@ import { useUi } from "../state/ui";
 import { CountUp } from "../shared/CountUp";
 import { Character } from "./Character";
 import { heroLayout } from "./framing";
-import { POT_SPOT, type SeatSpot } from "./layout";
+import { POT_SPOT, potPileSpot, type SeatSpot } from "./layout";
+import { splitPot } from "../shared/chips";
+import { fmt } from "../shared/format";
 
 interface MoodState {
   mood: Mood;
@@ -170,13 +172,29 @@ function PotLabel() {
   const pot = useStage((s) => s.pot);
   const bets = useStage((s) => s.seats.reduce((a, x) => a + x.bet, 0));
   const kick = useStage((s) => s.potKick);
+  const potsKey = useApp((s) => JSON.stringify(s.view?.hand?.pot.pots.map((p) => p.amount) ?? []));
+  const pots = useMemo(() => (JSON.parse(potsKey) as number[]).map((amount) => ({ amount })), [potsKey]);
+  const piles = splitPot(pot, pots);
   if (pot + bets <= 0) return null;
   return (
-    <Html position={[POT_SPOT.x, 0.02, POT_SPOT.z - 0.12]} center zIndexRange={[5, 0]}>
-      <div className="pot-label" key={kick}>
-        <span className="pot-word">Pot</span> <CountUp value={pot + bets} />
-      </div>
-    </Html>
+    <>
+      <Html position={[POT_SPOT.x, 0.02, POT_SPOT.z - 0.12]} center zIndexRange={[5, 0]}>
+        <div className="pot-label" key={kick}>
+          <span className="pot-word">Pot</span> <CountUp value={pot + bets} />
+        </div>
+      </Html>
+      {/* Side pots: each pile gets its own exact label under it. */}
+      {piles.length > 1 &&
+        piles.map((amount, i) =>
+          amount > 0 ? (
+            <Html key={i} position={potPileSpot(i, piles.length).setZ(POT_SPOT.z + 0.1).toArray()} center zIndexRange={[5, 0]}>
+              <div className="side-pot-pill">
+                <span>{i === 0 ? "Main" : `Side ${i}`}</span> {fmt(amount)}
+              </div>
+            </Html>
+          ) : null,
+        )}
+    </>
   );
 }
 

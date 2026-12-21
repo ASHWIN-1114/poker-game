@@ -113,6 +113,8 @@ export function seatSpots(count: number, anchor: number): SeatSpot[] {
 /** Board card positions, left to right as seen from the camera. */
 export const boardSpot = (i: number) => new THREE.Vector3((i - 2) * (CARD.w * BOARD_SCALE + 0.03), 0, 0.05);
 export const POT_SPOT = new THREE.Vector3(0, 0, -0.27);
+/** Where pile `i` of `n` pot piles sits (main pot, then side pots, left to right). */
+export const potPileSpot = (i: number, n: number) => POT_SPOT.clone().setX((i - (n - 1) / 2) * 0.27);
 export const DECK_SPOT = new THREE.Vector3(0.62, 0.02, -0.42);
 export const MUCK_SPOT = new THREE.Vector3(-0.1, 0.0, -0.2);
 
