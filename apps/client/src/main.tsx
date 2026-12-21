@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
@@ -73,4 +73,16 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+// ?look opens the art-direction look test (plan 1.2; removed once the look is locked).
+const LookTest = lazy(() => import("./looktest/LookTest").then((m) => ({ default: m.LookTest })));
+const isLookTest = new URLSearchParams(location.search).has("look");
+
+createRoot(document.getElementById("root")!).render(
+  isLookTest ? (
+    <Suspense fallback={null}>
+      <LookTest />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

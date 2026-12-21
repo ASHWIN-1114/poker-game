@@ -18,10 +18,10 @@ marker, and carries on. Everything else is reference:
 
 | | |
 |---|---|
-| **Current task** | 1.2 Present 2–3 directions with look tests |
-| **State** | Not started. Phase 0 is complete. |
-| **Next action** | Write `docs/look-directions.md` (A/B/C) and build the look test (`?look=A`, keys 1–3) in `apps/client/src/looktest/` |
-| **Waiting on you** | Nothing right now (Y1 answered roughly, see feedback.md F13) |
+| **Current task** | 1.3 You pick a direction (Y2). Meanwhile: 2.1 Camera framing |
+| **State** | 1.2 done: three directions are written up and can be opened in the browser. 1.3 is blocked until you pick one. |
+| **Next action** | When you pick: lock it (1.3 → 1.4). Until then, per the order rule, start 2.1 (camera fit to aspect ratio) on the current table |
+| **Waiting on you** | **Y2: pick A, B or C** (or a mix), see look-directions.md and `docs/shots/looktest/` |
 | **Last updated** | 2026-12-21, session 3 |
 
 ---
@@ -60,7 +60,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
 | Y1 | Name 2–5 games (any genre) whose look you'd call "an actual game", and say what you like in each: characters, menus, lighting, anything | Sets the target for the new style; I'll turn it into 2–3 concrete directions | 1.1 | answered (F13: tabletop board-game feel, a unique blend) |
-| Y2 | Pick one of the 2–3 directions I present | The style gets locked and everything follows it | 1.3 | later |
+| Y2 | Pick one of the 3 directions (A Peg & Paint, B Vinyl Club, C Pop-up Board) or a mix: open `?look`, keys 1–3 | The style gets locked and everything follows it | 1.3 | **open** |
 | Y3 | Maybe: download a sound pack by hand, if the site blocks automated downloads | CC0 sounds; I'll try first and give you the exact link if needed | 3.1 | later |
 | Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
 | Y5 | Maybe: install Blender (free) | Only if the chosen character approach needs it (decided in 1.3) | 4.4 | later |
@@ -94,8 +94,8 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 
 ### Phase 1: Choose the new look (needs you)
 - [x] **1.1** Collect references → [look-references.md](look-references.md): your answer to Y1 (F13: tabletop board-game feel, everything visible, a unique blend, not a copy), plus my own shortlist of stylized, professional games for comparison.
-- [ ] **1.2** Present 2–3 directions. Each has a palette, a character approach (how the characters are built and what they look like), a UI style, a background idea and references, plus a quick in-engine look test you can open in the browser.
-- [ ] **1.3** You pick (Y2). Choose how characters are built:
+- [x] **1.2** Present 2–3 directions → [look-directions.md](look-directions.md), look test at `?look` (code in `apps/client/src/looktest/`, throwaway), screenshots in `docs/shots/looktest/`. Each has a palette, a character approach (how the characters are built and what they look like), a UI style, a background idea and references, plus a quick in-engine look test you can open in the browser.
+- [!] **1.3** You pick (Y2). Choose how characters are built:
   (a) a modelled, rigged base character made for this game, with accessory slots;
   (b) a free CC0 character kit, restyled;
   (c) better procedural shapes and shading. I'll recommend one in 1.2.
@@ -191,3 +191,4 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - **S2** (2026-12-21): Velvet Room client: table, characters, director, HUD, lobby, placeholder sounds. Three-tab Playwright check played full hands.
 - **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Restructure (0.4): layer rules plus a test, the director split into a pure script, client tests (113 total), and a rebuy-stack bug fixed. Docs cleaned (old art options and folder map removed). Browser check with 3 players OK. Waiting for "start".
 - **S3, later**: 0.3 done: 16 baseline shots plus findings in `docs/shots/baseline/README.md`; new reusable `e2e/shots.mcp.js`. Next: 1.1.
+- **S3, later**: 1.1 (look-references.md) and 1.2 done: three directions plus an in-browser look test (`?look`, keys 1–3) with a hero-card layer preview. I recommend A with B's bold UI shapes. Waiting on Y2.

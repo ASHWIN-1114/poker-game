@@ -1,0 +1,74 @@
+/* Look test UI samples, one style per direction. Throwaway (plan 1.4). */
+.lk { position: fixed; inset: 0; overflow: hidden; }
+.lk canvas { display: block; }
+.lk-ui { position: absolute; inset: 0; pointer-events: none; }
+.lk-ui > * { pointer-events: auto; }
+.lk-noui .lk-ui, .lk-noui .lk-badge, .lk-noui .lk-pot { display: none; }
+
+.lk-top { position: absolute; left: 20px; bottom: 92px; max-width: 420px; }
+.lk-title { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+.lk-key { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 18px; }
+.lk-tag { margin-top: 4px; font-size: 14px; opacity: 0.9; }
+.lk-help { margin-top: 6px; font-size: 12px; opacity: 0.7; }
+.lk-room { position: absolute; right: 20px; top: 18px; padding: 8px 14px; font-size: 14px; }
+.lk-actions { position: absolute; right: 28px; bottom: 26px; display: flex; gap: 12px; }
+.lk-btn { font-size: 18px; padding: 14px 22px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.lk-btn kbd { font-size: 11px; padding: 2px 6px; border-radius: 5px; font-family: inherit; opacity: 0.8; }
+.lk-emotes { position: absolute; left: 20px; bottom: 26px; display: flex; gap: 6px; padding: 6px; }
+.lk-emote { width: 40px; height: 40px; font-size: 22px; cursor: pointer; border: none; background: transparent; }
+.lk-badge { padding: 6px 12px; text-align: center; white-space: nowrap; position: relative; }
+.lk-name { font-size: 13px; font-weight: 700; }
+.lk-stack { font-size: 18px; font-weight: 800; line-height: 1.1; }
+.lk-pot { padding: 6px 14px; font-size: 13px; white-space: nowrap; letter-spacing: 0.08em; }
+.lk-pot b { font-size: 20px; letter-spacing: 0; margin-left: 6px; }
+.lk-timer { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 4px; border-radius: 2px; }
+
+/* A. Peg & Paint: printed cardboard tokens with ink outlines, wooden trays */
+.lk-A { font-family: "Inter Variable", system-ui, sans-serif; color: #2B2A33; }
+.lk-A .lk-title, .lk-A .lk-stack, .lk-A .lk-pot b, .lk-A .lk-btn { font-family: "Fraunces Variable", serif; }
+.lk-A .lk-top { color: #F4EBDD; text-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+.lk-A .lk-key { background: #E7B73A; color: #2B2A33; border: 3px solid #2B2A33; text-shadow: none; }
+.lk-A .lk-room, .lk-A .lk-badge, .lk-A .lk-pot { background: #F4EBDD; border: 3px solid #2B2A33; border-radius: 12px; box-shadow: 0 4px 0 #2B2A33, 0 8px 14px rgba(0,0,0,0.35); }
+.lk-A .lk-badge.turn { background: #E7B73A; }
+.lk-A .lk-timer { background: #E0533D; }
+.lk-A .lk-btn { border: 3px solid #2B2A33; border-radius: 14px; box-shadow: 0 5px 0 #2B2A33, 0 10px 18px rgba(0,0,0,0.35); color: #2B2A33; font-weight: 800; }
+.lk-A .lk-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #2B2A33; }
+.lk-A .lk-btn.fold { background: #F4EBDD; }
+.lk-A .lk-btn.call { background: #2E8C86; color: #F4EBDD; }
+.lk-A .lk-btn.raise { background: #E7B73A; }
+.lk-A .lk-btn kbd { background: rgba(43,42,51,0.15); }
+.lk-A .lk-emotes { background: #8A5A3C; border: 3px solid #2B2A33; border-radius: 16px; box-shadow: inset 0 3px 0 rgba(255,255,255,0.15), 0 6px 14px rgba(0,0,0,0.35); }
+
+/* B. Vinyl Club: chunky pressed-plastic buttons, thick outlines, rounded type */
+.lk-B { font-family: "Fredoka Variable", system-ui, sans-serif; color: #1E1B2E; }
+.lk-B .lk-top { color: #FFFFFF; }
+.lk-B .lk-title { font-size: 30px; -webkit-text-stroke: 1px #1E1B2E; text-shadow: 0 3px 0 #1E1B2E; }
+.lk-B .lk-key { background: #FFC53D; border: 3px solid #1E1B2E; color: #1E1B2E; -webkit-text-stroke: 0; text-shadow: none; }
+.lk-B .lk-room, .lk-B .lk-badge, .lk-B .lk-pot { background: #FFFFFF; border: 4px solid #1E1B2E; border-radius: 999px; box-shadow: 0 5px 0 #1E1B2E; }
+.lk-B .lk-badge { border-radius: 18px; }
+.lk-B .lk-badge.turn { background: #FFC53D; transform: scale(1.08); }
+.lk-B .lk-timer { background: #F0476E; }
+.lk-B .lk-btn { border: 4px solid #1E1B2E; border-radius: 20px; font-weight: 700; font-size: 20px; color: #FFFFFF; -webkit-text-stroke: 0.5px #1E1B2E; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.18), 0 6px 0 #1E1B2E; }
+.lk-B .lk-btn:active { transform: translateY(5px); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.18), 0 1px 0 #1E1B2E; }
+.lk-B .lk-btn.fold { background: #F0476E; }
+.lk-B .lk-btn.call { background: #3CCB9A; }
+.lk-B .lk-btn.raise { background: #FFC53D; color: #1E1B2E; -webkit-text-stroke: 0; }
+.lk-B .lk-btn kbd { background: rgba(255,255,255,0.3); -webkit-text-stroke: 0; color: #1E1B2E; }
+.lk-B .lk-emotes { background: #FFFFFF; border: 4px solid #1E1B2E; border-radius: 22px; box-shadow: 0 5px 0 #1E1B2E; }
+
+/* C. Pop-up Board: die-cut printed cards, tape labels, ink */
+.lk-C { font-family: "Inter Variable", system-ui, sans-serif; color: #2A2622; }
+.lk-C .lk-title, .lk-C .lk-stack, .lk-C .lk-pot b, .lk-C .lk-btn { font-family: "Bricolage Grotesque Variable", sans-serif; }
+.lk-C .lk-top { color: #F2E9D8; }
+.lk-C .lk-key { background: #F2E9D8; color: #C4553A; border: 2px solid #2A2622; transform: rotate(-4deg); }
+.lk-C .lk-room, .lk-C .lk-badge, .lk-C .lk-pot { background: #F2E9D8; border: 2px solid #2A2622; border-radius: 4px; box-shadow: 4px 4px 0 rgba(42,38,34,0.85); }
+.lk-C .lk-badge::before { content: ""; position: absolute; left: 50%; top: -9px; width: 46px; height: 16px; margin-left: -23px; background: rgba(217,164,65,0.75); transform: rotate(-3deg); }
+.lk-C .lk-badge.turn { background: #D9A441; }
+.lk-C .lk-timer { background: #C4553A; }
+.lk-C .lk-btn { border: 2px solid #2A2622; border-radius: 6px; box-shadow: 5px 5px 0 #2A2622; font-weight: 800; color: #2A2622; }
+.lk-C .lk-btn:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 #2A2622; }
+.lk-C .lk-btn.fold { background: #F2E9D8; transform: rotate(-1deg); }
+.lk-C .lk-btn.call { background: #7FA37A; }
+.lk-C .lk-btn.raise { background: #D9A441; transform: rotate(1deg); }
+.lk-C .lk-btn kbd { background: rgba(42,38,34,0.12); }
+.lk-C .lk-emotes { background: #F2E9D8; border: 2px solid #2A2622; border-radius: 4px; box-shadow: 4px 4px 0 #2A2622; }
