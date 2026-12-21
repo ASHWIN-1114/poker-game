@@ -211,7 +211,7 @@ spectators allowed, spectator card visibility (none / after hand / live).
 | Rendering | three.js WebGL2, **InstancedMesh** for cards and chips, one card atlas texture, `postprocessing` (bloom, vignette, SMAA) | Keeps draw calls well under 100 even at 12 seats |
 | Audio | **Howler.js** with audio sprites; CC0 packs (e.g. Kenney) plus jsfxr placeholders | Low latency, pitch variation, one file per sound bank |
 | Validation | **zod** schemas for every client message | Server rejects malformed input before it touches the engine |
-| E2E tests | **Playwright**, several browser contexts per test as different players | Required by CLAUDE.md; plus screenshot checks |
+| E2E tests | **Playwright**, several browser contexts per test as different players | Required by CLAUDE.md; plus screenshot checks. How often: plan.md "How much to test" |
 
 ### Architecture in one picture
 ```

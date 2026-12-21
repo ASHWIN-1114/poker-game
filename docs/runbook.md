@@ -15,7 +15,7 @@ Open http://localhost:5173, make a character, **Create a room**, then **Sit here
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (195 unit tests: engine, server, client), `npm run typecheck`.
+Tests: `npm test` (about 200 unit tests: engine, server, client; ~1 s), `npm run typecheck`.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -56,7 +56,7 @@ across these lines; if it fails, move the shared thing into `shared/` instead of
 
 ```
 packages/engine     pure rules. Imports nothing.
-packages/protocol   messages, settings, avatars. Imports engine + zod only.
+packages/protocol   messages, settings, avatars, MAX_SEATS, timing (T, showMs). Imports engine + zod only.
 apps/server         Room (pure, tested) + Durable Object adapter.
 apps/client/src
   net/       WebSocket only                         may import: (nothing)
@@ -69,10 +69,12 @@ apps/client/src
   shared/    small helpers used by several layers   may import: (nothing)
   main.tsx   wires everything together
 ```
-- **Only the director writes the stage.** Scene and HUD read it. The game logic (server and engine) never
-  knows about animation.
-- **The director is split so timing can change safely:** `script.ts` (pure: event → steps), `timing.ts`
-  (every pause in one table), `sync.ts` (pure: stage from the server view), `director.ts` (the runner).
+- **Only the director writes the stage.** Scene and HUD read it. The engine never knows about animation;
+  the server knows only how long a show takes (`showMs` in `protocol/timing.ts`), so it never deals the
+  next hand before clients finish showing the last one.
+- **The director is split so timing can change safely:** `script.ts` (pure: event → steps), the pause
+  table `T` (in `protocol/timing.ts`, re-exported by `director/timing.ts`), `sync.ts` (pure: stage from
+  the server view), `director.ts` (the runner). `director.test.ts` also checks `showMs` ≥ the script's pauses.
 - `apps/client/test/director.test.ts` plays random real hands (2–9 players, all-ins, rebuys) through the
   script and checks that the stage lands on the server's stacks, bets and pot after every batch. Run it
   after any change to the director or stage.
@@ -86,13 +88,14 @@ apps/client/src
 | `state/store.ts` | App state (profile, view, chat, toasts, clock offset); `onBatch` / `onFx` listeners |
 | `state/stage.ts` | What the table shows right now (stacks, bets, dealt cards, board, pot, moods, banner) |
 | `state/ui.ts` | UI-only state (dialogs, panels) |
-| `director/` | `script.ts`, `timing.ts`, `sync.ts`, `handTier.ts`, `director.ts` (see above) |
+| `director/` | `script.ts`, `timing.ts` (re-export), `sync.ts`, `handTier.ts`, `director.ts` (see above) |
 | `scene/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), camera home |
 | `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
 | `scene/Chips.tsx` | One InstancedMesh for every chip; piles (exact, from `shared/chips.ts`), bets, pot and side-pot piles, chips in flight |
 | `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by modelled, rigged characters in plan 4.5 |
 | `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
+| `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`, avoids its remount race; enforced by `architecture.test.ts`) |
 | `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
 | `scene/Scene.tsx` | Canvas, lights, limited camera (V / double-click resets), post-processing, `?perf` |
 | `scene/framing.ts` | Camera fit per screen size and seat count; `SAFE` = the HUD safe zones (contract with the HUD layout). Tested in `test/framing.test.ts` |
@@ -107,4 +110,4 @@ apps/client/src
 | `e2e/shots.mcp.js` | Screenshot pass, quick (2 sizes) or full (5 sizes); reports overlaps and console errors per shot |
 | `e2e/sidepots.mcp.js` | Forces side pots (3 short-stacked bots, raise every turn); checks pill overlap and that pills add up to the pot |
 
-Tests: `npm test` runs engine, server and client tests (195).
+Tests: `npm test` runs engine, server and client tests.

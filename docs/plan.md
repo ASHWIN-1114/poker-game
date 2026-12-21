@@ -22,7 +22,7 @@
 | **Current task** | 2.6 HUD at 720p (next, not started) |
 | **State** | 2.1–2.5 done; 200 tests and typecheck green; full `shots.mcp.js` pass (3/8/12 players × 5 sizes) clean: layout ok, no timeouts, **zero console errors**. 2.5: the next deal waits for the client's show (`protocol/timing.ts` `T` + `handEndShowMs`, used by `room.ts`); the banner clears on a new hand; your buttons appear only once the table shows the hand; drei `<Html>` errors fixed (`scene/Label.tsx`, memoised `TableScene`). Table cap is now 12 seats (`MAX_SEATS` in protocol, decision 41) |
 | **Next action** | 2.6: check the host panel, ledger, dialogs and toasts at 1280×720; also fix the far-seat bet label overlapping the "Pot" label (seen in `docs/shots/framing/12p-1280x720-hand.jpg`, top-middle seat). Then 2.7. Checks: one size while working, `shots.mcp.js` quick once at the end (see "How much to test") |
-| **Waiting on you** | Nothing blocking. Optional: look at the new hero cards, board cards and bottom bar (F1, F2, F5 are waiting for you to see them) |
+| **Waiting on you** | Nothing blocking. Optional: play a few hands and tell me how F1, F2, F5, F6 and F7 feel (hero cards, board cards, bottom bar, timing, chips) |
 | **Last updated** | 2026-12-21, session 5 |
 
 ---
@@ -73,7 +73,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [ ] **1.7** Lock it: art-direction v2 final (updated from the slice), `docs/ui-kit.md` (components, type, colour, motion), `docs/audio.md` (sound palette). Remove `?slice`.
 
 ### Phase 2: Readable and smooth (style-agnostic; fixes F1, F2, F4–F7)
-- [x] **2.1 Camera framing.** Camera fitted per aspect ratio; HUD safe zones. Fill floors in `framing.test.ts`: ≥ 60% of the width up to 10 seats, ≥ 50% at 15 (decision 35). *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8, 15 players.
+- [x] **2.1 Camera framing.** Camera fitted per aspect ratio; HUD safe zones. Fill floors in `framing.test.ts`: ≥ 60% of the width up to 10 seats, ≥ 52% at 12 (decisions 35, 41). *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8, 12 players.
 - [x] **2.2 Hero hand.** Your two cards large in a foreground layer at bottom centre; pop up on deal, lift on hover, never clipped, fold away cleanly. (`scene/HeroHand.tsx`, decision 36.)
 - [x] **2.3 Board cards.** Bigger cards with the v2 faces (large indices on cream stock, wine back with brass crest), readable from the seat, clear spacing, winning-hand highlight (rim + lift).
 - [x] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.

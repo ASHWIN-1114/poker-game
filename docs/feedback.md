@@ -12,8 +12,8 @@ goes at the bottom with a date. A point counts as closed only when its task is d
 | F3 | "The UI is very generic, like AI generated. It needs a seamless, stylistic UI" | 1.x direction, 4.5 UI kit | |
 | F4 | "It should be okay for different screen sizes, mainly laptop" | 2.6 layout, 2.7 size checks | |
 | F5 | "Sometimes the emojis are blocking other buttons" | 2.6 layout | built 2026-12-21 (emotes are a button beside the bar), waiting for you to see it |
-| F6 | "Sometimes animations are too fast and it gets buggy. It should be smooth" | 2.5 timing + director | |
-| F7 | "All the chips should be visible properly. The pot should show the exact amount in chips" | 2.4 chips | |
+| F6 | "Sometimes animations are too fast and it gets buggy. It should be smooth" | 2.5 timing + director | built 2026-12-21 (next deal waits for the show; banner never over your turn; console errors gone), waiting for you to see it |
+| F7 | "All the chips should be visible properly. The pot should show the exact amount in chips" | 2.4 chips | built 2026-12-21 (exact piles, growing pot, labelled side pots), waiting for you to see it |
 | F8 | "Proper sound effects. Good sound effects need to be done" | Phase 3 | |
 | F9 | "The background needs work" | 4.3 environment | |
 | F10 | "The 3D is very Roblox-like. I want it more stylized and professional, an actual game look" | Phase 1, 4.1, 4.4 | |
