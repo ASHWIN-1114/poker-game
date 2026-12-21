@@ -15,6 +15,8 @@ export const TABLE = {
 };
 
 export const CARD = { w: 0.17, h: 0.238 };
+/** Community cards are drawn bigger than hole cards so the board reads from every seat (plan 2.3). */
+export const BOARD_SCALE = 1.4;
 export const CHIP = { r: 0.031, h: 0.0105 };
 
 const perimeter = (r: number) => 4 * TABLE.half + 2 * Math.PI * r;
@@ -109,7 +111,7 @@ export function seatSpots(count: number, anchor: number): SeatSpot[] {
 }
 
 /** Board card positions, left to right as seen from the camera. */
-export const boardSpot = (i: number) => new THREE.Vector3((i - 2) * (CARD.w + 0.025), 0, 0.02);
+export const boardSpot = (i: number) => new THREE.Vector3((i - 2) * (CARD.w * BOARD_SCALE + 0.03), 0, 0.05);
 export const POT_SPOT = new THREE.Vector3(0, 0, -0.27);
 export const DECK_SPOT = new THREE.Vector3(0.62, 0.02, -0.42);
 export const MUCK_SPOT = new THREE.Vector3(-0.1, 0.0, -0.2);

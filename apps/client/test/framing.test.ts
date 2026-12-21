@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { BADGE_HALF, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/scene/framing";
 import * as THREE from "three";
-import { CARD, seatSpots, TABLE } from "../src/scene/layout";
+import { BOARD_SCALE, CARD, seatSpots, TABLE } from "../src/scene/layout";
 
 const SIZES: [number, number][] = [
   [1280, 720],
@@ -81,17 +81,18 @@ describe("fitCamera", () => {
 
   // Up to 10 seats (the usual crew) the rail spans ≥ 60% of the screen width at every size; 11–15 seats
   // crowd the screen and get ≥ 50% (their board readability comes from bigger cards in plan 2.3).
-  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 50% at 15; board card ≥ 28 px)", () => {
+  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 50% at 15) and board cards are big (≥ 44 px wide up to 10 seats, ≥ 38 at 15)", () => {
     const rows: string[] = [];
     for (const [w, h] of SIZES)
       for (const n of TABLES) {
         const f = fitTable(seatSpots(n, 0), w, h);
         const edge = TABLE.half + TABLE.radius + TABLE.rail;
         const fill = (project(f, new THREE.Vector3(edge, 0, 0), w, h).x - project(f, new THREE.Vector3(-edge, 0, 0), w, h).x) / w;
-        const card = project(f, new THREE.Vector3(CARD.w / 2, 0, 0), w, h).x - project(f, new THREE.Vector3(-CARD.w / 2, 0, 0), w, h).x;
+        const bw = (CARD.w * BOARD_SCALE) / 2;
+        const card = project(f, new THREE.Vector3(bw, 0, 0), w, h).x - project(f, new THREE.Vector3(-bw, 0, 0), w, h).x;
         rows.push(`${n}p ${w}x${h}: fill ${fill.toFixed(2)} card ${card.toFixed(0)}px`);
         expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.6 : 0.5);
-        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 32 : 28);
+        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 44 : 38);
       }
   });
 });

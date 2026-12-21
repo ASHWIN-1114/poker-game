@@ -121,7 +121,7 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
         const card = s.hole?.[k] ?? null;
         const dealt = s.inHand && s.dealt > k;
         cells.setX(k, card ? cardCell(card) : BACK_CELL);
-        glow.current.target[k] = card && hl.has(card) ? 1 : 0;
+        glow.current.target[k] = card && hl.size ? (hl.has(card) ? 1 : -1) : 0;
         if (dealt && !s.folded) {
           if (!a.shown) {
             // Pop up from just below the screen, still face down, then turn over.
@@ -188,7 +188,7 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
       tmp.q.setFromEuler(tmp.e);
       tmp.m.compose(tmp.p, tmp.q, tmp.s.setScalar(a.shown ? scale : 0.0001));
       mesh.current.setMatrixAt(i, tmp.m);
-      const gt = glow.current.target[i] * (0.75 + 0.25 * Math.sin(t * 4));
+      const gt = glow.current.target[i] > 0 ? glow.current.target[i] * (0.8 + 0.2 * Math.sin(t * 4)) : glow.current.target[i];
       const g = glow.current.cur[i] + (gt - glow.current.cur[i]) * Math.min(1, dt * 8);
       glow.current.cur[i] = g;
       glowAttr.setX(i, g);

@@ -1,5 +1,5 @@
 // All 52 faces and the back, painted once into one canvas texture (one texture, one draw call
-// for every card on the table). Thick cream stock, rounded corners, big indices.
+// for every card on the table). Thick cream stock, rounded corners, jumbo indices.
 import * as THREE from "three";
 
 export const ATLAS_COLS = 8;
@@ -10,8 +10,9 @@ const CH = 336;
 
 const RANKS = "23456789TJQKA";
 const SUITS = "shdc";
-const RED = "#B8322C";
-const BLACK = "#1E1A1C";
+const RED = "#C0302A";
+const BLACK = "#1B1719";
+const STOCK = "#F4EAD5";
 
 export const cardCell = (c: string) => SUITS.indexOf(c[1]) * 13 + RANKS.indexOf(c[0]);
 
@@ -68,51 +69,62 @@ function suitPath(g: CanvasRenderingContext2D, suit: string, s: number) {
   g.fill();
 }
 
+/**
+ * Jumbo-index face (plan 2.3, art-direction §7): a huge rank and suit top-left, one big pip (or a framed
+ * letter for court cards) bottom-right. Seen from a seat the card is squashed to ~70% height, so
+ * everything is oversized and heavy; nothing small carries meaning.
+ */
 function drawFace(g: CanvasRenderingContext2D, x: number, y: number, card: string) {
   const rank = card[0] === "T" ? "10" : card[0];
   const suit = card[1];
   const color = suit === "h" || suit === "d" ? RED : BLACK;
   const pad = 6;
   roundRect(g, x + pad, y + pad, CW - pad * 2, CH - pad * 2, 22);
-  g.fillStyle = "#F4EAD5";
+  g.fillStyle = STOCK;
   g.fill();
   g.lineWidth = 3;
-  g.strokeStyle = "#D8C7A4";
+  g.strokeStyle = "#D2BE97";
+  g.stroke();
+  // Faint inner border, like printed stock.
+  roundRect(g, x + 16, y + 16, CW - 32, CH - 32, 14);
+  g.lineWidth = 2;
+  g.strokeStyle = "rgba(200,161,90,0.35)";
   g.stroke();
 
   g.fillStyle = color;
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
-  // Big index, top-left (readable across the table), and small mirrored one bottom-right.
-  const index = (flip: boolean) => {
-    g.save();
-    if (flip) {
-      g.translate(x + CW, y + CH);
-      g.rotate(Math.PI);
-    } else g.translate(x, y);
-    g.font = `700 ${rank === "10" ? 64 : 84}px "Fraunces Variable", Georgia, serif`;
-    g.fillText(rank, 48, 98);
-    g.translate(48, 140);
-    suitPath(g, suit, 46);
-    g.restore();
-  };
-  index(false);
-  index(true);
-
-  // Centre: one big pip, or a framed letter for court cards.
   g.save();
-  g.translate(x + CW / 2, y + CH / 2);
+  g.translate(x, y);
+  // Rank: heavy serif, condensed for "10" so it stays inside the corner.
+  g.font = `800 ${rank === "10" ? 104 : 128}px "Fraunces Variable", Georgia, serif`;
+  if (rank === "10") {
+    g.save();
+    g.translate(66, 122);
+    g.scale(0.78, 1);
+    g.fillText(rank, 0, 0);
+    g.restore();
+  } else g.fillText(rank, 64, 124);
+  g.translate(64, 178);
+  suitPath(g, suit, 70);
+  g.restore();
+
+  g.save();
+  g.translate(x + 156, y + 238);
   if ("JQK".includes(card[0])) {
-    roundRect(g, -44, -70, 88, 140, 12);
-    g.lineWidth = 4;
+    roundRect(g, -56, -72, 112, 144, 14);
+    g.fillStyle = "rgba(200,161,90,0.16)";
+    g.fill();
+    g.lineWidth = 5;
     g.strokeStyle = "#C8A15A";
     g.stroke();
-    g.font = `600 84px "Fraunces Variable", Georgia, serif`;
-    g.fillText(card[0], 0, 18);
-    g.translate(0, 44);
-    suitPath(g, suit, 30);
+    g.fillStyle = color;
+    g.font = `700 96px "Fraunces Variable", Georgia, serif`;
+    g.fillText(card[0], 0, 22);
+    g.translate(0, 50);
+    suitPath(g, suit, 34);
   } else {
-    suitPath(g, suit, card[0] === "A" ? 120 : 92);
+    suitPath(g, suit, card[0] === "A" ? 150 : 124);
   }
   g.restore();
 }
@@ -120,7 +132,7 @@ function drawFace(g: CanvasRenderingContext2D, x: number, y: number, card: strin
 function drawBack(g: CanvasRenderingContext2D, x: number, y: number) {
   const pad = 6;
   roundRect(g, x + pad, y + pad, CW - pad * 2, CH - pad * 2, 22);
-  g.fillStyle = "#F4EAD5";
+  g.fillStyle = STOCK;
   g.fill();
   roundRect(g, x + 18, y + 18, CW - 36, CH - 36, 14);
   g.fillStyle = "#6B2E2A";
@@ -162,7 +174,7 @@ let atlas: THREE.CanvasTexture | null = null;
 export async function cardAtlas(): Promise<THREE.CanvasTexture> {
   if (atlas) return atlas;
   try {
-    await Promise.all([document.fonts.load('700 92px "Fraunces Variable"'), document.fonts.load('600 92px "Fraunces Variable"')]);
+    await Promise.all(["600", "700", "800"].map((w) => document.fonts.load(`${w} 92px "Fraunces Variable"`)));
   } catch {
     /* fall back to Georgia */
   }

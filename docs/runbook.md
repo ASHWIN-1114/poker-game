@@ -27,6 +27,10 @@ cd apps/server && npx wrangler dev --port 8788 --inspector-port 9240
 cd apps/client && POKER_SERVER=http://127.0.0.1:8788 npx vite --port 5180 --strictPort
 ```
 
+### Blender (asset tooling, plan 1.5)
+Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. Run scripts headless:
+`"<path>\blender.exe" -b -P tools/blender/<script>.py -- <args>`.
+
 ### Gotcha: room codes
 Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TEST1` silently shows Home.
 

@@ -19,10 +19,10 @@
 
 | | |
 |---|---|
-| **Current task** | 2.3 Board cards (Phase 1 waits on Y2) |
-| **State** | New art direction (session 5): a realistic, cozy casino card room with modelled, stylized characters and a detailed environment; drafted in `art-direction.md` v2. The tabletop look test (A/B/C) is deleted. 2.1 and 2.2 done; 182 tests and typecheck green |
-| **Next action** | 2.3: bigger board cards with the v2 face design (large indices on cream stock, wine back with brass crest) and a clear winning-five highlight (rim + lift, not the current yellow tint). Board card size feeds the `framing.test.ts` card floors |
-| **Waiting on you** | **Y5:** OK to install Blender with `winget` (unblocks 1.5 → 1.6 vertical slice). Also read the `art-direction.md` v2 draft when you can |
+| **Current task** | 2.4 Exact chips |
+| **State** | 2.1–2.3 done and committed; 182 tests and typecheck green. Board cards are 1.4× (`BOARD_SCALE`), with jumbo-index faces (`cardAtlas.ts`); at showdown the winning cards rise with a warm rim and the rest dim (also your hero cards). Blender 5.3.1 installed (Y5 done): `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, runs headless. Art direction v2 adopted (your restructured version) |
+| **Next action** | 2.4: `chipBreakdown(amount)` in `shared/` (pure, unit-tested: always sums exactly, fewest chips, capped stack height with a top-up rule), used by `scene/Chips.tsx` for stacks, bets and the pot; side pots as separate piles with their own labels; pot grows as chips land. Then 2.5 timing (incl. the banner overlapping your next turn) |
+| **Waiting on you** | Nothing blocking. 1.5 (Blender tooling) can start whenever; I'll do it after 2.4–2.5 unless you want the vertical slice sooner |
 | **Last updated** | 2026-12-21, session 5 |
 
 ---
@@ -33,7 +33,7 @@
 |---|---|---|---|---|
 | Y3 | Maybe: download a sound pack by hand if the site blocks automated downloads | CC0 sounds | 3.1 | later |
 | Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
-| Y5 | OK for Claude to install Blender with `winget` (or install it yourself from blender.org) | Required: room assembly, light baking and character prep run as Blender scripts | 1.5 | **asked** |
+| Y5 | Blender installed by Claude via winget (5.3.1) | Room assembly, light baking and character prep run as Blender scripts | 1.5 | done |
 | Y6 | Open `?perf` on your laptop with 9–15 players, tell me the fps | The test browser has no GPU | 6.2 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | 6.3 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | 6.4 | later |
@@ -75,7 +75,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 ### Phase 2: Readable and smooth (style-agnostic; fixes F1, F2, F4–F7)
 - [x] **2.1 Camera framing.** Camera fitted per aspect ratio; HUD safe zones. Fill floors in `framing.test.ts`: ≥ 60% of the width up to 10 seats, ≥ 50% at 15 (decision 35). *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8, 15 players.
 - [x] **2.2 Hero hand.** Your two cards large in a foreground layer at bottom centre; pop up on deal, lift on hover, never clipped, fold away cleanly. (`scene/HeroHand.tsx`, decision 36.)
-- [ ] **2.3 Board cards.** Bigger cards with the v2 faces (large indices on cream stock, wine back with brass crest), readable from the seat, clear spacing, winning-hand highlight (rim + lift).
+- [x] **2.3 Board cards.** Bigger cards with the v2 faces (large indices on cream stock, wine back with brass crest), readable from the seat, clear spacing, winning-hand highlight (rim + lift).
 - [ ] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
 - [ ] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Left:* host panel, ledger, dialogs and toasts checked at 720p; top bar at 1280 with long room names.
@@ -164,3 +164,4 @@ design-changing decisions.
 - **S5, later**: You rejected all three tabletop looks (F14): realistic cozy casino, stylized modelled characters (not Roblox-like), a detailed complete room. Look test deleted; `art-direction.md` rewritten as v2 draft; Phases 1, 4 and 5 replanned around a vertical slice, modelled and rigged characters, a baked room and Blender tooling. Waiting on Y2 (character source, budget). Next: 2.3.
 - **S5, later**: Y2 answered ($0, Claude picks). Decision 40: test Quaternius base characters vs MPFB humans in the slice, Quaternius animation library for both. Asked to install Blender via winget (Y5).
 - **S5, later**: art-direction.md replaced with your restructured v2 (hard rules incl. one theme file and fail-safe assets, MVP vs polish rings, pipeline boundary, budget table), aligned with decision 40. Plan 1.6, 4.1, 4.3–4.5 updated to match. Blender install started (Y5 approved).
+- **S5, later**: Blender 5.3.1 installed (winget). 2.3 done: board cards 1.4×, jumbo-index faces, winning-five rim + lift, losers dimmed; card floors in `framing.test.ts` raised to ≥ 44 px (≤ 10 seats) / ≥ 38 px (15). Checked at 1280×720 (8p) and 1920×1080 (3p). Next: 2.4.

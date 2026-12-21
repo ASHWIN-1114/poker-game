@@ -7,7 +7,7 @@ goes at the bottom with a date. A point counts as closed only when its task is d
 
 | # | What you said | Task(s) in plan.md | Closed |
 |---|---|---|---|
-| F1 | "The view is not proper and the cards are not visible properly on the table" | 2.1 camera, 2.3 board cards | |
+| F1 | "The view is not proper and the cards are not visible properly on the table" | 2.1 camera, 2.3 board cards | built 2026-12-21, waiting for you to see it |
 | F2 | "The cards which I am holding are completely cut off sometimes; they should be very large and pop out" | 2.2 hero hand | built 2026-12-21, waiting for you to see it |
 | F3 | "The UI is very generic, like AI generated. It needs a seamless, stylistic UI" | 1.x direction, 4.5 UI kit | |
 | F4 | "It should be okay for different screen sizes, mainly laptop" | 2.6 layout, 2.7 size checks | |

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { useStage, type Stage } from "../state/stage";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
-import { boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "./layout";
+import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "./layout";
 import { Mover } from "./motion";
 
 const SLOTS = 15 * 2 + 5;
@@ -31,7 +31,7 @@ export function cardMaterial(map: THREE.Texture) {
     sh.vertexShader = sh.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aSide;\nattribute float aCell;\nattribute float aGlow;\nvarying float vGlow;",
+        "#include <common>\nattribute float aSide;\nattribute float aCell;\nattribute float aGlow;\nvarying float vGlow;\nvarying vec2 vCardUv;",
       )
       .replace(
         "#include <uv_vertex>",
@@ -42,13 +42,26 @@ export function cardMaterial(map: THREE.Texture) {
           float row = floor(cell / ${ATLAS_COLS.toFixed(1)});
           vMapUv = vec2((col + uv.x) / ${ATLAS_COLS.toFixed(1)}, 1.0 - (row + 1.0 - uv.y) / ${ATLAS_ROWS.toFixed(1)});
         }
-        vGlow = aGlow;`,
+        vGlow = aGlow;
+        vCardUv = uv;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vGlow;")
+      .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying vec2 vCardUv;")
+      // aGlow > 0: part of the winning hand, a warm rim of light around the card edge.
+      // aGlow < 0: a card that didn't play at showdown, dimmed a little so the winners stand out.
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + min(vGlow, 0.0) * 0.32;",
+      )
       .replace(
         "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.74, 0.34) * vGlow * 0.42;",
+        `#include <emissivemap_fragment>
+        {
+          vec2 d = abs(vCardUv - 0.5) * 2.0;
+          float edge = max(d.x * 1.0, d.y * 1.0);
+          float rim = smoothstep(0.80, 0.97, edge);
+          totalEmissiveRadiance += vec3(1.0, 0.72, 0.32) * max(vGlow, 0.0) * (rim * 1.6 + 0.06);
+        }`,
       );
   };
   return m;
@@ -110,7 +123,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
           const slot = seat * 2 + k;
           const card = s.hole?.[k] ?? null;
           cells.setX(slot, card ? cardCell(card) : BACK_CELL);
-          glow.target[slot] = card && hl.has(card) ? 1 : 0;
+          glow.target[slot] = card && hl.size ? (hl.has(card) ? 1 : -1) : 0;
           if (!spot || !s.inHand || s.dealt <= k) {
             place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
             continue;
@@ -140,14 +153,16 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         const slot = boardSlot(i);
         const card = st.board[i];
         cells.setX(slot, card ? cardCell(card) : BACK_CELL);
-        glow.target[slot] = card && hl.has(card) ? 1 : 0;
+        const wins = !!card && hl.has(card);
+        glow.target[slot] = card && hl.size ? (wins ? 1 : -1) : 0;
         if (!card) {
           place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
           continue;
         }
         const pos = boardSpot(i);
-        pos.y = 0.003;
-        place(slot, pos, q(FACE_UP, 0), 1, { dur: i === 4 ? 0.62 : 0.48, arc: 0.14, overshoot: 1.6 });
+        // Winning cards rise a little off the felt at showdown.
+        pos.y = wins ? 0.03 : 0.003;
+        place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), { dur: i === 4 ? 0.62 : 0.48, arc: wins ? 0.04 : 0.14, overshoot: 1.6 });
       }
       cells.needsUpdate = true;
       dirty.current = true;
@@ -167,7 +182,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     const glowAttr = geometry.attributes.aGlow as THREE.InstancedBufferAttribute;
     let glowChanged = false;
     for (let i = 0; i < SLOTS; i++) {
-      const t = glow.target[i] * (0.75 + 0.25 * Math.sin(now * 4));
+      const t = glow.target[i] > 0 ? glow.target[i] * (0.8 + 0.2 * Math.sin(now * 4)) : glow.target[i];
       const g = glow.cur[i] + (t - glow.cur[i]) * Math.min(1, dt * 8);
       if (Math.abs(g - glow.cur[i]) > 1e-4) {
         glow.cur[i] = g;
