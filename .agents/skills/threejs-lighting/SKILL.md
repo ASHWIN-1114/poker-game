@@ -1,6 +1,6 @@
 ---
 name: threejs-lighting
-description: "Light types and physical units, shadow maps, HDR environment lighting, light probes, and lighting performance, on WebGL or with WebGPU and TSL. Use when adding or tuning lights, fixing shadow acne, setting up image-based lighting, or dimming an environment map."
+description: Use ONLY when modifying lights, shadows, HDR environments, or tone-mapping in apps/client/src/scene/Scene.tsx or Room.tsx. Do NOT use for HUD, engine, server, or audio.
 ---
 
 # Three.js Lighting
