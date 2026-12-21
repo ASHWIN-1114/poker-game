@@ -1,5 +1,5 @@
 // The 3D table scene: renderer, lights, limited camera, post-processing, and all table pieces.
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { memo, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, OrbitControls } from "@react-three/drei";
 import { Bloom, DepthOfField, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
@@ -209,7 +209,9 @@ function Post({ focus }: { focus: number }) {
   );
 }
 
-export function TableScene() {
+// Memoised: app state outside the scene (room status, dialogs) must never re-render the Canvas,
+// or R3F commits the whole 3D tree inside React DOM's commit (plan 2.5 console error).
+export const TableScene = memo(function TableScene() {
   const perf = useMemo(() => new URLSearchParams(location.search).has("perf"), []);
   return (
     <Canvas
@@ -231,4 +233,4 @@ export function TableScene() {
       {perf && <PerfMeter />}
     </Canvas>
   );
-}
+});

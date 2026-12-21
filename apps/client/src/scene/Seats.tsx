@@ -2,7 +2,7 @@
 // the bet label, plus the shared turn marker, dealer button and pot label.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { Label } from "./Label";
 import * as THREE from "three";
 import { avatarKey, type MemberView } from "@poker/protocol";
 import { serverNow, useApp } from "../state/store";
@@ -121,17 +121,17 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   if (!member) {
     if (youSeated) return null;
     return (
-      <Html position={pos} center zIndexRange={[10, 0]}>
+      <Label position={pos} center zIndexRange={[10, 0]}>
         <button className="sit-btn" onClick={() => useUi.getState().set({ buyInSeat: seat })}>
           Sit here
         </button>
-      </Html>
+      </Label>
     );
   }
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
   return (
-    <Html position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
+    <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
       <div className={`badge${toAct ? " acting" : ""}${st.folded && st.inHand ? " folded" : ""}${won ? " won" : ""}${mine ? " mine" : ""}`} key={won}>
         <TimerRing seat={seat} />
         <div className="badge-name">
@@ -151,7 +151,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
           action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
         )}
       </div>
-    </Html>
+    </Label>
   );
 }
 
@@ -160,11 +160,11 @@ function BetLabel({ spot }: { spot: SeatSpot }) {
   const pos = useMemo(() => spot.bet.clone().addScaledVector(spot.normal, -0.09).setY(0.02), [spot]);
   if (bet <= 0) return null;
   return (
-    <Html position={pos} center zIndexRange={[5, 0]}>
+    <Label position={pos} center zIndexRange={[5, 0]}>
       <div className="bet-pill">
         <CountUp value={bet} duration={300} />
       </div>
-    </Html>
+    </Label>
   );
 }
 
@@ -178,16 +178,16 @@ function PotLabel() {
   if (pot + bets <= 0) return null;
   return (
     <>
-      <Html position={[POT_SPOT.x, 0.02, POT_SPOT.z - (piles.length > 1 ? 0.17 : 0.12)]} center zIndexRange={[5, 0]}>
+      <Label position={[POT_SPOT.x, 0.02, POT_SPOT.z - (piles.length > 1 ? 0.17 : 0.12)]} center zIndexRange={[5, 0]}>
         <div className="pot-label" key={kick}>
           <span className="pot-word">Pot</span> <CountUp value={pot + bets} />
         </div>
-      </Html>
+      </Label>
       {/* Side pots: each pile gets its own exact label under it. */}
       {piles.length > 1 &&
         piles.map((amount, i) =>
           amount > 0 ? (
-            <Html
+            <Label
               key={i}
               // Just in front of its pile; when piles are close, every other pill drops a row.
               position={potPileSpot(i, piles.length)
@@ -199,7 +199,7 @@ function PotLabel() {
               <div className="side-pot-pill">
                 <span>{i === 0 ? "Main" : `Side ${i}`}</span> {fmt(amount)}
               </div>
-            </Html>
+            </Label>
           ) : null,
         )}
     </>

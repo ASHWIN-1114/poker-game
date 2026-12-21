@@ -1,7 +1,7 @@
 // Chat bubbles and emotes over seats, and throwables that arc from one seat to another.
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { Label } from "./Label";
 import * as THREE from "three";
 import { play } from "../audio/sfx";
 import { onFx, type FxEvent } from "../state/store";
@@ -30,9 +30,9 @@ function Projectile({ from, to, icon, onDone }: { from: THREE.Vector3; to: THREE
   });
   return (
     <group ref={group} position={from}>
-      <Html center zIndexRange={[40, 30]}>
+      <Label center zIndexRange={[40, 30]}>
         <div className={`projectile${landed ? " landed" : ""}`}>{icon}</div>
-      </Html>
+      </Label>
     </group>
   );
 }
@@ -74,9 +74,9 @@ export function Fx({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null
         }
         if (f.fromSeat === null) return null;
         return (
-          <Html key={f.id} position={anchor(f.fromSeat)} center zIndexRange={[35, 25]}>
+          <Label key={f.id} position={anchor(f.fromSeat)} center zIndexRange={[35, 25]}>
             {f.kind === "chat" ? <div className="bubble">{f.value}</div> : <div className="emote-pop">{EMOTE_ICON[f.value as keyof typeof EMOTE_ICON]}</div>}
-          </Html>
+          </Label>
         );
       })}
     </group>

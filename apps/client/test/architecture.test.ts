@@ -78,6 +78,14 @@ describe("client layers", () => {
       .map((f) => relative(CLIENT, f));
     expect(bad).toEqual([]);
   });
+
+  it("3D labels go through scene/Label.tsx, never drei's Html directly (plan 2.5)", () => {
+    const bad = all
+      .filter((f) => relative(CLIENT, f).replace(/\\/g, "/") !== "scene/Label.tsx")
+      .filter((f) => /import\s*\{[^}]*\bHtml\b[^}]*\}\s*from\s*["']@react-three\/drei["']/.test(readFileSync(f, "utf8")))
+      .map((f) => relative(CLIENT, f));
+    expect(bad).toEqual([]);
+  });
 });
 
 describe("package layers", () => {

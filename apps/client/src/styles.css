@@ -310,7 +310,7 @@ kbd {
   position: absolute !important;
   inset: 0;
 }
-/* Above every 3D label (drei <Html> uses z-index 0–40), so HUD pop-ups are never covered. */
+/* Above every 3D label (3D labels, scene/Label.tsx, use z-index 0–40), so HUD pop-ups are never covered. */
 .hud {
   position: absolute;
   inset: 0;
