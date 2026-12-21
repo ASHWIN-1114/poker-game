@@ -84,8 +84,10 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `packages/engine/`: pure rules (no UI, no I/O). `hand.ts` state machine, `evaluator.ts`, `view.ts` redaction
 - `packages/protocol/`: zod client messages, server message types, settings, character schema/presets
 - `apps/server/`: `room.ts` pure Room (all game-server logic); `index.ts` Worker + Durable Object adapter
-- `apps/client/`: Vite + React + R3F client (placeholder for now; see docs/plan.md "Where we stopped")
-- `docs/`: `plan.md` (status + next steps), `decisions.md`, `art-direction.md` (locked), `credits.md`
+- `apps/client/`: Vite + React + R3F client: `net/`, `state/`, `director/`, `scene/`, `hud/`, `lobby/`, `audio/`
+- `docs/`: `handoff.md` (read first in a new session), `plan.md` (status + next steps), `decisions.md`,
+  `art-direction.md` (locked), `credits.md`
+- `e2e/multitab.mcp.js`: 3-player browser check for the Playwright MCP
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
 ## Keep this file lean
