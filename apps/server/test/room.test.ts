@@ -278,3 +278,55 @@ describe("ledger settlement", () => {
     ]);
   });
 });
+
+describe("time between hands", () => {
+  const allInHand = (stacks: number[]) => {
+    const h = harness();
+    const ids = stacks.map((_, i) => h.join(`c${i}`, `P${i}`).you!);
+    stacks.forEach((_, i) => h.send(`c${i}`, { t: "sit", seat: i, buyIn: 1000 }));
+    stacks.forEach((st, i) => st !== 1000 && h.send("c0", { t: "host", op: "adjust", id: ids[i], amount: st - 1000 }));
+    h.send("c0", { t: "host", op: "start" });
+    h.advance(1000);
+    for (let i = 0; i < 20; i++) {
+      const v = h.view("c0");
+      if (!v.hand || v.hand.complete || v.hand.toAct === null) break;
+      const c = `c${v.hand.toAct}`;
+      const legal = h.view(c).hand!.legal!;
+      h.send(c, { t: "act", handNo: v.handNo, action: legal.canRaise ? { type: "raise", to: legal.maxTo } : { type: "call" } });
+    }
+    return h;
+  };
+
+  it("a quick hand (everyone folds) keeps the host's delay", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    const c = v0.hand!.toAct === 0 ? "a" : "b";
+    h.send(c, { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    const v = h.view("a");
+    expect(v.hand?.complete).toBe(true);
+    // The fold, one award and its banner fit inside the host's delay (give or take a frame).
+    expect(v.nextHandAt! - h.now).toBeGreaterThanOrEqual(v.settings.nextHandDelay * 1000);
+    expect(v.nextHandAt! - h.now).toBeLessThan(v.settings.nextHandDelay * 1000 + 500);
+  });
+
+  it("an all-in runout waits for the whole show, not just the host's delay", () => {
+    const h = allInHand([1000, 1000]);
+    expect(h.view("c0").nextHandAt! - h.now).toBeGreaterThan(10_000);
+  });
+
+  it("several all-ins and side pots wait until the clients have shown every pot", () => {
+    const h = allInHand([30, 60, 120, 1000]);
+    const v = h.view("c0");
+    expect(v.hand?.complete).toBe(true);
+    const awards = (h.inbox.get("c0") ?? []).flatMap((m) => (m.t === "state" ? m.events : [])).filter((e) => e.type === "award");
+    expect(awards.length).toBeGreaterThanOrEqual(3);
+    // Runout + 4 reveals + 3-4 awards + the last banner is longer than the host's 7.5 s.
+    expect(v.nextHandAt! - h.now).toBeGreaterThan(v.settings.nextHandDelay * 1000 + 2500);
+  });
+});

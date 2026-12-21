@@ -1,5 +1,6 @@
 // Everything drawn over the 3D table: top bar, waiting/start panel, your seat controls,
 // buy-in and rebuy dialogs, the hand result banner, toasts, chat and emotes.
+import { T } from "@poker/protocol";
 import { useEffect, useRef, useState } from "react";
 import { getVolume, play, setVolume } from "../audio/sfx";
 import { useApp } from "../state/store";
@@ -289,9 +290,10 @@ function ResultBanner() {
   const banner = useStage((s) => s.banner);
   const [shown, setShown] = useState(banner);
   useEffect(() => {
-    if (!banner) return;
+    // A new hand clears the stage's banner: never let the old result sit over the next deal.
+    if (!banner) return setShown(null);
     setShown(banner);
-    const t = setTimeout(() => setShown(null), 3200);
+    const t = setTimeout(() => setShown(null), T.banner);
     return () => clearTimeout(t);
   }, [banner]);
   if (!shown) return null;

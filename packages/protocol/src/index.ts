@@ -235,3 +235,4 @@ export type ServerMsg =
   | { t: "kicked" }
   | { t: "pong" };
 export * from "./avatars";
+export * from "./timing";

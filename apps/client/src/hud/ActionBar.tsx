@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { play } from "../audio/sfx";
 import { useApp } from "../state/store";
+import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
 import { fmt } from "../shared/format";
 
@@ -15,7 +16,10 @@ export function ActionBar() {
   const me = view?.members.find((m) => m.id === view.you) ?? null;
   const hand = view?.hand ?? null;
   const legal = hand?.legal ?? null;
-  const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete;
+  // Wait until the table shows this hand too: the director can run a beat behind the server, and
+  // your buttons must never appear under the last hand's result (plan 2.5).
+  const shownHand = useStage((s) => s.handNo);
+  const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete && shownHand === view?.handNo;
   const meInHand = hand?.players.find((p) => p.seat === me?.seat) ?? null;
   const [raiseTo, setRaiseTo] = useState(0);
 

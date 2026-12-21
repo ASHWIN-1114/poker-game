@@ -3,7 +3,7 @@
 // animated stage lands exactly where the server says: same stacks, bets and pot. This is the guard
 // for "the pot shows the exact chips" and for edits to the animation breaking the game.
 import { describe, expect, it } from "vitest";
-import type { RoomEvent, RoomView, ServerMsg } from "@poker/protocol";
+import { showMs, type RoomEvent, type RoomView, type ServerMsg } from "@poker/protocol";
 import { harness } from "../../server/test/harness";
 import { script } from "../src/director/script";
 import { stageFromView } from "../src/director/sync";
@@ -104,6 +104,26 @@ describe("director script matches the server", () => {
       expect(checked).toBeGreaterThan(20);
     });
   }
+});
+
+describe("showMs (the server's budget for the client's show)", () => {
+  it("is never shorter than the director's real pauses, for every batch", () => {
+    for (const [players, seed] of [[2, 5], [4, 13], [9, 29]] as const) {
+      let stage = freshStage();
+      for (const b of randomTable(players, 15, seed)) {
+        let st = stage;
+        let waited = 0;
+        let id = 0;
+        for (const ev of b.events)
+          for (const step of script(ev, b.view, { get: () => st, now: 0, nextId: () => ++id })) {
+            if (step.kind === "set") st = { ...st, ...step.fn(st) };
+            if (step.kind === "wait") waited += step.ms;
+          }
+        expect(showMs(b.events), b.events.map((e) => e.type).join(",")).toBeGreaterThanOrEqual(waited);
+        stage = { ...st, ...stageFromView(st, b.view) };
+      }
+    }
+  });
 });
 
 describe("handTier", () => {

@@ -33,7 +33,7 @@ import {
   type Settings,
   type Transfer,
 } from "@poker/protocol";
-import { randomAvatar } from "@poker/protocol";
+import { handEndShowMs, randomAvatar } from "@poker/protocol";
 import { cleanText } from "./profanity";
 
 export interface IO {
@@ -128,6 +128,9 @@ export function newRoomState(code: string): RoomState {
 }
 
 class UserError extends Error {}
+
+/** Slack on top of the client's show before the next deal (network, slow frames). */
+const SHOW_SLACK_MS = 900;
 
 export class Room {
   /** connection id → member id (null until joined) */
@@ -720,8 +723,11 @@ export class Room {
       s.nextHandAt = null;
       return;
     }
-    const extra = res.wentToShowdown ? 2500 : 0;
-    s.nextHandAt = this.deps.now() + s.settings.nextHandDelay * 1000 + extra;
+    // The host's delay is a floor; the next deal also waits for clients to finish showing this
+    // hand's end (runout, reveals, one award per pot, the last banner), plus a breath.
+    const show = handEndShowMs(this.pending) + SHOW_SLACK_MS;
+    const floor = s.settings.nextHandDelay * 1000 + (res.wentToShowdown ? 2500 : 0);
+    s.nextHandAt = this.deps.now() + Math.max(floor, show);
   }
 
   private botAct() {

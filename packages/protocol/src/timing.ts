@@ -1,0 +1,74 @@
+// Every pause the client's director makes, in milliseconds, in one place. Tune feel here, not in
+// the director script. It lives in protocol because the server uses it too: it never deals the next
+// hand before every client has finished showing the last one (`showMs`).
+import type { RoomEvent } from "./index";
+
+export const T = {
+  handStart: 500,
+  post: 150,
+  dealCard: 75,
+  dealEnd: 250,
+  fold: 320,
+  check: 340,
+  bet: 420,
+  allIn: 900,
+  returnChips: 260,
+  /** Bets slide into the pot at the end of a street. */
+  gather: 450,
+  /** Same, before showdown or an award. */
+  gatherFinal: 400,
+  turnPause: 350,
+  riverPause: 800,
+  flopCard: 170,
+  boardCard: 300,
+  streetEnd: 250,
+  reveal: 600,
+  award: 1500,
+  /** How long the result banner stays up after an award starts. */
+  banner: 3200,
+} as const;
+
+/**
+ * An upper bound on how long the director takes to play `events` (the events of one batch),
+ * counting every gather as if bets were on the table. Kept in step with director/script.ts by
+ * apps/client/test/director.test.ts.
+ */
+export function showMs(events: readonly RoomEvent[]): number {
+  let ms = 0;
+  for (const ev of events) {
+    switch (ev.type) {
+      case "handStart":
+        ms += T.handStart;
+        break;
+      case "post":
+        ms += T.post;
+        break;
+      case "deal":
+        ms += ev.seats.length * 2 * T.dealCard + T.dealEnd;
+        break;
+      case "action":
+        ms += ev.action === "fold" ? T.fold : ev.action === "check" ? T.check : ev.allIn ? T.allIn : T.bet;
+        break;
+      case "return":
+        ms += T.returnChips;
+        break;
+      case "street":
+        ms += T.gather + (ev.street === "turn" ? T.turnPause : ev.street === "river" ? T.riverPause : 0);
+        ms += ev.cards.length * (ev.street === "flop" ? T.flopCard : T.boardCard) + T.streetEnd;
+        break;
+      case "showdown":
+        ms += T.gatherFinal + ev.reveals.length * T.reveal;
+        break;
+      case "award":
+        ms += T.gatherFinal + T.award;
+        break;
+    }
+  }
+  return ms;
+}
+
+/** Time from the end of a hand's events until its last banner is gone. */
+export function handEndShowMs(events: readonly RoomEvent[]): number {
+  const last = events.some((e) => e.type === "award") ? T.banner - T.award : 0;
+  return showMs(events) + Math.max(0, last);
+}

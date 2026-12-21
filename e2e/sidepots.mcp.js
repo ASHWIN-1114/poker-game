@@ -60,6 +60,7 @@ async (page) => {
 
     let found = false;
     let sawBanner = false;
+    let clash = 0;
     const end = Date.now() + 90000;
     while (Date.now() < end && !found) {
       // Prefer 3+ piles (the crowded case); settle for 2 in the last 20 s.
@@ -67,6 +68,7 @@ async (page) => {
       if (pills >= 3 || (pills >= 2 && end - Date.now() < 20000)) { found = true; break; }
       // Hand over (result banner): reset the bots' stacks before the next deal.
       const banner = (await pg.locator('.banner').count()) > 0;
+      if (banner && (await pg.locator('.act').count())) clash++; // plan 2.5: result banner over your turn
       if (banner && !sawBanner) await shortStack();
       sawBanner = banner;
       const act = pg.locator('.act.raise, .act.allin, .act.call, .act.check');
@@ -75,7 +77,7 @@ async (page) => {
       if (await rebuy.count()) { await rebuy.first().click().catch(() => {}); await pg.getByRole('button', { name: 'Add chips' }).click().catch(() => {}); }
       await pg.waitForTimeout(250);
     }
-    if (!found) { log.push(`${w}x${h}: no side pots within 90 s`); await ctx.close(); continue; }
+    if (!found) { log.push(`${w}x${h}: no side pots within 90 s; banner over your turn: ${clash ? clash + ' samples' : 'never'}`); await ctx.close(); continue; }
     await pg.waitForTimeout(1500); // let chips land and the labels settle
     await pg.screenshot({ path: `${OUT}/sidepots-${w}x${h}.jpg`, type: 'jpeg', quality: 80 });
     const res = await pg.evaluate(() => {
@@ -88,7 +90,7 @@ async (page) => {
       const pot = document.querySelector('.pot-label')?.textContent ?? '';
       return { pills: pills.map((p) => p.t), sum, pot, out };
     });
-    log.push(`${w}x${h}: ${res.pills.join(' | ')} = ${res.sum}; label "${res.pot}"${res.out.length ? '; ' + res.out.join('; ') : '; no overlaps'}${errors.length ? '; errors: ' + [...new Set(errors)].join(' / ') : ''}`);
+    log.push(`${w}x${h}: ${res.pills.join(' | ')} = ${res.sum}; label "${res.pot}"${res.out.length ? '; ' + res.out.join('; ') : '; no overlaps'}; banner over your turn: ${clash ? clash + ' samples' : 'never'}${errors.length ? '; errors: ' + [...new Set(errors)].join(' / ') : ''}`);
     await ctx.close();
   }
   return log.join('\n');
