@@ -18,8 +18,10 @@ export function ActionBar() {
   const legal = hand?.legal ?? null;
   // Wait until the table shows this hand too: the director can run a beat behind the server, and
   // your buttons must never appear under the last hand's result (plan 2.5).
+  // ...and until your two cards have landed (a 12-seat deal takes about 2 s).
   const shownHand = useStage((s) => s.handNo);
-  const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete && shownHand === view?.handNo;
+  const myCardsShown = useStage((s) => me?.seat != null && (s.seats[me.seat]?.dealt ?? 0) >= 2);
+  const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete && shownHand === view?.handNo && myCardsShown;
   const meInHand = hand?.players.find((p) => p.seat === me?.seat) ?? null;
   const [raiseTo, setRaiseTo] = useState(0);
 

@@ -19,12 +19,12 @@
 
 | | |
 |---|---|
-| **Current step** | **Step 1** (Phase 2: readable and smooth), in progress |
-| **Current task** | 2.6 HUD layout: browser look at 1280×720 (host panel, ledger, buy-in dialog, toasts, 12p bet pill vs Pot label) |
-| **State** | 2.1–2.5 done. 2.6 code done (autopilot S8, unit-tested): far-seat bet pill flips clear of the Pot label (`layout.ts` `betLabelSpot`, `test/layout.test.ts`); top bar never wraps. 203 tests and typecheck green. The autopilot (S8–S10) stopped because its sessions had no Playwright; this interactive session has it |
-| **Next action** | Look at the 2.6 items at 1280×720, fix what's found, quick shots, tick 2.6; then 2.7 (full pass + multitab + one phone check), then close step 1 |
-| **Waiting on you** | Nothing blocking step 1. Optional: play a few hands and tell me how F1, F2, F5, F6 and F7 feel |
-| **Last updated** | 2026-12-21, session 11 |
+| **Current step** | **Step 1 done.** Next: **Step 2** (Phase 3: sound), not started |
+| **Current task** | 3.1 Source CC0 sounds (first task of step 2) |
+| **State** | Phase 2 complete (2.1–2.7). 203 tests and typecheck green. End-of-phase checks passed: full `shots.mcp.js` (3/8/12 players × 5 sizes) all ok, zero console errors; `multitab.mcp.js` (3 real players, 2 hands, showdown highlight right); `hud.mcp.js` (host panel, ledger, buy-in, toasts, 12p bets) all ok. Phone (390×844) is broken as expected: page 733 px wide, table cut, seats covered (logged for 12.3; desktop first). Sounds today are synthesized placeholders in `apps/client/src/audio/sfx.ts` (`play(name, size)`), called by the director script |
+| **Next action** | Step 2, task 3.1: find CC0 sources for the v2 palette (art-direction.md §9: card/chip foley by weight, UI, room tone, rain, glass clinks, jazz trio stems); download into `apps/client/public/assets/sfx/` and log each in `docs/credits.md`. If a site blocks automated downloads, list the files for you (Y3). Then 3.2 sample engine (buses, variations), 3.3, 3.4; 3.5 needs your listening pass (Y4), so step 2 ends there with a question for you |
+| **Waiting on you** | Nothing to start step 2. Optional: play a few hands and tell me how F1, F2, F4–F7 feel |
+| **Last updated** | 2026-12-21, session 11 (step 1 closed) |
 
 ---
 
@@ -32,7 +32,7 @@
 
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
-| **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **in progress** (5 of 7 done) |
+| **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **done** (2026-12-21) |
 | **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe, Y4 listen | not started |
 | **3** | Prove the new look (Phase 1): Blender tools, vertical slice, lock | 1.5–1.7 | **Y9 approve the slice** | not started |
 | **4** | Build the room and the cast (Phase 4) | 4.1–4.8 | – | not started |
@@ -107,7 +107,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
 - [x] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [x] **2.6 HUD layout.** Fixed homes for action bar, chat, emotes, seat controls, top bar; chat/emotes never cover buttons or badges. 2.1: bottom strip, Seat menu, compact badges, HUD above 3D labels. S8: bet pill clear of the Pot label; top bar never wraps. S11: toasts move left of an open host/ledger panel; "X joined" toasts no longer dropped during busy hands; host panel, ledger, buy-in dialog checked at 1280×720 (`e2e/hud.mcp.js`).
-- [ ] **2.7 Size checks.** End-of-phase `shots.mcp.js` full pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check) and `multitab.mcp.js`; fix whatever it finds. (Visual tasks in between use the quick mode.)
+- [x] **2.7 Size checks.** End-of-phase `shots.mcp.js` full pass (all ok), `multitab.mcp.js` (ok), one phone check (broken, logged for 12.3). Found and fixed: your buttons could show before your cards finished dealing at 12 seats (ActionBar now waits for them).
 
 ### Phase 3: Sound (fixes F8)
 - [ ] **3.1** Source CC0 sounds per the v2 palette: card and chip foley by weight, UI, room tone with distant murmur, rain on the window, bar glass clinks, a jazz trio loop in layers (piano, brushes, upright bass); log in credits.md (Y3 if blocked).
@@ -123,7 +123,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [ ] **4.4 Around the table and ambient life.** Ring 2 (MVP): leather club chairs, patterned rug, side tables (Poly Haven CC0, re-lit by the bake). Ambient life (polish, behind a quality toggle that is off by default at 12 seats or on slow laptops): ceiling fan, dust in the lamp cone, rain, neon flicker, bartender loop, piano corner, coat stand. Instancing and LOD to stay in budget.
 - [ ] **4.5 Character runtime.** Replace procedural `scene/Character.tsx`: load the base and parts, swap parts on one skeleton, merge into one skinned mesh per player, shared animation clips, painted eye/mouth textures for expressions, blinks and glances at the action. Your seat stays bodyless (the camera sits there). Portrait slot kept. A failed load shows a styled placeholder silhouette, never a broken table (rule 6).
 - [ ] **4.6 Acted animation.** Seated clip set: idle variants, think, check knock, bet slide, raise, fold toss, all-in shove, win gather, lose slump, away doze, emote reactions. Blended, and timed by the director so chips and hands line up.
-- [ ] **4.7 UI kit everywhere** (CSS variables first): leather and card-stock panels, plaque buttons, brass slider, nameplates; top bar, action bar, chat, emotes, host panel, ledger, dialogs, banners, home, lobby.
+- [ ] **4.7 UI kit everywhere** (CSS variables first): leather and card-stock panels, plaque buttons, brass slider, nameplates; top bar, action bar, chat, emotes, host panel, ledger, dialogs, banners, home, lobby. Also: the result banner covers the two far-top badges for its 3 s (seen in step 1); host-panel player rows wrap at 1280.
 - [ ] **4.8 Perf pass** against the v2 budget (≤ 150 draw calls, ≤ 256 MB textures, no GC spikes during animation).
 
 ### Phase 5: Character customization (fixes F11)
@@ -152,7 +152,7 @@ Full feature list and game-feel tables are in [design.md](design.md) §1, §3, �
 | 9 | M4 Host powers | 9.1 straddle · 9.2 bomb pot · 9.3 7-2 bounty · 9.4 run it twice · 9.5 last orbit, blinds-up, show-all on all-in, reveal-on-fold · 9.6 house-rule presets · 9.7 ledger settlement in fewest payments (engine rules first, with tests) |
 | 10 | M5 Crew and stats | 10.1 Crew Durable Object (crew + name + PIN, decision 2) · 10.2 lifetime stats, profile card · 10.3 hand history with replay · 10.4 rivalries, nemesis · 10.5 highlights and titles · 10.6 night recap, awards, cosmetic unlocks |
 | 11 | M6 Tournaments | 11.1 engine: levels, breaks, rebuy/add-on, bust order, payouts (tests first) · 11.2 schedule editor, presets, Sit & Go auto-start · 11.3 level clock, payout board, results |
-| 12 | M7 Release | 12.1 loading screen, onboarding · 12.2 accessibility (reduced motion, four-colour deck, keyboard) · 12.3 phone layout where it costs desktop nothing · 12.4 final perf + 12-player soak · 12.5 final deploy, v1 tag |
+| 12 | M7 Release | 12.1 loading screen, onboarding · 12.2 accessibility (reduced motion, four-colour deck, keyboard) · 12.3 phone layout where it costs desktop nothing (step 1 check at 390×844: page 733 px wide, table cut off, seats under the welcome panel, top-bar buttons off screen) · 12.4 final perf + 12-player soak · 12.5 final deploy, v1 tag |
 
 **Later, not planned:** voice and video in the portrait slots, party-mode modifiers, crew seasons.
 
@@ -177,6 +177,7 @@ Full feature list and game-feel tables are in [design.md](design.md) §1, §3, �
 | Visual task finished | `shots.mcp.js` with `MODE = 'quick'` (8/12 players × 1280×720 and 1920×1080) |
 | Phase or milestone finished | `shots.mcp.js` `MODE = 'full'` (3/8/12 × five sizes) + `multitab.mcp.js` (3 real tabs) |
 | Pot or chip layout changed | `sidepots.mcp.js` (one size by default) |
+| HUD panels or toasts changed | `hud.mcp.js` (1280×720) |
 
 Get a check script right before running it (read the selectors, dry-run the setup once); never rerun a
 browser check that already passed for the same code.
@@ -206,3 +207,4 @@ design-changing decisions.
 - **S8** (autopilot): S7's bet-pill fix tested (203 green) and committed; flaky bots test fixed (40-run probe: bots sometimes bust all but one player by hand 1–22, so `handNo > 10` failed); top bar no-wrap/ellipsis. Browser checks blocked: no Playwright MCP in this session. 2.6 stays `[~]`.
 - **S9** (autopilot): still no Playwright MCP tools or `playwright` package (same blocker as S8, second time). No code changed. Stopped (STUCK_LOOP); see MARKER Blocker.
 - **S10** (autopilot): still no Playwright MCP tools (third time). `run-autopilot.ps1` passes no MCP config and there's no `.mcp.json`; the exact fix is in MARKER Blocker. No code changed. Stopped (STUCK_LOOP).
+- **S11**: You set the 7-step roadmap (plan "Roadmap" + "Step rules"); the autopilot (S8–S10) had stalled without Playwright. Step 1 closed: 2.6 (toasts clear of side panels; join toasts kept in busy hands; `e2e/hud.mcp.js`), 2.7 (full pass, multitab, phone check; buttons now wait for your dealt cards). Next: step 2 (sound).

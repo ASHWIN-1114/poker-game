@@ -94,7 +94,7 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
   `runbook.md` (run/test/code map), `art-direction.md` (v2 look, draft until the plan 1.6 slice),
   `credits.md`, `shots/` (screenshots)
-- `e2e/`: Playwright MCP scripts: `shots.mcp.js` (laptop sizes, quick/full), `sidepots.mcp.js`, `multitab.mcp.js` (3 tabs)
+- `e2e/`: Playwright MCP scripts: `shots.mcp.js` (laptop sizes, quick/full), `sidepots.mcp.js`, `hud.mcp.js`, `multitab.mcp.js` (3 tabs)
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
 ## Keep this file lean

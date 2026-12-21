@@ -44,6 +44,8 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
      sizes), into `docs/shots/framing/`. Reports overlaps, timeouts and console errors per shot.
    - `sidepots.mcp.js`: forces side pots with short-stacked bots; checks pills add up and don't overlap,
      and that the banner never sits over your turn. One size by default (`ONLY`).
+   - `hud.mcp.js`: host panel, ledger, buy-in dialog, toasts (a guest joins) and 12p bet pills at 1280×720.
+     A second player needs a different look: the server refuses identical characters ("look taken").
    - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
