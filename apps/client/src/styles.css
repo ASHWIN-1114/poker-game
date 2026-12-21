@@ -360,11 +360,20 @@ kbd {
   color: var(--amber);
   font-size: 12px;
 }
+.topbar > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .spacer {
   flex: 1;
 }
-.blinds {
+/* The only long text in the bar (big blinds, hand number, paused): shrinks with an ellipsis, never wraps. */
+.topbar > .blinds {
   font-size: 13px;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .vol {
   display: flex;
@@ -1285,7 +1294,7 @@ kbd {
     grid-template-rows: 40vh 1fr;
     overflow-y: auto;
   }
-    .blinds,
+  .blinds,
   .brand {
     display: none;
   }
