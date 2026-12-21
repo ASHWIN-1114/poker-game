@@ -344,8 +344,10 @@ function TurnAlert() {
 }
 
 export function Hud() {
+  // A side panel (host, ledger) opens where toasts live: move toasts to its left (plan 2.6).
+  const panelOpen = useUi((s) => s.hostOpen || s.ledgerOpen);
   return (
-    <div className="hud">
+    <div className={`hud${panelOpen ? " panel-open" : ""}`}>
       <TopBar />
       <CenterNotice />
       <ResultBanner />

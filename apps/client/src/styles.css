@@ -1025,6 +1025,9 @@ kbd {
   align-items: flex-end;
   pointer-events: none;
 }
+.hud.panel-open .toasts {
+  right: 424px; /* .drawer: right 12 + width 400 + gap 12 */
+}
 .toast {
   padding: 8px 14px;
   border-radius: 10px;

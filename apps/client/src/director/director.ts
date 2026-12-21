@@ -15,6 +15,8 @@ type Batch = { view: RoomView; events: RoomEvent[] };
 const queue: Batch[] = [];
 let running = false;
 let fast = false;
+/** Catching up after a hidden tab or a long backlog: drop quiet toasts so they don't arrive in a burst. */
+let catchingUp = false;
 let idSeq = 0;
 const nextId = () => ++idSeq;
 
@@ -39,7 +41,7 @@ async function exec(step: Step) {
       if (!fast) await sleep(step.ms);
       return;
     case "toast":
-      if (!(fast && step.quiet)) useApp.getState().toast(step.text);
+      if (!(catchingUp && step.quiet)) useApp.getState().toast(step.text);
       return;
   }
 }
@@ -49,6 +51,8 @@ async function run() {
   while (queue.length) {
     const b = queue.shift()!;
     fast = queue.length > 1 || document.hidden;
+    // Being one or two batches behind is normal in a busy hand: "X joined" must still show (plan 2.6).
+    catchingUp = queue.length > 4 || document.hidden;
     try {
       for (const ev of b.events) {
         for (const step of script(ev, b.view, { get: useStage.getState, now: performance.now(), nextId })) await exec(step);
