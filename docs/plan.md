@@ -1,48 +1,54 @@
 # poker_game: Plan
 
-Status: **Art direction locked ("The Velvet Room", see [art-direction.md](art-direction.md)). Rules engine and
-room server done and tested. Client not started yet.** See "Where we stopped" below.
+Status: **M1 first playable table works in the browser.** Rules engine, room server and the Velvet Room
+client are built; three browser tabs played full hands together. See "Where we stopped" below.
 
-## Where we stopped (2026-12-21)
+## Where we stopped (2026-12-21, session 2)
 
 **Done and committed**
-- `packages/engine`: pure rules. Secure shuffle, evaluator with every tie-break, NL/PL/FL, antes, short
-  blinds, min-raise and incomplete all-in re-opening, side pots, odd chips, moving button, per-viewer
-  redaction (`viewFor`). 79 tests including property tests.
-- `packages/protocol`: zod-validated client messages, server message types, host settings with defaults,
-  character schema, 10 character presets, `randomAvatar`.
-- `apps/server`: `Room` class (pure, 22 tests): join/reconnect by token, host, seats, buy-in, rebuy, stand,
-  sit out, turn timer + time bank, auto check/fold, short clock when disconnected, pause/resume, kick,
-  transfer host, chip adjust, ledger + settlement, show cards, rabbit hunt, chat/emotes/throwables,
-  spectator card visibility, last hand, dev bots. Cloudflare Durable Object adapter (hibernating
-  WebSockets, alarms, persisted state) verified locally with `wrangler dev` and bots playing hands.
-- Assets downloaded (CC0, see [credits.md](credits.md)): billiard hall HDR, felt/leather/walnut/floor textures.
-  Fonts: Inter + Fraunces via Fontsource.
-- `apps/client` is a placeholder page; Vite proxies `/api` (WebSockets) to wrangler on 8787.
+- `packages/engine`, `packages/protocol`, `apps/server`: as before (rules, protocol, Room + Durable Object).
+- `apps/client` (new):
+  - `net/connection.ts` WebSocket with saved token per room, rejoin with backoff, ping. `state/store.ts` app
+    state (profile in localStorage, view, chat, toasts, clock offset). `state/stage.ts` what the table shows.
+  - `director/director.ts` plays each batch of server events with timing (deal card by card, river pause,
+    showdown reveals, award + banner), then snaps the stage to the authoritative view; fast-forwards when
+    batches pile up or the tab is hidden.
+  - `scene/`: stadium `Table` (felt canvas texture + velvet normals, leather rail, brass trim, walnut),
+    `Room` (wainscoting, damask, back bar, sconces, clock, curtains, palms, armchairs, distant table, carpet)
+    merged by `StaticMerge`; `Cards` (one InstancedMesh, canvas atlas, per-instance face + glow);
+    `Chips` (one InstancedMesh, procedural edge spots, piles + flying chips); `Character` ("Table Folk",
+    every avatar option, moods: bet/all-in/fold/win/lose/think/away, blink, look at the player to act);
+    `Seats` (badges with timer ring, bet and pot labels, turn marker, dealer button); `Fx` (chat bubbles,
+    emotes, throwables); `Scene` (pendant spot, HDR, limited OrbitControls, V/double-click reset, DoF,
+    bloom, vignette, AgX). `?perf` in the URL shows fps and draw calls.
+  - `hud/`: top bar (invite link, volume, host/ledger), start/waiting notice, action bar (presets ½ ⅔ pot
+    all-in, slider, F/C/R/arrows/Enter), pre-actions, seat controls (show, rabbit, rebuy, sit out, stand),
+    buy-in dialog, host panel (every setting + start/pause/last hand/bots/kick/make host/adjust), ledger,
+    chat (Enter), emote bar (1–8), result banner by hand tier, turn chime + tab title + notification.
+  - `lobby/`: home (create random code / join by code, `?room=CODE`), character creator with live preview.
+  - `audio/sfx.ts`: synthesized placeholder sounds (card, chips, check knock, all-in thump, win chime…).
+- Checked with Playwright: 3 isolated contexts (Ashwin, Priya, Marco) sat, started, raised/called through
+  two hands to showdown; every tab sees itself at the bottom; hand names and payouts correct. Also host +
+  4 bots, timeouts auto-folding and sitting a player out.
 
-**Next steps, in order**
-1. **Sound assets:** Kenney "Casino Audio" (CC0) for card and chip sounds. The zip link is not in the
-   page HTML; download it from kenney.nl by hand or pick another CC0 pack. Add to `credits.md`.
-2. **Client foundation:** Zustand store + WebSocket client (`net/`): connect to `/api/room/:code/ws`,
-   keep the token in localStorage per room, reconnect with backoff, clock offset from `serverNow`.
-3. **Lobby:** home (create room with a random code, or join by code), name + **character creator**
-   (presets + every option in the schema, live 3D preview, "look taken" error from the server).
-4. **Velvet Room scene** (per art-direction.md): room (wainscoting, wallpaper, back bar, sconces, curtains,
-   palms, distant table, carpet), table with textured felt/leather/walnut, pendant key light,
-   HDR environment, AgX, light bloom, background depth of field. Limited camera (about ±28° yaw,
-   30–62° tilt, 85–115% zoom, never below the table, V or double-click resets).
-5. **Pieces:** instanced chips (denomination colours; stacks, bets, pot), card atlas, dealer button,
-   oval seat layout for 2–15, procedural "Table Folk" characters with idle, reactions and emotes,
-   portrait slot above each seat.
-6. **Animation director:** play server `events` in order (deal, bets, streets, showdown, awards),
-   then snap to the latest `view`.
-7. **HUD:** seat badges (name, stack, timer ring, last action), action bar (fold/check/call/raise,
-   presets ½ ⅔ pot all-in, slider, keyboard), pre-actions, chat bubbles + input, emote/throw menu,
-   hand result banner, sit-down/buy-in and rebuy dialogs.
-8. **Host panel:** every field in `SettingsSchema`, plus start, pause/resume, last hand, kick, transfer
-   host, chip adjust, add/remove bots. Ledger panel with who-owes-whom.
-9. **Playwright e2e:** several tabs as different players playing full hands; check screenshots.
-10. Then the earlier plan continues: juice pass, crew identity + lifetime stats, tournaments, deploy.
+**Known issues / next steps, in order**
+1. **Real-GPU perf check.** Headless Playwright uses a software renderer (6–20 fps, meaningless). Draw
+   calls: ~116 with 3 players (room ~60 after merging, ~12 per character). Check 60 fps on a real
+   mid-range laptop with 9–15 players; merge more character parts or instance chairs if needed.
+2. **Sound assets:** Kenney "Casino Audio" (CC0) download by hand (zip link not in page HTML), replace
+   the synthesized placeholders in `audio/sfx.ts`, add to `credits.md`.
+3. **Layout polish:** near-side badges can overlap the chat/emote panels at 1280×800; my own cards could be
+   larger; the character's upper arms look stiff; the creator replaces the table (make it an overlay).
+4. **Playwright e2e in the repo:** the multi-tab script lives in `.playwright-mcp/multi.js` (not committed).
+   Turn it into `e2e/` with `@playwright/test` (needs a dev dependency) and screenshot checks.
+5. **M2 juice pass** (plan section 1): camera nudges at all-in/river/showdown, squash on landing, rising
+   pitch on deals, count-up ticks, all-in stamp, bad-beat highlight, music layers, shake toggle.
+6. Then: crew identity + lifetime stats (M5), tournaments (M6), deploy (M1 "free URL").
+
+**Dev tip:** if `npm run dev` hangs, check for stale `wrangler`/`vite` from an earlier session holding
+8787/5173 (two wranglers on one port on Windows make requests hang). You can run on other ports:
+`npx wrangler dev --port 8788` in `apps/server`, and `POKER_SERVER=http://127.0.0.1:8788 npx vite --port 5180`
+in `apps/client`.
 
 Decisions and their reasons are logged in [decisions.md](decisions.md).
 

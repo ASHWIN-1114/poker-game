@@ -27,3 +27,9 @@ Newest last. Each entry: decision, why, and who made it (you = user, Claude = pr
 | 21 | Two players can't have an identical character; names get a number suffix if taken | "Each person has a different character" | Claude |
 | 22 | Characters are procedural (built in code); real-world surfaces use CC0 Poly Haven textures + HDR | Characters stay customizable and match the room's lighting; textures add realism | Claude |
 | 23 | zod 4 for message validation; Fontsource for self-hosted fonts | One validator version; no runtime font requests | Claude |
+| 24 | Client animation = director + stage: server batches are played into a display "stage" with timing, then snapped to the server view | Moments are watchable, yet the table always ends exactly in sync with the server | Claude |
+| 25 | Camera pulled back (fov 30, ~7 m) so 9–15 seats fit at 16:10; your seat is always at the bottom and has no body (camera sits there) | The 40° close hero view put neighbours' characters across the HUD | Claude |
+| 26 | Cards and chips are single InstancedMeshes; static room and character parts are merged per material at mount (`StaticMerge`) | Draw calls from ~320 to ~116 with 3 players | Claude |
+| 27 | Room link is `?room=CODE` (no SPA routing needed on Workers static assets) | Works with plain static hosting | Claude |
+| 28 | Placeholder sounds are synthesized with Web Audio until CC0 samples are added | Feedback on every action now; same `play()` API later | Claude |
+| 29 | Near-side seats show their badge below the character, far-side seats above the head | Badges never cover the felt or your cards | Claude |

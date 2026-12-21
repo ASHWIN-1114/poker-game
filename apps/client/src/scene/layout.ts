@@ -14,7 +14,7 @@ export const TABLE = {
   railHeight: 0.075,
 };
 
-export const CARD = { w: 0.13, h: 0.182 };
+export const CARD = { w: 0.17, h: 0.238 };
 export const CHIP = { r: 0.031, h: 0.0105 };
 
 const perimeter = (r: number) => 4 * TABLE.half + 2 * Math.PI * r;
@@ -95,11 +95,13 @@ export function seatSpots(count: number, anchor: number): SeatSpot[] {
       tangent,
       yaw: Math.atan2(n.x, n.z),
       character: at(TABLE.rail + 0.24, 0, -0.08),
-      cards: at(-0.2, 0, 0),
-      bet: at(-0.42, 0, 0),
+      cards: at(-0.22, 0, 0),
+      bet: at(-0.46, 0, 0),
       stack: at(-0.07, 0.2, 0),
       button: at(-0.3, -0.21, 0),
-      badge: at(TABLE.rail + 0.3, 0, 0.6),
+      // Near-side seats (facing the camera) show their badge below the character, so it never
+      // covers the felt; far-side seats show it above the head.
+      badge: n.z > 0.35 ? at(TABLE.rail + 0.62, 0, 0.0) : at(TABLE.rail + 0.3, 0, 0.6),
       marker: at(-0.2, 0, 0.001),
     });
   }

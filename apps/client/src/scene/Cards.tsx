@@ -123,15 +123,15 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
           const side = k === 0 ? -1 : 1;
           if (seat === mySeat) {
             // Your own cards: bigger, lifted and tilted towards you.
-            const pos = spot.cards.clone().addScaledVector(spot.normal, 0.04).addScaledVector(spot.tangent, side * 0.105);
+            const pos = spot.cards.clone().addScaledVector(spot.normal, 0.04).addScaledVector(spot.tangent, side * 0.12);
             pos.y = 0.05 + k * 0.004;
             const up = card !== null;
-            place(slot, pos, q(up ? FACE_UP + 0.5 : FACE_DOWN, spot.yaw, up ? -side * 0.06 : 0), 1.6, {
+            place(slot, pos, q(up ? FACE_UP + 0.5 : FACE_DOWN, spot.yaw, up ? -side * 0.06 : 0), 1.4, {
               dur: 0.42,
               arc: 0.12,
             });
           } else {
-            const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.036);
+            const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             pos.y = 0.003 + k * 0.0018;
             const up = card !== null;
             place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), 1, { dur: 0.4, arc: up ? 0.1 : 0.07 });
