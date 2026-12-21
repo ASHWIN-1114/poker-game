@@ -1,7 +1,6 @@
 ---
 name: threejs-performance
 description: Use ONLY when profiling fps, draw calls, texture memory, or GC in apps/client/src/scene/ (?perf). Do NOT use for general feature edits.
-disable-model-invocation: true
 ---
 
 # Three.js Performance
