@@ -72,6 +72,8 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `docs/plan.md` is the control file: read its MARKER first in a new session. Update the task box,
   marker and session log after every finished task, and on "stop" (finish the small step or revert,
   commit, then write exactly where things stand). Decisions go in `docs/decisions.md`.
+- Work goes in the **7 roadmap steps** in `docs/plan.md`. I name a step; do only that step, then close it
+  by the plan's "Step rules" so a new session can start the next one from the marker alone.
 - Commit to git after every working step, with clear messages.
 
 ## Commands

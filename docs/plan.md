@@ -1,7 +1,7 @@
 # poker_game: Plan (control file)
 
-**The one file that says where the project is.** A new session reads the marker, then `git log -5` and
-`git status`, then carries on. Everything else is reference:
+**The one file that says where the project is.** A new session reads the marker (it names the current
+**step** of the 7-step roadmap below), then `git log -5` and `git status`, then carries on. Everything else is reference:
 
 | File | What's in it |
 |---|---|
@@ -19,12 +19,39 @@
 
 | | |
 |---|---|
-| **Current task** | 2.6 HUD at 720p (code part done; BLOCKED on browser checks: no Playwright in the autopilot session) |
-| **Blocker** | 2026-12-21 autopilot S8, S9 **and S10** (STUCK_LOOP, so the autopilot stops retrying 2.6): the session has **no Playwright MCP tools** (and no `playwright` package), so the 2.6 browser checks can't run. Commit 2e84b51 added `scripts/run-autopilot.ps1`, but that still doesn't load Playwright: no project `.mcp.json`, the script runs `claude -p ... --permission-mode acceptEdits` with no `--mcp-config`, and `.claude/settings.json` doesn't allow `mcp__playwright__*`. Fix: add a `.mcp.json` with the Playwright server (or pass `--mcp-config` in the script) and allow `mcp__playwright__*` in `.claude/settings.json`, or run the checks in an interactive session |
-| **State** | 2.1–2.5 done. 2.6 code done and committed (S8): far-seat bet pill flips to the outer side of its chips when it would sit on the Pot label (`scene/layout.ts` `betLabelSpot`/`potLabelClash`, `test/layout.test.ts`, 2–12 seats × every rotation); top bar never wraps, long blinds text ellipsizes (`styles.css` `.topbar > *`). Flaky `room.test.ts` bots test fixed (bots can bust everyone early; it now accepts that). 203 tests and typecheck green, client build ok; full `shots.mcp.js` pass (3/8/12 players × 5 sizes) clean: layout ok, no timeouts, **zero console errors**. 2.5: the next deal waits for the client's show (`protocol/timing.ts` `T` + `handEndShowMs`, used by `room.ts`); the banner clears on a new hand; your buttons appear only once the table shows the hand; drei `<Html>` errors fixed (`scene/Label.tsx`, memoised `TableScene`). Table cap is now 12 seats (`MAX_SEATS` in protocol, decision 41) |
-| **Next action** | 2.6 (needs Playwright): one 1280×720 look at the host panel, ledger, buy-in dialog, toasts and the 12p bet pill vs Pot label; fix anything found; then `shots.mcp.js` quick once and tick 2.6. Then 2.7. Checks: one size while working, `shots.mcp.js` quick once at the end (see "How much to test") |
-| **Waiting on you** | **Enable the Playwright MCP server for the autopilot** (or run the 2.6 checks interactively); nothing else can move until then. Optional: play a few hands and tell me how F1, F2, F5, F6 and F7 feel (hero cards, board cards, bottom bar, timing, chips) |
-| **Last updated** | 2026-12-21, session 10 (autopilot) |
+| **Current step** | **Step 1** (Phase 2: readable and smooth), in progress |
+| **Current task** | 2.6 HUD layout: browser look at 1280×720 (host panel, ledger, buy-in dialog, toasts, 12p bet pill vs Pot label) |
+| **State** | 2.1–2.5 done. 2.6 code done (autopilot S8, unit-tested): far-seat bet pill flips clear of the Pot label (`layout.ts` `betLabelSpot`, `test/layout.test.ts`); top bar never wraps. 203 tests and typecheck green. The autopilot (S8–S10) stopped because its sessions had no Playwright; this interactive session has it |
+| **Next action** | Look at the 2.6 items at 1280×720, fix what's found, quick shots, tick 2.6; then 2.7 (full pass + multitab + one phone check), then close step 1 |
+| **Waiting on you** | Nothing blocking step 1. Optional: play a few hands and tell me how F1, F2, F5, F6 and F7 feel |
+| **Last updated** | 2026-12-21, session 11 |
+
+---
+
+## Roadmap: 7 steps (you name the step, Claude does only that step)
+
+| Step | What | Tasks | Needs you | Status |
+|---|---|---|---|---|
+| **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **in progress** (5 of 7 done) |
+| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe, Y4 listen | not started |
+| **3** | Prove the new look (Phase 1): Blender tools, vertical slice, lock | 1.5–1.7 | **Y9 approve the slice** | not started |
+| **4** | Build the room and the cast (Phase 4) | 4.1–4.8 | – | not started |
+| **5** | Character customization (Phase 5) | 5.1–5.4 | – | not started |
+| **6** | Ship M1 (Phase 6): first public version | 6.1–6.4 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
+| **7** | After M1 to complete v1 (Phases 7–12: juice, social, host, stats, tournaments, release) | 32 tasks | per task | not started (split into sub-steps when we get there) |
+
+**Step rules**
+- Do **only** the step you name. Inside it, go top to bottom through its tasks; don't start the next step.
+- If a task inside the step needs you (a "Needs you" item), stop there, say exactly what's needed, and
+  write it in the marker.
+- **A step is done when** all its tasks are ticked, the end-of-phase checks pass ("How much to test":
+  full `shots.mcp.js` + `multitab.mcp.js` for visual steps), and everything is committed.
+- **Closing a step** (always, before stopping): tick the tasks, set the step's status here, rewrite the
+  marker so it names the **next step and its first action**, add a session-log line, update feedback.md
+  (what got built), decisions.md (anything decided), runbook.md and CLAUDE.md (if commands, files or
+  layers changed), then commit.
+- **"Do the next step" in a new session:** read this marker, then `git log -5` and `git status`, then
+  start the step it names. Nothing else should be needed.
 
 ---
 
@@ -79,7 +106,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **2.3 Board cards.** Bigger cards with the v2 faces (large indices on cream stock, wine back with brass crest), readable from the seat, clear spacing, winning-hand highlight (rim + lift).
 - [x] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
 - [x] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
-- [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Done in S8 (code, unit-tested, not yet seen in a browser):* bet pill clear of the Pot label; top bar never wraps (the room "name" is a fixed 6-char code; the blinds text ellipsizes). *Left:* host panel, ledger, dialogs and toasts checked at 720p, then the quick shots pass.
+- [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Done in S8 (code, unit-tested):* bet pill clear of the Pot label; top bar never wraps. *Left:* host panel, ledger, dialogs and toasts checked at 720p, then the quick shots pass.
 - [ ] **2.7 Size checks.** End-of-phase `shots.mcp.js` full pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check) and `multitab.mcp.js`; fix whatever it finds. (Visual tasks in between use the quick mode.)
 
 ### Phase 3: Sound (fixes F8)
