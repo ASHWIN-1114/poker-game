@@ -1,0 +1,180 @@
+// Camera framing (plan 2.1). The camera always looks down at the table at a fixed pitch from the
+// viewer's side; this finds how far back it must sit, and how far to shift it, so that every point
+// that matters (the rail, each seat's badge, far-side heads) lands inside the HUD-safe part of the
+// screen. Solved exactly per screen size, so the table fills the frame on any aspect ratio.
+//
+// Pure maths (three.js vectors only, no React), unit-tested in test/framing.test.ts.
+import * as THREE from "three";
+import { TABLE, stadium, type SeatSpot } from "./layout";
+
+/** Pixels kept clear on each side of a point (HUD panels plus the point's own on-screen size). */
+export interface Pad {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+export interface FramePoint {
+  p: THREE.Vector3;
+  pad: Pad;
+  /** A seat badge: kept out of the action bar's rectangle (see fitTable). */
+  badge?: boolean;
+}
+
+/**
+ * HUD safe zones, in CSS pixels: the contract with the HUD layout (plan 2.6).
+ * - The top bar is a full-width strip nothing may enter.
+ * - The action bar (and from 2.2 your own cards) owns a rectangle at the bottom centre. The near
+ *   rail may pass behind it; no seat badge may enter it.
+ * - The bottom corners belong to the near-side seat badges, so chat and emotes must stay
+ *   collapsed to small buttons there (2.6).
+ */
+export const SAFE = {
+  top: 66,
+  side: 14,
+  /** Thin bottom margin for the rail and for badges outside the action bar. */
+  bottom: 18,
+  /** The action bar's rectangle, centred at the bottom of the screen. */
+  actionBar: { halfWidth: 320, height: 122 },
+};
+/** Half the size of a seat badge on screen, so the whole badge (not just its centre) is on screen. */
+export const BADGE_HALF = { w: 64, h: 40 };
+
+export const FRAMING = {
+  /** Vertical field of view, degrees. */
+  fov: 30,
+  /** How far below horizontal the camera looks, degrees. */
+  pitch: 47,
+};
+
+export interface Framing {
+  position: THREE.Vector3;
+  target: THREE.Vector3;
+  /** Camera to target distance. */
+  distance: number;
+}
+
+const DEG = Math.PI / 180;
+
+/** The camera's basis for a given pitch: looking towards −z and down. */
+export function basis(pitchDeg: number) {
+  const p = pitchDeg * DEG;
+  const forward = new THREE.Vector3(0, -Math.sin(p), -Math.cos(p));
+  const right = new THREE.Vector3(1, 0, 0);
+  const up = new THREE.Vector3(0, Math.cos(p), -Math.sin(p));
+  return { forward, right, up };
+}
+
+/**
+ * Smallest pull-back D (and the lateral shift) so that, along one screen axis, every point fits.
+ * `x` is each point's coordinate along the axis, `w` its depth along the view direction, and `tA`/`tB`
+ * the tangent of the half-angle available towards + and − on that axis for that point.
+ * A point fits when −tB·(D + w) ≤ x − c ≤ tA·(D + w).
+ */
+function solveAxis(x: number[], w: number[], tA: number[], tB: number[]) {
+  let D = -Infinity;
+  for (let i = 0; i < x.length; i++)
+    for (let j = 0; j < x.length; j++) {
+      // x_i − tA_i (D + w_i) ≤ x_j + tB_j (D + w_j)
+      const need = (x[i] - x[j] - tA[i] * w[i] - tB[j] * w[j]) / (tA[i] + tB[j]);
+      if (need > D) D = need;
+    }
+  return D;
+}
+
+function centreAxis(D: number, x: number[], w: number[], tA: number[], tB: number[]) {
+  let lo = -Infinity;
+  let hi = Infinity;
+  for (let i = 0; i < x.length; i++) {
+    lo = Math.max(lo, x[i] - tA[i] * (D + w[i]));
+    hi = Math.min(hi, x[i] + tB[i] * (D + w[i]));
+  }
+  return (lo + hi) / 2;
+}
+
+/** Fit the camera so all points are inside their padded safe area of a width × height screen. */
+export function fitCamera(points: FramePoint[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch): Framing {
+  const { forward, right, up } = basis(pitch);
+  const tanV = Math.tan((fov * DEG) / 2);
+  const tanH = tanV * (width / height);
+  // Half-angle tangents left over on each side once a point's padding is taken off the screen.
+  const frac = (px: number, size: number) => Math.max(0.05, 1 - (2 * px) / size);
+  const xs = points.map((q) => q.p.dot(right));
+  const ys = points.map((q) => q.p.dot(up));
+  const ws = points.map((q) => q.p.dot(forward));
+  const tR = points.map((q) => tanH * frac(q.pad.right, width));
+  const tL = points.map((q) => tanH * frac(q.pad.left, width));
+  const tT = points.map((q) => tanV * frac(q.pad.top, height));
+  const tBt = points.map((q) => tanV * frac(q.pad.bottom, height));
+
+  const minDepth = 0.3; // keep everything comfortably in front of the near plane
+  const D = Math.max(
+    solveAxis(xs, ws, tR, tL),
+    solveAxis(ys, ws, tT, tBt),
+    ...ws.map((w) => minDepth - w),
+  );
+  const cx = centreAxis(D, xs, ws, tR, tL);
+  const cy = centreAxis(D, ys, ws, tT, tBt);
+  const position = right.clone().multiplyScalar(cx).addScaledVector(up, cy).addScaledVector(forward, -D);
+  // Orbit around where the view axis meets the felt.
+  const distance = -position.y / forward.y;
+  const target = position.clone().addScaledVector(forward, distance);
+  return { position, target, distance };
+}
+
+/** Project a point with the fitted camera to screen pixels (for tests and debugging). */
+export function project(f: Framing, p: THREE.Vector3, width: number, height: number, fov = FRAMING.fov) {
+  const cam = new THREE.PerspectiveCamera(fov, width / height, 0.05, 50);
+  cam.position.copy(f.position);
+  cam.lookAt(f.target);
+  cam.updateMatrixWorld();
+  const v = p.clone().project(cam);
+  return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
+}
+
+const pad = (top: number, bottom: number, side: number): Pad => ({ top, bottom, left: side, right: side });
+const badgePad = (overBar: boolean) =>
+  pad(SAFE.top + BADGE_HALF.h, (overBar ? SAFE.actionBar.height : SAFE.bottom) + BADGE_HALF.h, SAFE.side + BADGE_HALF.w);
+
+/**
+ * Fit the camera to a table. A badge that would sit above the action bar must clear it; badges
+ * beside it may go lower. Which badges are "above the bar" depends on the fit, so this re-fits until
+ * the set stops changing. It always settles: moving the camera closer only pushes badges outwards.
+ */
+export function fitTable(spots: SeatSpot[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch): Framing {
+  const pts = framePoints(spots);
+  let f = fitCamera(pts, width, height, fov, pitch);
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    for (const q of pts) {
+      if (!q.badge || q.pad.bottom > SAFE.bottom + BADGE_HALF.h) continue;
+      const x = project(f, q.p, width, height, fov).x;
+      // Only ever add the bar's clearance, never take it away, so the loop can't flip back and forth.
+      if (Math.abs(x - width / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w) {
+        q.pad = badgePad(true);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+    f = fitCamera(pts, width, height, fov, pitch);
+  }
+  return f;
+}
+
+/** Everything that must stay on screen for a table with these seat spots. */
+export function framePoints(spots: SeatSpot[]): FramePoint[] {
+  const out: FramePoint[] = [];
+  const railPad = pad(SAFE.top, SAFE.bottom, SAFE.side);
+  for (let i = 0; i < 32; i++) {
+    const { p } = stadium(i / 32, TABLE.rail);
+    out.push({ p: p.setY(TABLE.railHeight), pad: railPad });
+  }
+  for (const s of spots) {
+    if (s.t === 0) continue; // the viewer's own seat: badge and cards belong to the hero layer (2.2)
+    out.push({ p: s.badge.clone(), pad: badgePad(false), badge: true });
+    // Far-side characters: keep the top of the head in frame too.
+    if (s.normal.z <= 0.35) out.push({ p: s.character.clone().setY(0.62), pad: railPad });
+  }
+  return out;
+}

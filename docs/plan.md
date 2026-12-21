@@ -18,11 +18,11 @@ marker, and carries on. Everything else is reference:
 
 | | |
 |---|---|
-| **Current task** | 1.3 You pick a direction (Y2). Meanwhile: 2.1 Camera framing |
-| **State** | 1.2 done: three directions are written up and can be opened in the browser. 1.3 is blocked until you pick one. |
-| **Next action** | When you pick: lock it (1.3 → 1.4). Until then, per the order rule, start 2.1 (camera fit to aspect ratio) on the current table |
+| **Current task** | 2.1 Camera framing, in progress (1.3 still waits on Y2) |
+| **State** | Stopped cleanly at your request; everything is committed. The camera is now fitted to each screen size (`scene/framing.ts`, 54 tests). Big win at 1536+ wide (1920×1080: table fill 58% → 66–93%, board cards ~56–78 px). **Not done:** at 1280×720 with 9–15 seats the fill is only ~50% (cards ~28 px), because the action bar (3 rows, ~620 px wide) sits where the near badges go. The near-corner badges also collide with the chat and emote panels |
+| **Next action** | Finish 2.1 by pulling in part of 2.6: make the action bar compact (one row, Rebuy/Sit out moved into the top bar or a menu) and collapse chat and emotes to corner buttons. Then lower `SAFE.actionBar.height`, raise the fill floor in `framing.test.ts` to ≥ 0.6 at 720p, and re-run `e2e/shots.mcp.js` (it now writes to `docs/shots/framing/`, 3/8/15 players × 5 sizes) |
 | **Waiting on you** | **Y2: pick A, B or C** (or a mix), see look-directions.md and `docs/shots/looktest/` |
-| **Last updated** | 2026-12-21, session 3 |
+| **Last updated** | 2026-12-21, session 4 |
 
 ---
 
@@ -102,7 +102,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [ ] **1.4** Lock it: rewrite `art-direction.md` (v2), add `docs/ui-kit.md` (UI components, type, colour, motion) and `docs/audio.md` (sound palette).
 
 ### Phase 2: Make the table readable and smooth (style-agnostic, fixes F1, F2, F4–F7)
-- [ ] **2.1 Camera framing.** Fit the camera to the screen's aspect ratio so table, board and seats fill the frame at every laptop size. Define safe zones for HUD panels. *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8 and 15 players.
+- [~] **2.1 Camera framing.** Fit the camera to the screen's aspect ratio so table, board and seats fill the frame at every laptop size. Define safe zones for HUD panels. *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8 and 15 players.
 - [ ] **2.2 Hero hand.** Your two cards are drawn large in a foreground layer at the bottom centre. They pop up when dealt, lift on hover, can never be clipped by the table or camera, and fold away cleanly. *Done when:* fully visible at every size and in every hand phase.
 - [ ] **2.3 Board cards.** Bigger community cards with redesigned faces (large indices and suits readable from the seat view), clear spacing, and a highlight on cards that make the winning hand.
 - [ ] **2.4 Chips are exact.** Bets and pot are built from a denomination breakdown that adds up to the exact amount (unit-tested). Stacks never sink into cards or rail, the pot grows as chips arrive, and the number label always matches. Side pots are shown as separate stacks.
@@ -192,3 +192,4 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Restructure (0.4): layer rules plus a test, the director split into a pure script, client tests (113 total), and a rebuy-stack bug fixed. Docs cleaned (old art options and folder map removed). Browser check with 3 players OK. Waiting for "start".
 - **S3, later**: 0.3 done: 16 baseline shots plus findings in `docs/shots/baseline/README.md`; new reusable `e2e/shots.mcp.js`. Next: 1.1.
 - **S3, later**: 1.1 (look-references.md) and 1.2 done: three directions plus an in-browser look test (`?look`, keys 1–3) with a hero-card layer preview. I recommend A with B's bold UI shapes. Waiting on Y2.
+- **S4** (2026-12-21): 2.1 started: pure camera fit (`scene/framing.ts`, HUD safe zones in `SAFE`, 54 tests, 167 total green). Screenshots in `docs/shots/framing/`. The shots script now covers 15 players and 1920×1200. Good at 1536+ wide; 720p with 9+ seats is limited by the action bar (next: compact bar, collapsed chat/emotes). Stopped at your request.

@@ -4,9 +4,9 @@
 // result shot (banner) to OUT/<players>p-<w>x<h>-<phase>.jpg. Set PORT and OUT at the top.
 async (page) => {
   const PORT = 5173;
-  const OUT = 'docs/shots/baseline';
-  const TABLES = [3, 8];
-  const SIZES = [[1280, 720], [1366, 768], [1536, 864], [1920, 1080]];
+  const OUT = 'docs/shots/framing';
+  const TABLES = [3, 8, 15];
+  const SIZES = [[1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1920, 1200]];
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = () => 'SH' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
   const profile = { name: 'Ashwin', avatar: { body: "regular", skin: 2, head: "oval", eyes: "sharp", eyeColor: "#3B2A1E", brows: "bold", mouth: "smirk", extras: "moustache", hair: "side", hairColor: "#1F1A17", hat: "none", outfit: "waistcoat", outfitColor: "#6B2E2A", accentColor: "#C8A15A", accessory: "bowtie" } };
@@ -39,6 +39,14 @@ async (page) => {
     await pg.goto(`http://localhost:${PORT}/?room=${code()}`);
     await pg.waitForSelector('.topbar', { timeout: 20000 });
     await pg.waitForTimeout(1500);
+    if (players > 9) {
+      // Default table has 9 seats: widen it in the host panel first.
+      await pg.getByRole('button', { name: 'Host', exact: true }).click();
+      await pg.getByLabel('Seats', { exact: true }).fill(String(players));
+      await pg.getByRole('button', { name: 'Apply' }).click();
+      await pg.getByRole('button', { name: 'Close' }).first().click();
+      await pg.waitForTimeout(1200);
+    }
     const btns = pg.locator('.sit-btn');
     const n = await btns.count();
     for (let i = 0; i < n; i++) {

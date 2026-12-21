@@ -114,5 +114,5 @@ export const POT_SPOT = new THREE.Vector3(0, 0, -0.27);
 export const DECK_SPOT = new THREE.Vector3(0.62, 0.02, -0.42);
 export const MUCK_SPOT = new THREE.Vector3(-0.1, 0.0, -0.2);
 
-/** The default camera: from the viewer's seat, about 40° down, whole table in frame. */
+/** Where the camera starts before the first fit (scene/framing.ts fits it to the screen). */
 export const CAMERA_HOME = { position: new THREE.Vector3(0, 5.0, 5.05), target: new THREE.Vector3(0, -0.15, 0.05), fov: 30 };

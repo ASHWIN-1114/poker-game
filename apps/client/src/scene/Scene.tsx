@@ -10,7 +10,8 @@ import { useApp } from "../state/store";
 import { Cards } from "./Cards";
 import { Chips } from "./Chips";
 import { Fx } from "./Fx";
-import { CAMERA_HOME, seatSpots } from "./layout";
+import { fitTable, FRAMING, type Framing } from "./framing";
+import { CAMERA_HOME, seatSpots, type SeatSpot } from "./layout";
 import { Room } from "./Room";
 import { Seats } from "./Seats";
 import { Table } from "./Table";
@@ -77,19 +78,36 @@ function Pendant() {
   );
 }
 
-const HOME_DIST = CAMERA_HOME.position.distanceTo(CAMERA_HOME.target);
+/** The camera's home is fitted to the screen size and the table (plan 2.1, scene/framing.ts). */
+function useHome(spots: SeatSpot[]): Framing {
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  return useMemo(() => fitTable(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+}
 
-function CameraRig() {
+function CameraRig({ home }: { home: Framing }) {
   const controls = useRef<OrbitControlsImpl>(null!);
   const { camera, gl } = useThree();
+  const homeRef = useRef(home);
+  const placed = useRef(false);
   const reset = useRef<{ t: number; fromPos: THREE.Vector3; fromTarget: THREE.Vector3 } | null>(null);
+  const go = () => {
+    reset.current = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.current.target.clone() };
+  };
+  // A new home (resize, seat count): glide there. The very first one is a cut.
   useEffect(() => {
-    camera.position.copy(CAMERA_HOME.position);
-    controls.current.target.copy(CAMERA_HOME.target);
-    controls.current.update();
-    const go = () => {
-      reset.current = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.current.target.clone() };
-    };
+    homeRef.current = home;
+    if (!placed.current) {
+      placed.current = true;
+      camera.position.copy(home.position);
+      controls.current.target.copy(home.target);
+      controls.current.update();
+      return;
+    }
+    go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [home]);
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === "v" || e.key === "V") && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) go();
     };
@@ -99,14 +117,16 @@ function CameraRig() {
       gl.domElement.removeEventListener("dblclick", go);
       window.removeEventListener("keydown", onKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, gl]);
   useFrame((_, dt) => {
     const r = reset.current;
     if (!r) return;
+    const h = homeRef.current;
     r.t = Math.min(1, r.t + dt / 0.6);
     const k = 1 - Math.pow(1 - r.t, 3);
-    camera.position.lerpVectors(r.fromPos, CAMERA_HOME.position, k);
-    controls.current.target.lerpVectors(r.fromTarget, CAMERA_HOME.target, k);
+    camera.position.lerpVectors(r.fromPos, h.position, k);
+    controls.current.target.lerpVectors(r.fromTarget, h.target, k);
     controls.current.update();
     if (r.t >= 1) reset.current = null;
   });
@@ -122,8 +142,8 @@ function CameraRig() {
       maxAzimuthAngle={28 * DEG}
       minPolarAngle={(90 - 62) * DEG}
       maxPolarAngle={(90 - 30) * DEG}
-      minDistance={HOME_DIST * 0.85}
-      maxDistance={HOME_DIST * 1.15}
+      minDistance={home.distance * 0.85}
+      maxDistance={home.distance * 1.15}
     />
   );
 }
@@ -163,13 +183,27 @@ function TablePieces() {
   const maxSeats = useApp((s) => s.view?.settings.maxSeats ?? 9);
   const mySeat = useApp((s) => s.view?.members.find((m) => m.id === s.you)?.seat ?? null);
   const spots = useMemo(() => seatSpots(maxSeats, mySeat ?? 0), [maxSeats, mySeat]);
+  const home = useHome(spots);
   return (
     <>
+      <CameraRig home={home} />
+      <Post focus={home.distance} />
       <Cards spots={spots} mySeat={mySeat} />
       <Chips spots={spots} />
       <Seats spots={spots} mySeat={mySeat} />
       <Fx spots={spots} mySeat={mySeat} />
     </>
+  );
+}
+
+function Post({ focus }: { focus: number }) {
+  return (
+    <EffectComposer multisampling={4}>
+      <DepthOfField focusDistance={focus} focusRange={3.4} bokehScale={2.2} />
+      <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.55} mipmapBlur />
+      <Vignette offset={0.32} darkness={0.5} />
+      <ToneMapping mode={ToneMappingMode.AGX} />
+    </EffectComposer>
   );
 }
 
@@ -182,7 +216,7 @@ export function TableScene() {
       flat
       dpr={[1, 2]}
       gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
-      camera={{ fov: CAMERA_HOME.fov, near: 0.05, far: 30, position: CAMERA_HOME.position.toArray() }}
+      camera={{ fov: FRAMING.fov, near: 0.05, far: 30, position: CAMERA_HOME.position.toArray() }}
     >
       <color attach="background" args={["#2A1C1E"]} />
       <Suspense fallback={null}>
@@ -192,13 +226,6 @@ export function TableScene() {
       </Suspense>
       <Lights />
       <TablePieces />
-      <CameraRig />
-      <EffectComposer multisampling={4}>
-        <DepthOfField focusDistance={HOME_DIST} focusRange={3.4} bokehScale={2.2} />
-        <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.55} mipmapBlur />
-        <Vignette offset={0.32} darkness={0.5} />
-        <ToneMapping mode={ToneMappingMode.AGX} />
-      </EffectComposer>
       {perf && <PerfMeter />}
     </Canvas>
   );

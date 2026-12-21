@@ -1,0 +1,93 @@
+// Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
+// screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
+import { describe, expect, it } from "vitest";
+import { fitCamera, fitTable, framePoints, project, SAFE } from "../src/scene/framing";
+import * as THREE from "three";
+import { CARD, seatSpots, TABLE } from "../src/scene/layout";
+
+const SIZES: [number, number][] = [
+  [1280, 720],
+  [1366, 768],
+  [1536, 864],
+  [1920, 1080],
+  [1920, 1200],
+];
+const TABLES = [2, 3, 8, 9, 15];
+
+describe("fitCamera", () => {
+  for (const [w, h] of SIZES)
+    for (const n of TABLES)
+      it(`${n} seats at ${w}×${h}: every point inside its safe area`, () => {
+        const pts = framePoints(seatSpots(n, 0));
+        const f = fitCamera(pts, w, h);
+        for (const q of pts) {
+          const s = project(f, q.p, w, h);
+          expect(s.x).toBeGreaterThanOrEqual(q.pad.left - 0.5);
+          expect(s.x).toBeLessThanOrEqual(w - q.pad.right + 0.5);
+          expect(s.y).toBeGreaterThanOrEqual(q.pad.top - 0.5);
+          expect(s.y).toBeLessThanOrEqual(h - q.pad.bottom + 0.5);
+        }
+      });
+
+  it("is tight: some point touches each limiting edge (no wasted zoom)", () => {
+    for (const [w, h] of SIZES)
+      for (const n of TABLES) {
+        const pts = framePoints(seatSpots(n, 0));
+        const f = fitCamera(pts, w, h);
+        // Slack to each edge, for the tightest point on that edge.
+        let left = Infinity, right = Infinity, top = Infinity, bottom = Infinity;
+        for (const q of pts) {
+          const s = project(f, q.p, w, h);
+          left = Math.min(left, s.x - q.pad.left);
+          right = Math.min(right, w - q.pad.right - s.x);
+          top = Math.min(top, s.y - q.pad.top);
+          bottom = Math.min(bottom, h - q.pad.bottom - s.y);
+        }
+        // Either both horizontal edges or both vertical edges are touched.
+        const hTight = left < 1 && right < 1;
+        const vTight = top < 1 && bottom < 1;
+        expect(hTight || vTight, `${n} seats ${w}×${h}: l${left.toFixed(1)} r${right.toFixed(1)} t${top.toFixed(1)} b${bottom.toFixed(1)}`).toBe(true);
+      }
+  });
+
+  it("the table is centred left to right", () => {
+    const f = fitCamera(framePoints(seatSpots(9, 0)), 1920, 1080);
+    expect(Math.abs(f.position.x)).toBeLessThan(1e-6);
+    expect(Math.abs(f.target.x)).toBeLessThan(1e-6);
+  });
+
+  it("the target is on the felt plane", () => {
+    const f = fitCamera(framePoints(seatSpots(9, 0)), 1366, 768);
+    expect(Math.abs(f.target.y)).toBeLessThan(1e-9);
+    expect(f.distance).toBeGreaterThan(0);
+  });
+
+  for (const [w, h] of SIZES)
+    for (const n of TABLES)
+      it(`${n} seats at ${w}×${h}: no badge over the action bar`, () => {
+        const spots = seatSpots(n, 0);
+        const f = fitTable(spots, w, h);
+        for (const s of spots) {
+          if (s.t === 0) continue;
+          const p = project(f, s.badge, w, h);
+          expect(p.y + 40, `seat ${s.seat}`).toBeLessThanOrEqual(h - SAFE.bottom + 0.5);
+          expect(p.y - 40).toBeGreaterThanOrEqual(SAFE.top - 0.5);
+          const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + 64;
+          if (overBar) expect(p.y + 40, `seat ${s.seat} over the bar`).toBeLessThanOrEqual(h - SAFE.actionBar.height + 0.5);
+        }
+      });
+
+  it("the table fills the frame: never worse than the 2.1 fit (rail ≥ 47% of the width, board card ≥ 26 px; 2.6 raises this)", () => {
+    const rows: string[] = [];
+    for (const [w, h] of SIZES)
+      for (const n of TABLES) {
+        const f = fitTable(seatSpots(n, 0), w, h);
+        const edge = TABLE.half + TABLE.radius + TABLE.rail;
+        const fill = (project(f, new THREE.Vector3(edge, 0, 0), w, h).x - project(f, new THREE.Vector3(-edge, 0, 0), w, h).x) / w;
+        const card = project(f, new THREE.Vector3(CARD.w / 2, 0, 0), w, h).x - project(f, new THREE.Vector3(-CARD.w / 2, 0, 0), w, h).x;
+        rows.push(`${n}p ${w}x${h}: fill ${fill.toFixed(2)} card ${card.toFixed(0)}px`);
+        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(0.47);
+        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(26);
+      }
+  });
+});

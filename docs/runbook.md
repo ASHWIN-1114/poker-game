@@ -86,6 +86,7 @@ apps/client/src
 | `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
 | `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
 | `scene/Scene.tsx` | Canvas, lights, limited camera (V / double-click resets), post-processing, `?perf` |
+| `scene/framing.ts` | Camera fit per screen size and seat count; `SAFE` = the HUD safe zones (contract with the HUD layout). Tested in `test/framing.test.ts` |
 | `scene/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `hud/*` | Top bar, action bar, chat + emotes, host panel + ledger, dialogs, banner, toasts |
 | `lobby/*` | Home (create/join) and character creator with live preview |
