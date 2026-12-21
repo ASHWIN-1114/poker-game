@@ -1,25 +1,8 @@
 // Chat log + input (Enter to type), and the emote / throwable bar (keys 1–8).
 import { useEffect, useRef, useState } from "react";
 import { EMOTES, THROWABLES } from "@poker/protocol";
+import { EMOTE_ICON, THROW_ICON } from "../shared/emotes";
 import { useApp } from "../state/store";
-
-export const EMOTE_ICON: Record<(typeof EMOTES)[number], string> = {
-  wave: "👋",
-  laugh: "😂",
-  cry: "😭",
-  angry: "😤",
-  clap: "👏",
-  thumbs: "👍",
-  think: "🤔",
-  cool: "😎",
-};
-export const THROW_ICON: Record<(typeof THROWABLES)[number], string> = {
-  tomato: "🍅",
-  rose: "🌹",
-  chip: "🪙",
-  confetti: "🎉",
-  duck: "🦆",
-};
 
 export function Chat() {
   const chat = useApp((s) => s.chat);

@@ -2,26 +2,13 @@
 import { useState } from "react";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
+import { goToRoom } from "../shared/nav";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0, 1
 export function randomCode(len = 5) {
   const buf = new Uint32Array(len);
   crypto.getRandomValues(buf);
   return [...buf].map((n) => ALPHABET[n % ALPHABET.length]).join("");
-}
-
-export function goToRoom(code: string) {
-  const url = new URL(location.href);
-  url.searchParams.set("room", code);
-  history.pushState(null, "", url);
-  dispatchEvent(new PopStateEvent("popstate"));
-}
-
-export function goHome() {
-  const url = new URL(location.href);
-  url.searchParams.delete("room");
-  history.pushState(null, "", url);
-  dispatchEvent(new PopStateEvent("popstate"));
 }
 
 export function Home() {

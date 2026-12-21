@@ -1,5 +1,6 @@
-// What the table *shows* right now. The director changes this step by step while it plays the
-// server's events, and the 3D scene animates toward it. It always ends equal to the server view.
+// What the table *shows* right now. Only the director writes it (step by step while it plays the
+// server's events); the 3D scene and HUD read it and animate toward it. It always ends equal to
+// the server view.
 import { create } from "zustand";
 
 export type Mood = "idle" | "think" | "bet" | "fold" | "allin" | "win" | "lose";
@@ -74,12 +75,3 @@ export const useStage = create<Stage>(() => ({
   potKick: 0,
   award: null,
 }));
-
-export function patchSeat(seat: number, patch: Partial<StageSeat> | ((s: StageSeat) => Partial<StageSeat>)) {
-  useStage.setState((st) => {
-    const seats = st.seats.slice();
-    const cur = seats[seat];
-    seats[seat] = { ...cur, ...(typeof patch === "function" ? patch(cur) : patch) };
-    return { seats };
-  });
-}

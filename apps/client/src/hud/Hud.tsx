@@ -7,9 +7,9 @@ import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
 import { ActionBar } from "./ActionBar";
 import { Chat, EmoteBar } from "./Chat";
-import { fmt } from "./CountUp";
+import { fmt } from "../shared/format";
 import { HostPanel, LedgerPanel } from "./HostPanel";
-import { goHome } from "../lobby/Home";
+import { goHome } from "../shared/nav";
 
 function TopBar() {
   const view = useApp((s) => s.view);

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { play } from "../audio/sfx";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
-import { fmt } from "./CountUp";
+import { fmt } from "../shared/format";
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
 

@@ -1,0 +1,219 @@
+// The director's script: what one server event looks like on the table, as a list of steps
+// (change the stage, play a sound, wait, show a toast). Pure: it never touches the store, the
+// clock, audio or the DOM, so it can be unit-tested by folding the steps over a plain Stage.
+// The runner (director.ts) executes the steps for real.
+import type { RoomEvent, RoomView } from "@poker/protocol";
+import type { Sfx } from "../audio/sfx";
+import type { Stage, StageSeat } from "../state/stage";
+import { handTier } from "./handTier";
+import { T } from "./timing";
+
+export type Step =
+  | { kind: "set"; fn: (st: Stage) => Partial<Stage> }
+  | { kind: "sfx"; name: Sfx; size?: number }
+  | { kind: "wait"; ms: number }
+  /** `quiet` toasts are skipped while fast-forwarding. */
+  | { kind: "toast"; text: string; quiet?: boolean };
+
+export interface ScriptCtx {
+  /** Current stage; read lazily, after earlier steps have been applied. */
+  get: () => Stage;
+  /** Time stamp for labels and moods (performance.now() in the browser). */
+  now: number;
+  /** Unique id for banners and award bursts. */
+  nextId: () => number;
+}
+
+const set = (fn: (st: Stage) => Partial<Stage>): Step => ({ kind: "set", fn });
+const sfx = (name: Sfx, size?: number): Step => ({ kind: "sfx", name, size });
+const wait = (ms: number): Step => ({ kind: "wait", ms });
+
+export const seatPatch = (seat: number, patch: Partial<StageSeat> | ((s: StageSeat) => Partial<StageSeat>)) =>
+  set((st) => {
+    const seats = st.seats.slice();
+    const cur = seats[seat];
+    seats[seat] = { ...cur, ...(typeof patch === "function" ? patch(cur) : patch) };
+    return { seats };
+  });
+
+const nameAt = (v: RoomView, seat: number) => {
+  const id = v.seats[seat];
+  return v.members.find((m) => m.id === id)?.name ?? `Seat ${seat + 1}`;
+};
+export const mySeat = (v: RoomView) => v.members.find((m) => m.id === v.you)?.seat ?? null;
+
+/** Slide every bet into the pot. Yields nothing when there are no bets. */
+function* gatherBets(ctx: ScriptCtx, ms: number): Generator<Step> {
+  const total = ctx.get().seats.reduce((a, s) => a + s.bet, 0);
+  if (total === 0) return;
+  yield set((st) => ({
+    pot: st.pot + total,
+    potKick: st.potKick + 1,
+    seats: st.seats.map((s) => ({ ...s, bet: 0, action: s.folded || s.allIn ? s.action : null })),
+  }));
+  yield sfx("chips");
+  yield wait(ms);
+}
+
+const ACTION_LABEL: Record<string, string> = { fold: "Fold", check: "Check", call: "Call", bet: "Bet", raise: "Raise" };
+
+export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<Step> {
+  const now = ctx.now;
+  switch (ev.type) {
+    case "handStart": {
+      const players = new Set(v.hand?.players.map((p) => p.seat) ?? []);
+      yield set((st) => ({
+        handNo: ev.handNo,
+        button: v.hand?.button ?? null,
+        board: [],
+        pot: 0,
+        highlight: [],
+        banner: null,
+        award: null,
+        seats: st.seats.map((s) => ({
+          ...s,
+          bet: 0,
+          inHand: players.has(s.seat),
+          folded: false,
+          dealt: 0,
+          hole: null,
+          allIn: false,
+          action: null,
+          won: 0,
+          handName: null,
+          mood: "idle",
+        })),
+      }));
+      yield wait(T.handStart);
+      return;
+    }
+    case "post": {
+      yield seatPatch(ev.seat, (s) => ({
+        bet: s.bet + ev.amount,
+        stack: s.stack - ev.amount,
+        allIn: ev.allIn,
+        action: ev.kind === "ante" ? s.action : { label: ev.kind === "sb" ? "Small blind" : "Big blind", kind: "post", at: now },
+      }));
+      yield sfx("chip", 0.1);
+      yield wait(T.post);
+      return;
+    }
+    case "deal": {
+      const me = mySeat(v);
+      const myHole = v.hand?.players.find((p) => p.seat === me)?.hole ?? null;
+      for (let r = 1; r <= 2; r++) {
+        for (const seat of ev.seats) {
+          yield seatPatch(seat, { dealt: r, hole: seat === me ? myHole : null });
+          yield sfx("card");
+          yield wait(T.dealCard);
+        }
+      }
+      yield wait(T.dealEnd);
+      return;
+    }
+    case "action": {
+      const label = ev.allIn ? "All in" : ACTION_LABEL[ev.action];
+      const action = { label: ev.action === "raise" || ev.action === "bet" ? `${label} ${ev.to}` : label, kind: ev.allIn ? "allin" : ev.action, at: now };
+      if (ev.action === "fold") {
+        yield seatPatch(ev.seat, { folded: true, action, mood: "fold", moodAt: now });
+        yield sfx("fold");
+        yield wait(T.fold);
+      } else if (ev.action === "check") {
+        yield seatPatch(ev.seat, { action, mood: "idle" });
+        yield sfx("check");
+        yield wait(T.check);
+      } else {
+        yield seatPatch(ev.seat, (s) => ({
+          bet: ev.to,
+          stack: s.stack - ev.amount,
+          allIn: ev.allIn,
+          action,
+          mood: ev.allIn ? "allin" : "bet",
+          moodAt: now,
+        }));
+        const pot = ctx.get().pot + 1;
+        if (ev.allIn) {
+          yield sfx("allin");
+          yield sfx("chips");
+        } else yield sfx("chip", Math.min(1, ev.amount / Math.max(pot, 1)));
+        yield wait(ev.allIn ? T.allIn : T.bet);
+      }
+      return;
+    }
+    case "return": {
+      yield seatPatch(ev.seat, (s) => ({ bet: Math.max(0, s.bet - ev.amount), stack: s.stack + ev.amount }));
+      yield sfx("chip", 0.1);
+      yield wait(T.returnChips);
+      return;
+    }
+    case "street": {
+      yield* gatherBets(ctx, T.gather);
+      if (ev.street === "turn") yield wait(T.turnPause);
+      if (ev.street === "river") yield wait(T.riverPause);
+      for (const c of ev.cards) {
+        yield set((st) => ({ board: [...st.board, c] }));
+        yield sfx("flip");
+        yield wait(ev.street === "flop" ? T.flopCard : T.boardCard);
+      }
+      yield wait(T.streetEnd);
+      return;
+    }
+    case "showdown": {
+      yield* gatherBets(ctx, T.gatherFinal);
+      for (const r of ev.reveals) {
+        yield seatPatch(r.seat, { hole: r.hole, handName: r.handName });
+        yield sfx("flip");
+        yield wait(T.reveal);
+      }
+      return;
+    }
+    case "award": {
+      yield* gatherBets(ctx, T.gatherFinal);
+      const winners = ev.winners.map((w) => w.seat);
+      const reveal = v.hand?.revealed.find((r) => winners.includes(r.seat));
+      const id = ctx.nextId();
+      yield set((st) => ({
+        pot: Math.max(0, st.pot - ev.amount),
+        highlight: reveal ? reveal.cards : [],
+        award: { seats: winners, id },
+        banner: {
+          id,
+          title:
+            ev.winners.length > 1
+              ? `Split pot: ${ev.winners.map((w) => nameAt(v, w.seat)).join(" & ")}`
+              : `${nameAt(v, ev.winners[0].seat)} wins ${ev.amount.toLocaleString()}`,
+          sub: ev.handName ?? (ev.winners.length === 1 ? "Everyone else folded" : ""),
+          tier: handTier(ev.handName),
+        },
+        seats: st.seats.map((s) => {
+          const w = ev.winners.find((x) => x.seat === s.seat);
+          if (w) return { ...s, stack: s.stack + w.amount, won: s.won + w.amount, mood: "win", moodAt: now };
+          if (s.inHand && !s.folded && s.handName) return { ...s, mood: "lose", moodAt: now };
+          return s;
+        }),
+      }));
+      yield sfx("chips");
+      yield sfx("win");
+      yield wait(T.award);
+      return;
+    }
+    case "show":
+      yield seatPatch(ev.seat, { hole: ev.hole });
+      yield sfx("flip");
+      return;
+    case "rabbit":
+      yield { kind: "toast", text: `Rabbit hunt: ${ev.cards.join(" ")}` };
+      return;
+    case "timeout":
+      yield seatPatch(ev.seat, { action: { label: "Time", kind: "timeout", at: now } });
+      return;
+    case "joined":
+      yield { kind: "toast", text: `${ev.name} joined the room`, quiet: true };
+      return;
+    case "left":
+      yield { kind: "toast", text: `${ev.name} left`, quiet: true };
+      return;
+    default:
+      return;
+  }
+}

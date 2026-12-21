@@ -2,14 +2,15 @@
 // tool `browser_run_code_unsafe` (filename: e2e/multitab.mcp.js). It seats Ashwin, Priya and Marco,
 // starts the game, has Priya raise once per hand and everyone else check/call, and saves a
 // screenshot per player at each result banner to .playwright-mcp/multi-<hand>-p<player>.png.
-// TODO: port to @playwright/test (docs/plan.md, next steps).
+// To be ported to @playwright/test (docs/plan.md task 6.1).
 async (page) => {
   const browser = page.context().browser();
   for (const c of browser.contexts()) if (c !== page.context()) await c.close();
   await page.goto('about:blank');
-  // Change the port to wherever the client runs (5173 with `npm run dev`). Use a fresh room code
-  // each run (letters A–Z and digits 2–9 only, 4–8 characters).
-  const URL = 'http://localhost:5173/?room=RIVDD';
+  // Set PORT to wherever the client runs (5173 with `npm run dev`). Each run uses a fresh room code.
+  const PORT = 5173;
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const URL = `http://localhost:${PORT}/?room=E2E${Array.from({ length: 3 }, () => A[Math.floor(Math.random() * A.length)]).join('')}`;
   const people = [
     { name: 'Ashwin', avatar: { body: "regular", skin: 2, head: "oval", eyes: "sharp", eyeColor: "#3B2A1E", brows: "bold", mouth: "smirk", extras: "moustache", hair: "side", hairColor: "#1F1A17", hat: "none", outfit: "waistcoat", outfitColor: "#6B2E2A", accentColor: "#C8A15A", accessory: "bowtie" } },
     { name: 'Priya', avatar: { body: "slim", skin: 0, head: "round", eyes: "round", eyeColor: "#4B6A8C", brows: "raised", mouth: "smile", extras: "freckles", hair: "curly", hairColor: "#B44A2A", hat: "cap", outfit: "hoodie", outfitColor: "#2F4A6B", accentColor: "#F1E6D0", accessory: "none" } },

@@ -1,7 +1,6 @@
 // Numbers never snap: they count to the new value, and pop a little when they grow.
 import { useEffect, useRef } from "react";
-
-export const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+import { fmt } from "./format";
 
 export function CountUp({ value, duration = 450, className }: { value: number; duration?: number; className?: string }) {
   const el = useRef<HTMLSpanElement>(null);

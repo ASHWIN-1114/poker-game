@@ -8,7 +8,7 @@ import { avatarKey, type MemberView } from "@poker/protocol";
 import { serverNow, useApp } from "../state/store";
 import { useStage, type Mood } from "../state/stage";
 import { useUi } from "../state/ui";
-import { CountUp } from "../hud/CountUp";
+import { CountUp } from "../shared/CountUp";
 import { Character } from "./Character";
 import { POT_SPOT, type SeatSpot } from "./layout";
 

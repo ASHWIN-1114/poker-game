@@ -5,7 +5,7 @@ import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { play } from "../audio/sfx";
 import { onFx, type FxEvent } from "../state/store";
-import { EMOTE_ICON, THROW_ICON } from "../hud/Chat";
+import { EMOTE_ICON, THROW_ICON } from "../shared/emotes";
 import { CAMERA_HOME, type SeatSpot } from "./layout";
 
 interface Live extends FxEvent {

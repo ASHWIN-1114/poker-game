@@ -8,3 +8,4 @@ playwright-report/
 *.log
 .playwright-mcp/
 .wrangler-dev.log
+.vite-dev.log

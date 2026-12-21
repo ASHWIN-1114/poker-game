@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_SETTINGS, type Settings } from "@poker/protocol";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
-import { fmt } from "./CountUp";
+import { fmt } from "../shared/format";
 
 type Field =
   | { key: keyof Settings; label: string; kind: "number"; min?: number; max?: number; hint?: string }
