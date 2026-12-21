@@ -81,3 +81,14 @@ describe("splitPot", () => {
     }
   });
 });
+
+describe("pot pile layout", () => {
+  it("neighbouring pot piles never touch and stay within the board width", async () => {
+    const { potPileGap, potPileColumns, potPileSpot, CHIP } = await import("../src/scene/layout");
+    for (let n = 2; n <= 14; n++) {
+      const width = potPileColumns(n) * CHIP.r * 2.08;
+      expect(width, `n=${n}`).toBeLessThan(potPileGap(n));
+      expect(Math.abs(potPileSpot(n - 1, n).x), `n=${n}`).toBeLessThanOrEqual(0.66);
+    }
+  });
+});

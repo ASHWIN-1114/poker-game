@@ -11,7 +11,7 @@ import { useUi } from "../state/ui";
 import { CountUp } from "../shared/CountUp";
 import { Character } from "./Character";
 import { heroLayout } from "./framing";
-import { POT_SPOT, potPileSpot, type SeatSpot } from "./layout";
+import { POT_SPOT, potPileGap, potPileSpot, type SeatSpot } from "./layout";
 import { splitPot } from "../shared/chips";
 import { fmt } from "../shared/format";
 
@@ -178,7 +178,7 @@ function PotLabel() {
   if (pot + bets <= 0) return null;
   return (
     <>
-      <Html position={[POT_SPOT.x, 0.02, POT_SPOT.z - 0.12]} center zIndexRange={[5, 0]}>
+      <Html position={[POT_SPOT.x, 0.02, POT_SPOT.z - (piles.length > 1 ? 0.17 : 0.12)]} center zIndexRange={[5, 0]}>
         <div className="pot-label" key={kick}>
           <span className="pot-word">Pot</span> <CountUp value={pot + bets} />
         </div>
@@ -187,7 +187,15 @@ function PotLabel() {
       {piles.length > 1 &&
         piles.map((amount, i) =>
           amount > 0 ? (
-            <Html key={i} position={potPileSpot(i, piles.length).setZ(POT_SPOT.z + 0.1).toArray()} center zIndexRange={[5, 0]}>
+            <Html
+              key={i}
+              // Just in front of its pile; when piles are close, every other pill drops a row.
+              position={potPileSpot(i, piles.length)
+                .setZ(POT_SPOT.z + 0.075 + (potPileGap(piles.length) < 0.3 && i % 2 ? 0.05 : 0))
+                .toArray()}
+              center
+              zIndexRange={[5, 0]}
+            >
               <div className="side-pot-pill">
                 <span>{i === 0 ? "Main" : `Side ${i}`}</span> {fmt(amount)}
               </div>

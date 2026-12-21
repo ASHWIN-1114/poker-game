@@ -9,7 +9,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { useApp } from "../state/store";
 import { useStage, type Stage } from "../state/stage";
 import { chipBreakdown, splitPot } from "../shared/chips";
-import { CHIP, POT_SPOT, potPileSpot, type SeatSpot } from "./layout";
+import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "./layout";
 import { Mover } from "./motion";
 
 /** Colour per chip value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
@@ -98,6 +98,7 @@ function layoutPile(
   seed: number,
   pot = false,
   grow: "centre" | "out" = "centre",
+  columns = pot ? 6 : 4,
 ) {
   const chips = chipBreakdown(amount, pot ? 8 : 6, pot ? 60 : 40);
   // Group by denomination: each denomination gets its own column(s).
@@ -108,7 +109,7 @@ function layoutPile(
     cols[cols.length - 1].push(d);
     last = d;
   }
-  const perRow = pot ? 6 : 4;
+  const perRow = columns;
   const gap = CHIP.r * 2.08;
   cols.forEach((col, ci) => {
     const row = Math.floor(ci / perRow);
@@ -274,7 +275,7 @@ export function Chips({ spots }: Props) {
         if (key === "pot") {
           const piles = splitPot(amount, viewPots());
           piles.forEach((a, i) =>
-            layoutPile(a, { origin: potPileSpot(i, piles.length), tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true),
+            layoutPile(a, { origin: potPileSpot(i, piles.length), tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true, "centre", potPileColumns(piles.length)),
           );
           continue;
         }
