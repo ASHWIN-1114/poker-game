@@ -2,7 +2,7 @@
 // buy-in and rebuy dialogs, the hand result banner, toasts, chat and emotes.
 import { T } from "@poker/protocol";
 import { useEffect, useRef, useState } from "react";
-import { getVolume, play, setVolume } from "../audio/sfx";
+import { getMix, onMix, play, setMix, type Bus, type Mix } from "../audio/sfx";
 import { useApp } from "../state/store";
 import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
@@ -16,7 +16,6 @@ function TopBar() {
   const view = useApp((s) => s.view);
   const status = useApp((s) => s.status);
   const leave = useApp((s) => s.leaveRoom);
-  const [vol, setVol] = useState(getVolume());
   const [copied, setCopied] = useState(false);
   if (!view) return null;
   const me = view.members.find((m) => m.id === view.you);
@@ -42,20 +41,7 @@ function TopBar() {
         {view.handNo > 0 && ` · hand #${view.handNo}`}
         {view.status === "paused" && " · paused"}
       </span>
-      <label className="vol" title="Sound volume">
-        🔊
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={vol}
-          onChange={(e) => {
-            setVol(Number(e.target.value));
-            setVolume(Number(e.target.value));
-          }}
-        />
-      </label>
+      <SoundMenu />
       <SeatMenu />
       <button className="btn ghost" onClick={() => useUi.getState().set({ creatorOpen: true })}>
         Character
@@ -209,6 +195,50 @@ function RebuyButton({ primary, label }: { primary?: boolean; label: string }) {
 }
 
 /** Top-bar menu for things you do to your seat between hands: top up, sit out, stand up. */
+const BUSES: [Bus, string][] = [
+  ["effects", "Effects"],
+  ["ambience", "Room"],
+  ["music", "Music"],
+];
+
+/** Sound: mute plus one slider per bus (effects, room ambience, music), saved on this device. */
+function SoundMenu() {
+  const [mix, setLocal] = useState<Mix>(getMix());
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => onMix(setLocal), []);
+  useEffect(() => {
+    if (!open) return;
+    // Close on a click outside (not on mouse-leave: that would close it mid-drag on a slider).
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  const silent = mix.muted || (mix.effects === 0 && mix.ambience === 0 && mix.music === 0);
+  return (
+    <div className="menu" ref={box}>
+      <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Sound" aria-label="Sound">
+        {silent ? "🔇" : "🔊"}
+      </button>
+      {open && (
+        <div className="menu-pop panel sound-pop">
+          <label className="sound-row">
+            <span>Mute all</span>
+            <input type="checkbox" checked={mix.muted} onChange={(e) => setMix({ muted: e.target.checked })} />
+          </label>
+          {BUSES.map(([bus, label]) => (
+            <label key={bus} className={`sound-row${mix.muted ? " dim" : ""}`}>
+              <span>{label}</span>
+              <input type="range" min={0} max={1} step={0.05} value={mix[bus]} aria-label={`${label} volume`} onChange={(e) => setMix({ [bus]: Number(e.target.value) })} />
+              <span className="muted pct">{Math.round(mix[bus] * 100)}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SeatMenu() {
   const seat = useSeat();
   const send = useApp((s) => s.send);

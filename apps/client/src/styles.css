@@ -375,15 +375,36 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.vol {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.btn.icon {
+  padding-left: 10px;
+  padding-right: 10px;
 }
-.vol input {
-  width: 70px;
+.sound-pop {
+  min-width: 230px;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.sound-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 26px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.sound-row:first-child {
+  grid-template-columns: 1fr auto;
+}
+.sound-row input[type="range"] {
+  width: 100%;
   padding: 0;
   accent-color: var(--brass);
+}
+.sound-row.dim {
+  opacity: 0.45;
+}
+.sound-row .pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .notice {

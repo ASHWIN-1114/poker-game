@@ -30,6 +30,9 @@ cd apps/client && POKER_SERVER=http://127.0.0.1:8788 npx vite --port 5180 --stri
 ### Blender (asset tooling, plan 1.5)
 Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. Run scripts headless:
 `"<path>\blender.exe" -b -P tools/blender/<script>.py -- <args>`.
+- **Audio:** `tools/blender/audio_prep.py -- <downloads dir> <repo root>` rebuilds `public/assets/sfx/` and
+  `src/audio/sprite.ts` from the CC0 sources (its header lists the folder layout; `docs/credits.md` the URLs).
+  Uses Blender's `aud`, so no ffmpeg is needed. Add `--factory-startup`.
 
 ### Gotcha: room codes
 Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TEST1` silently shows Home.
@@ -46,6 +49,7 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
      and that the banner never sits over your turn. One size by default (`ONLY`).
    - `hud.mcp.js`: host panel, ledger, buy-in dialog, toasts (a guest joins) and 12p bet pills at 1280×720.
      A second player needs a different look: the server refuses identical characters ("look taken").
+   - `audio.mcp.js`: sound files load after the first click, no errors, Sound menu, mix kept after reload.
    - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
@@ -106,7 +110,9 @@ apps/client/src
 | `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/*` | Home (create/join) and character creator with live preview |
 | `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room), `chips.ts` (exact chip breakdown and side-pot split, pure, `test/chips.test.ts`) |
-| `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
+| `audio/sfx.ts` | Sound engine (Howler): `play(name, size)`, `setHeat`, `getMix`/`setMix`/`onMix`; loads after the first click |
+| `audio/mixer.ts` | Pure mix rules: recipes per sound, `potWeight`, variants, voice caps, saved mix (`test/audio.test.ts`) |
+| `audio/synth.ts`, `audio/sprite.ts` | Synth knock/thump + fail-safe for every sound; generated sprite offsets (don't edit) |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
 | `e2e/shots.mcp.js` | Screenshot pass, quick (2 sizes) or full (5 sizes); reports overlaps and console errors per shot |

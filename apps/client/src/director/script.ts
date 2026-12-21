@@ -4,6 +4,7 @@
 // The runner (director.ts) executes the steps for real.
 import type { RoomEvent, RoomView } from "@poker/protocol";
 import type { Sfx } from "../audio/sfx";
+import { potWeight } from "../audio/mixer";
 import type { Stage, StageSeat } from "../state/stage";
 import { handTier } from "./handTier";
 import { T } from "./timing";
@@ -43,15 +44,16 @@ const nameAt = (v: RoomView, seat: number) => {
 export const mySeat = (v: RoomView) => v.members.find((m) => m.id === v.you)?.seat ?? null;
 
 /** Slide every bet into the pot. Yields nothing when there are no bets. */
-function* gatherBets(ctx: ScriptCtx, ms: number): Generator<Step> {
+function* gatherBets(ctx: ScriptCtx, ms: number, v: RoomView): Generator<Step> {
   const total = ctx.get().seats.reduce((a, s) => a + s.bet, 0);
   if (total === 0) return;
+  const weight = potWeight(ctx.get().pot + total, v.settings.bigBlind);
   yield set((st) => ({
     pot: st.pot + total,
     potKick: st.potKick + 1,
     seats: st.seats.map((s) => ({ ...s, bet: 0, action: s.folded || s.allIn ? s.action : null })),
   }));
-  yield sfx("chips");
+  yield sfx("chips", weight);
   yield wait(ms);
 }
 
@@ -84,6 +86,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
           mood: "idle",
         })),
       }));
+      yield sfx("shuffle");
       yield wait(T.handStart);
       return;
     }
@@ -133,8 +136,9 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         }));
         const pot = ctx.get().pot + 1;
         if (ev.allIn) {
-          yield sfx("allin");
-          yield sfx("chips");
+          const weight = potWeight(pot + ev.to, v.settings.bigBlind);
+          yield sfx("allin", weight);
+          yield sfx("chips", weight);
         } else yield sfx("chip", Math.min(1, ev.amount / Math.max(pot, 1)));
         yield wait(ev.allIn ? T.allIn : T.bet);
       }
@@ -147,7 +151,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
       return;
     }
     case "street": {
-      yield* gatherBets(ctx, T.gather);
+      yield* gatherBets(ctx, T.gather, v);
       if (ev.street === "turn") yield wait(T.turnPause);
       if (ev.street === "river") yield wait(T.riverPause);
       for (const c of ev.cards) {
@@ -159,7 +163,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
       return;
     }
     case "showdown": {
-      yield* gatherBets(ctx, T.gatherFinal);
+      yield* gatherBets(ctx, T.gatherFinal, v);
       for (const r of ev.reveals) {
         yield seatPatch(r.seat, { hole: r.hole, handName: r.handName });
         yield sfx("flip");
@@ -168,7 +172,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
       return;
     }
     case "award": {
-      yield* gatherBets(ctx, T.gatherFinal);
+      yield* gatherBets(ctx, T.gatherFinal, v);
       const winners = ev.winners.map((w) => w.seat);
       const reveal = v.hand?.revealed.find((r) => winners.includes(r.seat));
       const id = ctx.nextId();
@@ -192,8 +196,10 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
           return s;
         }),
       }));
-      yield sfx("chips");
-      yield sfx("win");
+      // Bigger pots and better hands land heavier (a royal flush rings even in a small pot).
+      const weight = potWeight(ev.amount, v.settings.bigBlind);
+      yield sfx("chips", weight);
+      yield sfx("win", Math.max(weight, handTier(ev.handName) / 9));
       yield wait(T.award);
       return;
     }

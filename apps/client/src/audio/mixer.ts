@@ -1,0 +1,138 @@
+// The mixing decisions, pure (no Howler, no Web Audio) so they are unit-tested (test/audio.test.ts):
+// what each game sound is made of, how loud it plays for a given pot size, which recorded variant
+// plays, voice caps so stacked sounds never clip, and the per-device mix (three buses + mute).
+
+export type Sfx =
+  | "card" | "flip" | "fold" | "shuffle" | "chip" | "chips" | "check" | "allin" | "win"
+  | "turn" | "tick" | "click" | "pop";
+export type Bus = "effects" | "ambience" | "music";
+/** Voice groups, each with its own cap (see CAPS). */
+export type Group = "card" | "chip" | "ui" | "stinger";
+
+/** One sample to play: a sprite key prefix ("deal" picks deal_1..deal_8), level, delay and pitch spread. */
+export type Layer = { prefix: string; gain: number; delay: number; spread: number; group: Group };
+/** A sound made by the synthesizer instead of a sample (the knock for "check", the all-in thump). */
+export type SynthLayer = { synth: "knock" | "thump"; gain: number };
+export type Recipe = (Layer | SynthLayer)[];
+
+/** Most voices per group at once, and in total; the oldest is cut when a new one would pass the cap. */
+export const CAPS: Record<Group, number> = { card: 4, chip: 6, ui: 3, stinger: 1 };
+export const TOTAL_CAP = 12;
+
+const L = (prefix: string, gain: number, group: Group, delay = 0, spread = 0.05): Layer => ({ prefix, gain, delay, spread, group });
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+/**
+ * What a sound is made of. `size` 0..1 is its weight: the share of the pot for a bet, or how big
+ * the pot is for gathers, all-ins and wins (`potWeight`). Routine blinds and folds stay quiet.
+ */
+export function recipe(name: Sfx, size = 0.3): Recipe {
+  const s = clamp01(size);
+  switch (name) {
+    case "card":
+      return [L("deal", 0.3, "card", 0, 0.04)];
+    case "flip":
+      return [L("place", 0.5, "card", 0, 0.04)];
+    case "fold":
+      return [L("shove", 0.26, "card", 0, 0.04)];
+    case "shuffle":
+      return [L("shuffle", 0.24, "card", 0, 0.03)];
+    case "chip":
+      // Blinds and tiny bets: one chip laid down, quietly. Real bets: a handful, heavier with size.
+      if (s < 0.15) return [L("lay", 0.22, "chip")];
+      return s < 0.5
+        ? [L("handle", 0.3 + 0.4 * s, "chip")]
+        : [L("handle", 0.3 + 0.4 * s, "chip"), L("stack", 0.25 * s, "chip", 0.07)];
+    case "chips": {
+      // Pot gathers and awards: more stacks landing for a bigger pot, slightly staggered.
+      const n = 1 + Math.round(s * 3);
+      return Array.from({ length: n }, (_, i) => L("stack", (0.3 + 0.3 * s) * (i ? 0.45 : 1), "chip", i * 0.055, 0.06));
+    }
+    case "allin":
+      return [L("collide", 0.65, "chip"), L("collide", 0.5, "chip", 0.045), { synth: "thump", gain: 0.25 + 0.35 * s }];
+    case "win":
+      return s >= 0.6 ? [L("bigwin", 0.42, "stinger", 0, 0.01)] : [L("confirm", 0.22 + 0.2 * s, "stinger", 0, 0.02)];
+    case "check":
+      return [{ synth: "knock", gain: 0.5 }];
+    case "turn":
+      return [L("turn", 0.5, "ui", 0, 0)];
+    case "tick":
+      return [L("tick", 0.3, "ui", 0, 0.02)];
+    case "click":
+      return [L("click", 0.28, "ui", 0, 0.03)];
+    case "pop":
+      return [L("pop", 0.34, "ui", 0, 0.06)];
+  }
+}
+
+/** How big a pot is, 0..1, on a log scale of big blinds: 1 bb → 0, 10 bb → ~0.43, 100 bb → ~0.87, 200+ → 1. */
+export function potWeight(amount: number, bigBlind: number): number {
+  if (amount <= 0 || bigBlind <= 0) return 0;
+  return clamp01(Math.log10(Math.max(1, amount / bigBlind)) / Math.log10(200));
+}
+
+/** Pick a variant of `prefix` among the sprite keys, never the one that played last (when there is a choice). */
+export function pickVariant(prefix: string, keys: readonly string[], last: string | undefined, rnd: () => number): string | null {
+  const options = keys.filter((k) => k.startsWith(prefix + "_"));
+  if (!options.length) return null;
+  const fresh = options.length > 1 ? options.filter((k) => k !== last) : options;
+  return fresh[Math.min(fresh.length - 1, Math.floor(rnd() * fresh.length))];
+}
+
+/** A random playback rate around 1 (pitch jitter so repeats don't grate). */
+export const jitterRate = (spread: number, rnd: () => number) => 1 + (rnd() * 2 - 1) * spread;
+
+/** Tracks live voices; `admit` says which old voices to cut so a new one fits the caps. */
+export class Voices {
+  private live: { id: number; group: Group; at: number }[] = [];
+  admit(group: Group, at: number): number[] {
+    const cut: number[] = [];
+    const inGroup = this.live.filter((v) => v.group === group);
+    if (inGroup.length >= CAPS[group]) cut.push(inGroup[0].id);
+    const rest = this.live.filter((v) => !cut.includes(v.id));
+    if (rest.length >= TOTAL_CAP) cut.push(rest[0].id);
+    this.live = this.live.filter((v) => !cut.includes(v.id));
+    return cut;
+  }
+  add(id: number, group: Group, at: number) {
+    this.live.push({ id, group, at });
+  }
+  end(id: number) {
+    this.live = this.live.filter((v) => v.id !== id);
+  }
+  get count() {
+    return this.live.length;
+  }
+}
+
+/** The mix, saved per device. */
+export type Mix = Record<Bus, number> & { muted: boolean };
+export const DEFAULT_MIX: Mix = { effects: 0.8, ambience: 0.45, music: 0.3, muted: false };
+
+/** Read a saved mix; anything missing or broken falls back to the default. `legacy` is the old single volume. */
+export function parseMix(saved: string | null, legacy: string | null): Mix {
+  const mix = { ...DEFAULT_MIX };
+  const n = legacy === null ? NaN : Number(legacy);
+  if (Number.isFinite(n)) mix.effects = clamp01(n);
+  try {
+    const o = saved ? JSON.parse(saved) : null;
+    if (o && typeof o === "object") {
+      for (const b of ["effects", "ambience", "music"] as const) if (typeof o[b] === "number" && Number.isFinite(o[b])) mix[b] = clamp01(o[b]);
+      if (typeof o.muted === "boolean") mix.muted = o.muted;
+    }
+  } catch {
+    /* keep the defaults */
+  }
+  return mix;
+}
+
+export const busGain = (mix: Mix, bus: Bus) => (mix.muted ? 0 : mix[bus]);
+
+/**
+ * Music and ambience follow the table: a bigger pot (heat 0..1) brings the trio forward and the rain
+ * back a little. Returns multipliers on the bus levels.
+ */
+export const heatLevels = (heat: number) => {
+  const h = clamp01(heat);
+  return { music: 0.7 + 0.3 * h, ambience: 1 - 0.3 * h };
+};

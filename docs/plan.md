@@ -19,12 +19,12 @@
 
 | | |
 |---|---|
-| **Current step** | **Step 1 done.** Next: **Step 2** (Phase 3: sound), not started |
-| **Current task** | 3.1 Source CC0 sounds (first task of step 2) |
-| **State** | Phase 2 complete (2.1–2.7). 203 tests and typecheck green. End-of-phase checks passed: full `shots.mcp.js` (3/8/12 players × 5 sizes) all ok, zero console errors; `multitab.mcp.js` (3 real players, 2 hands, showdown highlight right); `hud.mcp.js` (host panel, ledger, buy-in, toasts, 12p bets) all ok. Phone (390×844) is broken as expected: page 733 px wide, table cut, seats covered (logged for 12.3; desktop first). Sounds today are synthesized placeholders in `apps/client/src/audio/sfx.ts` (`play(name, size)`), called by the director script |
-| **Next action** | Step 2, task 3.1: find CC0 sources for the v2 palette (art-direction.md §9: card/chip foley by weight, UI, room tone, rain, glass clinks, jazz trio stems); download into `apps/client/public/assets/sfx/` and log each in `docs/credits.md`. If a site blocks automated downloads, list the files for you (Y3). After 3.1, stop and ask you to type `/poker-audio-mix`, then do 3.2 sample engine (buses, variations), 3.3 and 3.4 with it. 3.5 needs your listening pass (Y4), so step 2 ends there with a question for you |
-| **Waiting on you** | Nothing to start step 2. Optional: play a few hands and tell me how F1, F2, F4–F7 feel |
-| **Last updated** | 2026-12-21, session 11 (step 1 closed) |
+| **Current step** | **Step 2** (Phase 3: sound): 3.1–3.4 done, **waiting on you for 3.5** (listening pass) |
+| **Current task** | 3.5 Your listening pass (Y4) |
+| **State** | Real sound is in. CC0 sources (Kenney Casino Audio + Interface Sounds, Ylmir rain, Spring Spring "Jazz"), built by `tools/blender/audio_prep.py` into `public/assets/sfx/` (effects sprite 213 KB, rain 494 KB, music 1.5 MB; OGG + MP3). Howler engine `audio/sfx.ts` (3 buses, master compressor, voice caps, pitch jitter, synth fallback), rules in `audio/mixer.ts` (tested, `test/audio.test.ts`). Sounds scale with pot size; music and rain follow the pot; Sound menu (mute + Effects/Room/Music) saved per device. 214 tests, typecheck, build green; `e2e/audio.mcp.js` ok (files load after first click, no errors, mix remembered, music not loaded at 0) |
+| **Next action** | **You:** `npm run dev`, open a room, add 2–3 bots, play 10 minutes with sound on, then tell me what sounds wrong (too loud/quiet, missing, annoying, the music choice; the Sound menu is the 🔊 in the top bar). Then I fix it (3.5) and close step 2. To change a sample: edit `SOURCES` in `tools/blender/audio_prep.py` and rerun it (runbook) |
+| **Waiting on you** | **Y4: the listening pass** (step 2 can't close without it) |
+| **Last updated** | 2026-12-21, session 11 (step 2: 3.1–3.4 done) |
 
 ---
 
@@ -33,7 +33,7 @@
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **done** (2026-12-21) |
-| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe; **you type `/poker-audio-mix` before 3.2**; Y4 listen | not started |
+| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe; **you type `/poker-audio-mix` before 3.2**; Y4 listen | **waiting on you** (3.1–3.4 done; 3.5 = your listening pass) |
 | **3** | Prove the new look (Phase 1): Blender tools, vertical slice, lock | 1.5–1.7 | **Y9 approve the slice** | not started |
 | **4** | Build the room and the cast (Phase 4) | 4.1–4.8 | – | not started |
 | **5** | Character customization (Phase 5) | 5.1–5.4 | – | not started |
@@ -62,7 +62,7 @@
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
 | Y3 | Maybe: download a sound pack by hand if the site blocks automated downloads | CC0 sounds | 3.1 | later |
-| Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
+| Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | **now** |
 | Y5 | Blender installed by Claude via winget (5.3.1) | Room assembly, light baking and character prep run as Blender scripts | 1.5 | done |
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | 6.2 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | 6.3 | later |
@@ -113,10 +113,10 @@ You can play full hands locally today. What's left is making it *readable, good-
 
 ### Phase 3: Sound (fixes F8)
 *Skill:* 3.2–3.4 run with **`/poker-audio-mix`**, which only you can start (it's set to `disable-model-invocation`). When a session reaches 3.2, it stops and asks you to type it. 3.1 and 3.5 use no skill.
-- [ ] **3.1** Source CC0 sounds per the v2 palette: card and chip foley by weight, UI, room tone with distant murmur, rain on the window, bar glass clinks, a jazz trio loop in layers (piano, brushes, upright bass); log in credits.md (Y3 if blocked).
-- [ ] **3.2** *(`/poker-audio-mix`)* Sample engine: variations, random pitch, separate effects/ambience/music buses, no clipping.
-- [ ] **3.3** *(`/poker-audio-mix`)* A sound for every event, scaled by pot size.
-- [ ] **3.4** *(`/poker-audio-mix`)* Volume sliders and mute, remembered per device.
+- [x] **3.1** Source CC0 sounds per the v2 palette. Got: card and chip foley, UI, glass clinks (Kenney), rain (Ylmir), a piano/bass jazz loop (Spring Spring); in credits.md. Not found as CC0: a crowd-murmur bed and separate trio stems (the music gets louder with the pot instead of adding instruments). A murmur bed is a Y3 item if you want one later.
+- [x] **3.2** *(`/poker-audio-mix`)* Sample engine: variations, random pitch, separate effects/ambience/music buses, no clipping.
+- [x] **3.3** *(`/poker-audio-mix`)* A sound for every event, scaled by pot size.
+- [x] **3.4** *(`/poker-audio-mix`)* Volume sliders and mute, remembered per device.
 - [ ] **3.5** Your listening pass (Y4) → fixes.
 
 ### Phase 4: Build the room and the cast (after 1.7; fixes F3, F9, F10)
@@ -181,6 +181,7 @@ Full feature list and game-feel tables are in [design.md](design.md) §1, §3, �
 | Phase or milestone finished | `shots.mcp.js` `MODE = 'full'` (3/8/12 × five sizes) + `multitab.mcp.js` (3 real tabs) |
 | Pot or chip layout changed | `sidepots.mcp.js` (one size by default) |
 | HUD panels or toasts changed | `hud.mcp.js` (1280×720) |
+| Sound engine or files changed | `npm test` (`audio.test.ts`) + `audio.mcp.js`; how it *sounds* needs you |
 
 Get a check script right before running it (read the selectors, dry-run the setup once); never rerun a
 browser check that already passed for the same code.
@@ -211,3 +212,4 @@ design-changing decisions.
 - **S9** (autopilot): still no Playwright MCP tools or `playwright` package (same blocker as S8, second time). No code changed. Stopped (STUCK_LOOP); see MARKER Blocker.
 - **S10** (autopilot): still no Playwright MCP tools (third time). `run-autopilot.ps1` passes no MCP config and there's no `.mcp.json`; the exact fix is in MARKER Blocker. No code changed. Stopped (STUCK_LOOP).
 - **S11**: You set the 7-step roadmap (plan "Roadmap" + "Step rules"); the autopilot (S8–S10) had stalled without Playwright. Step 1 closed: 2.6 (toasts clear of side panels; join toasts kept in busy hands; `e2e/hud.mcp.js`), 2.7 (full pass, multitab, phone check; buttons now wait for your dealt cards). Next: step 2 (sound).
+- **S11, later**: Step 2, 3.1–3.4 under `/poker-audio-mix`: CC0 sounds (one rain loop rejected: it was CC-BY), Blender `aud` audio pipeline (no ffmpeg needed), Howler engine with buses, compressor, caps, jitter, synth fallback; pot-scaled sounds; Sound menu. Waiting on your listening pass (3.5).
