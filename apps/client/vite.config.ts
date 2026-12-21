@@ -3,5 +3,9 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // The room server (wrangler dev) runs on 8787; WebSockets go through this proxy.
+    proxy: { "/api": { target: "http://127.0.0.1:8787", ws: true } },
+  },
 });

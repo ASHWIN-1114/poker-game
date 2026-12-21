@@ -74,14 +74,18 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 
 ## Commands
 - `npm install`: install all workspaces (npm workspaces; no pnpm on this machine)
-- `npm run dev`: client dev server at http://localhost:5173 (look test: keys 1–4 place, C comic, M mute, Space pause; `?theme=paper&comic=1` deep-links)
-- `npm run build`: typecheck + production build of the client
-- `npm run typecheck`: typecheck every workspace
+- `npm run dev`: room server (wrangler, :8787) + client (vite, :5173; proxies `/api` to 8787)
+- `npm test`: all unit tests (vitest). One file: `npx vitest run packages/engine/test/hand.test.ts`;
+  one test: add `-t "side pots"`
+- `npm run typecheck`: typecheck every workspace. `npm run build`: client production build
+- Deploy (later): `npm run build`, then `npm run deploy -w @poker/server` (serves `apps/client/dist`)
 
 ## Project map
-- `apps/client/`: Vite + React + React Three Fiber client
-  - `src/looktest/`: Milestone 0 art-direction look test (delete once the style is locked)
-- `docs/`: `plan.md`, `decisions.md` (and `art-direction.md` once chosen)
+- `packages/engine/`: pure rules (no UI, no I/O). `hand.ts` state machine, `evaluator.ts`, `view.ts` redaction
+- `packages/protocol/`: zod client messages, server message types, settings, character schema/presets
+- `apps/server/`: `room.ts` pure Room (all game-server logic); `index.ts` Worker + Durable Object adapter
+- `apps/client/`: Vite + React + R3F client (placeholder for now; see docs/plan.md "Where we stopped")
+- `docs/`: `plan.md` (status + next steps), `decisions.md`, `art-direction.md` (locked), `credits.md`
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
 ## Keep this file lean

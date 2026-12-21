@@ -1,6 +1,49 @@
 # poker_game: Plan
 
-Status: **Milestone 0 (look test) built; waiting for the art-direction pick.**
+Status: **Art direction locked ("The Velvet Room", see [art-direction.md](art-direction.md)). Rules engine and
+room server done and tested. Client not started yet.** See "Where we stopped" below.
+
+## Where we stopped (2026-12-21)
+
+**Done and committed**
+- `packages/engine`: pure rules. Secure shuffle, evaluator with every tie-break, NL/PL/FL, antes, short
+  blinds, min-raise and incomplete all-in re-opening, side pots, odd chips, moving button, per-viewer
+  redaction (`viewFor`). 79 tests including property tests.
+- `packages/protocol`: zod-validated client messages, server message types, host settings with defaults,
+  character schema, 10 character presets, `randomAvatar`.
+- `apps/server`: `Room` class (pure, 22 tests): join/reconnect by token, host, seats, buy-in, rebuy, stand,
+  sit out, turn timer + time bank, auto check/fold, short clock when disconnected, pause/resume, kick,
+  transfer host, chip adjust, ledger + settlement, show cards, rabbit hunt, chat/emotes/throwables,
+  spectator card visibility, last hand, dev bots. Cloudflare Durable Object adapter (hibernating
+  WebSockets, alarms, persisted state) verified locally with `wrangler dev` and bots playing hands.
+- Assets downloaded (CC0, see [credits.md](credits.md)): billiard hall HDR, felt/leather/walnut/floor textures.
+  Fonts: Inter + Fraunces via Fontsource.
+- `apps/client` is a placeholder page; Vite proxies `/api` (WebSockets) to wrangler on 8787.
+
+**Next steps, in order**
+1. **Sound assets:** Kenney "Casino Audio" (CC0) for card and chip sounds. The zip link is not in the
+   page HTML; download it from kenney.nl by hand or pick another CC0 pack. Add to `credits.md`.
+2. **Client foundation:** Zustand store + WebSocket client (`net/`): connect to `/api/room/:code/ws`,
+   keep the token in localStorage per room, reconnect with backoff, clock offset from `serverNow`.
+3. **Lobby:** home (create room with a random code, or join by code), name + **character creator**
+   (presets + every option in the schema, live 3D preview, "look taken" error from the server).
+4. **Velvet Room scene** (per art-direction.md): room (wainscoting, wallpaper, back bar, sconces, curtains,
+   palms, distant table, carpet), table with textured felt/leather/walnut, pendant key light,
+   HDR environment, AgX, light bloom, background depth of field. Limited camera (about ±28° yaw,
+   30–62° tilt, 85–115% zoom, never below the table, V or double-click resets).
+5. **Pieces:** instanced chips (denomination colours; stacks, bets, pot), card atlas, dealer button,
+   oval seat layout for 2–15, procedural "Table Folk" characters with idle, reactions and emotes,
+   portrait slot above each seat.
+6. **Animation director:** play server `events` in order (deal, bets, streets, showdown, awards),
+   then snap to the latest `view`.
+7. **HUD:** seat badges (name, stack, timer ring, last action), action bar (fold/check/call/raise,
+   presets ½ ⅔ pot all-in, slider, keyboard), pre-actions, chat bubbles + input, emote/throw menu,
+   hand result banner, sit-down/buy-in and rebuy dialogs.
+8. **Host panel:** every field in `SettingsSchema`, plus start, pause/resume, last hand, kick, transfer
+   host, chip adjust, add/remove bots. Ledger panel with who-owes-whom.
+9. **Playwright e2e:** several tabs as different players playing full hands; check screenshots.
+10. Then the earlier plan continues: juice pass, crew identity + lifetime stats, tournaments, deploy.
+
 Decisions and their reasons are logged in [decisions.md](decisions.md).
 
 ---

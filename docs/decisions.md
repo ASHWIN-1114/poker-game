@@ -16,8 +16,14 @@ Newest last. Each entry: decision, why, and who made it (you = user, Claude = pr
 | 10 | TypeScript monorepo with **npm workspaces**: engine, protocol, bots, client, server | Shared types end to end; npm because pnpm isn't installed and npm workspaces need nothing extra | Claude |
 | 11 | Client: Vite + React + R3F + drei + Zustand; per-frame motion in `useFrame`, sequences with GSAP | React for HUD, R3F for scene, imperative animation keeps 60 fps | Claude |
 | 12 | Hole-card redaction via engine `viewFor()`, tested; full state never leaves the room object | Non-negotiable: no peeking in dev tools | Claude |
-| 13 | Art direction: pending Milestone 0 look test | You choose after seeing the candidates in the browser | pending |
+| 13 | Art direction: **The Velvet Room** (realistic members-club card room + chunky stylized characters), one theme only; look test deleted | You asked for one balanced, casino-like style and to master the game first | you |
 | 14 | Look-test shortlist from 10 image-gen prompts: 1970s Game Show, Hand-Painted Tavern, Layered Papercraft, Comic Cel-Shaded, Retro-Future Space Lounge. Toybox dropped | You preferred these after generating images | you |
 | 15 | Look test: 4 places (keys 1–4) + comic shading as a toggle layered on any place (key C), not a separate scene | Comic is a rendering style, not a setting; 8 looks for the price of 4 scenes | Claude |
 | 16 | Look test pins three 0.186, fiber 9.8, drei 10.7, @react-three/postprocessing 3; @types/three 0.187 to match drei's deps | One copy of three's types; versions the installed three.js skills were checked against | Claude |
 | 17 | Look test uses plain meshes (~350–460 draw calls). Real table (M1) must use instancing and a card atlas to get under ~100 | Fine for picking a style, not for the 60 fps budget | Claude |
+| 18 | Simplified moving button: next dealt-in seat clockwise from the previous button seat | Common in home-game software; no dead-button bookkeeping | Claude |
+| 19 | Room logic is a pure class with injected clock/sockets/shuffle; the Durable Object is a thin adapter | Same code is unit-tested in Node and runs in Cloudflare | Claude |
+| 20 | New seated players are dealt in next hand without posting; busted players sit out until rebuy | Simple and friendly for home games; can become a host option later | Claude |
+| 21 | Two players can't have an identical character; names get a number suffix if taken | "Each person has a different character" | Claude |
+| 22 | Characters are procedural (built in code); real-world surfaces use CC0 Poly Haven textures + HDR | Characters stay customizable and match the room's lighting; textures add realism | Claude |
+| 23 | zod 4 for message validation; Fontsource for self-hosted fonts | One validator version; no runtime font requests | Claude |
