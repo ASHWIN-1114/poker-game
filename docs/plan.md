@@ -18,9 +18,9 @@ marker, and carries on. Everything else is reference:
 
 | | |
 |---|---|
-| **Current task** | 0.3 Baseline screenshots |
-| **State** | Not started. Phase 0 cleanup is done (0.1, 0.2, 0.4). **Waiting for your "start".** |
-| **Next action** | Start servers (runbook.md; ports 8787/5173 may be held by an old session, then use 8788/5180), take baseline screenshots for 0.3 |
+| **Current task** | 1.1 Collect references for the new look |
+| **State** | Not started. Phase 0 is complete. |
+| **Next action** | Build a reference shortlist for F13 (tabletop board-game feel, everything visible): games with physical game-piece characters, bold graphic UI, readable boards. Write it to `docs/look-references.md`, then do 1.2 |
 | **Waiting on you** | Nothing right now (Y1 answered roughly, see feedback.md F13) |
 | **Last updated** | 2026-12-21, session 3 |
 
@@ -90,7 +90,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [x] **0.1** Turn plan.md into the control file. Move the long design to design.md, the handoff to runbook.md, add feedback.md.
 - [x] **0.2** Check the vitest `^3.2.7 → ^5.1.2` bump in `package.json` (it was uncommitted when this session began). Tests and typecheck were green, so it's kept.
 - [x] **0.4** Restructure so changes in one layer can't break another (done before 0.3 at your request). Layers and rules are in runbook.md and enforced by `apps/client/test/architecture.test.ts`. The director is split into a pure script, a timing table, a sync and a runner. `director.test.ts` plays random real hands and checks the animated chips against the server; it found and fixed a rebuy bug. Stale docs and generated leftovers were removed.
-- [ ] **0.3** Baseline screenshots: 3 and 8 players at 1280×720, 1366×768, 1536×864, 1920×1080 → `docs/shots/baseline/`. These are the "before" pictures for every visual task.
+- [x] **0.3** Baseline screenshots: 3 and 8 players at 1280×720, 1366×768, 1536×864, 1920×1080 → `docs/shots/baseline/` (taken by `e2e/shots.mcp.js`). Its README lists what they show: the emote bar covers Raise at 720/768p, your cards are hidden or tiny, the board is tiny, a lot of space is wasted, and the pot pile is always small.
 
 ### Phase 1: Choose the new look (needs you)
 - [ ] **1.1** Collect references: your answer to Y1 (F13: tabletop board-game feel, everything visible, a unique blend, not a copy), plus my own shortlist of stylized, professional games for comparison.
@@ -190,3 +190,4 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - **S1** (2026-12-20): Interview, design, rules engine (`packages/engine`, 101 tests), protocol, room server (Durable Object).
 - **S2** (2026-12-21): Velvet Room client: table, characters, director, HUD, lobby, placeholder sounds. Three-tab Playwright check played full hands.
 - **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Restructure (0.4): layer rules plus a test, the director split into a pure script, client tests (113 total), and a rebuy-stack bug fixed. Docs cleaned (old art options and folder map removed). Browser check with 3 players OK. Waiting for "start".
+- **S3, later**: 0.3 done: 16 baseline shots plus findings in `docs/shots/baseline/README.md`; new reusable `e2e/shots.mcp.js`. Next: 1.1.
