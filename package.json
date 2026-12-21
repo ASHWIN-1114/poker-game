@@ -1,0 +1,12 @@
+{
+  "name": "poker-game",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @poker/client",
+    "build": "npm run build -w @poker/client",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
