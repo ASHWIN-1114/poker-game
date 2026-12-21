@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { useStage, type Stage } from "../state/stage";
+import { MAX_SEATS, useStage, type Stage } from "../state/stage";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
 import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "./layout";
 import { Mover } from "./motion";
 
-const SLOTS = 15 * 2 + 5;
-const boardSlot = (i: number) => 30 + i;
+const SLOTS = MAX_SEATS * 2 + 5;
+const boardSlot = (i: number) => MAX_SEATS * 2 + i;
 
 export function cardGeometry() {
   const front = new THREE.PlaneGeometry(CARD.w, CARD.h);
@@ -116,7 +116,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         else movers[slot].moveTo(pos, quat, scale, now, o);
       };
       // Hole cards
-      for (let seat = 0; seat < 15; seat++) {
+      for (let seat = 0; seat < MAX_SEATS; seat++) {
         const s = st.seats[seat];
         const spot = spots[seat];
         for (let k = 0; k < 2; k++) {

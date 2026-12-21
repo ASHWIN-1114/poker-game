@@ -45,7 +45,8 @@ export interface Stage {
   award: { seats: number[]; id: number } | null;
 }
 
-export const MAX_SEATS = 15;
+export { MAX_SEATS } from "@poker/protocol";
+import { MAX_SEATS } from "@poker/protocol";
 
 export const emptySeat = (seat: number): StageSeat => ({
   seat,

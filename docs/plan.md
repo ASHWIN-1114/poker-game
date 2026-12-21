@@ -19,9 +19,9 @@
 
 | | |
 |---|---|
-| **Current task** | 2.5 Timing |
-| **State** | 2.1–2.4 done; 195 tests and typecheck green. 2.4: `shared/chips.ts` (exact `chipBreakdown`, `splitPot`), `scene/Chips.tsx` (exact piles, pot grows as chips land, side pots as separate piles; gap and columns from `potPileGap`/`potPileColumns` in `layout.ts`), `Seats.tsx` `PotLabel` ("Main / Side n" pills, staggered when piles are close). Checked with `e2e/sidepots.mcp.js` at 1280×720 (16+48+22 = Pot 86), 1920×1080 (32+18+12 = 62): no overlaps; `e2e/shots.mcp.js` 30 shots: layout ok |
-| **Next action** | 2.5: (a) the result banner (3.2 s) is still up when your next turn starts (seen in `docs/shots/chips/sidepots-1280x720.jpg`): hold the next deal or shorten the banner so they never overlap; (b) fix the drei `<Html>` console error ("synchronously unmount a root" / `removeChild`), seen on load and on sitting down in every run. Checks: one-size runs while working; full `shots.mcp.js` only when the task is done (you asked for fewer browser runs) |
+| **Current task** | 2.6 HUD at 720p (next, not started) |
+| **State** | 2.1–2.5 done; 200 tests and typecheck green; full `shots.mcp.js` pass (3/8/12 players × 5 sizes) clean: layout ok, no timeouts, **zero console errors**. 2.5: the next deal waits for the client's show (`protocol/timing.ts` `T` + `handEndShowMs`, used by `room.ts`); the banner clears on a new hand; your buttons appear only once the table shows the hand; drei `<Html>` errors fixed (`scene/Label.tsx`, memoised `TableScene`). Table cap is now 12 seats (`MAX_SEATS` in protocol, decision 41) |
+| **Next action** | 2.6: check the host panel, ledger, dialogs and toasts at 1280×720; also fix the far-seat bet label overlapping the "Pot" label (seen in `docs/shots/framing/12p-1280x720-hand.jpg`, top-middle seat). Then 2.7. Checks: one size while working, full `shots.mcp.js` once at the end |
 | **Waiting on you** | Nothing blocking. Optional: look at the new hero cards, board cards and bottom bar (F1, F2, F5 are waiting for you to see them) |
 | **Last updated** | 2026-12-21, session 5 |
 
@@ -34,7 +34,7 @@
 | Y3 | Maybe: download a sound pack by hand if the site blocks automated downloads | CC0 sounds | 3.1 | later |
 | Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
 | Y5 | Blender installed by Claude via winget (5.3.1) | Room assembly, light baking and character prep run as Blender scripts | 1.5 | done |
-| Y6 | Open `?perf` on your laptop with 9–15 players, tell me the fps | The test browser has no GPU | 6.2 | later |
+| Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | 6.2 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | 6.3 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | 6.4 | later |
 | Y9 | Look at the vertical slice (`?slice`, screenshots) and approve or redirect | Proves the look in the real engine before the big rebuild | 1.6 | later |
@@ -45,7 +45,7 @@ Answered: Y1 (first brief, F13: tabletop; replaced by F14: realistic cozy casino
 
 ## Road to the first playable version (M1)
 
-**M1 is done when** a friend group (2–15, usually 7–10) plays a whole cash-game night on a free public URL,
+**M1 is done when** a friend group (2–12, usually 7–10) plays a whole cash-game night on a free public URL,
 by link, with no bug that stops a hand; in the v2 look (a cozy casino card room with modelled, stylized
 characters and a complete, detailed room); readable and overlap-free from 1280×720 to
 1920×1200; with real sounds; at 60 fps on a mid-range laptop. All CLAUDE.md non-negotiables hold.
@@ -77,7 +77,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **2.2 Hero hand.** Your two cards large in a foreground layer at bottom centre; pop up on deal, lift on hover, never clipped, fold away cleanly. (`scene/HeroHand.tsx`, decision 36.)
 - [x] **2.3 Board cards.** Bigger cards with the v2 faces (large indices on cream stock, wine back with brass crest), readable from the seat, clear spacing, winning-hand highlight (rim + lift).
 - [x] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
-- [ ] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
+- [x] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Left:* host panel, ledger, dialogs and toasts checked at 720p; top bar at 1280 with long room names.
 - [ ] **2.7 Size checks.** Screenshot pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check). Runs after every visual task. (`e2e/shots.mcp.js` already covers most of it.)
 
@@ -92,7 +92,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [ ] **4.1 Theme and renderer.** Move the ~120 colour literals in `scene/*` and `styles.css` into `scene/theme.ts` plus CSS variables (art-direction rule 5); lighting per v2 (one shadowed pendant, baked room, cool window rim); post-processing (AgX, bloom on practicals, far-room depth of field).
 - [ ] **4.2 Table pieces.** Modelled table (felt crest, stitched rail, walnut edge, brass cup holders, pendant lamp), final card faces and back, clay chips, dealer button and markers.
 - [ ] **4.3 Room shell and bake (Ring 3, MVP).** Walls, wainscoting, wallpaper, sconces, tall night window, back-lit bar shelf, framed photos, doorway spill; lightmaps baked in Blender; ships as one compressed glTF.
-- [ ] **4.4 Around the table and ambient life.** Ring 2 (MVP): leather club chairs, patterned rug, side tables (Poly Haven CC0, re-lit by the bake). Ambient life (polish, behind a quality toggle that is off by default at 15 seats or on slow laptops): ceiling fan, dust in the lamp cone, rain, neon flicker, bartender loop, piano corner, coat stand. Instancing and LOD to stay in budget.
+- [ ] **4.4 Around the table and ambient life.** Ring 2 (MVP): leather club chairs, patterned rug, side tables (Poly Haven CC0, re-lit by the bake). Ambient life (polish, behind a quality toggle that is off by default at 12 seats or on slow laptops): ceiling fan, dust in the lamp cone, rain, neon flicker, bartender loop, piano corner, coat stand. Instancing and LOD to stay in budget.
 - [ ] **4.5 Character runtime.** Replace procedural `scene/Character.tsx`: load the base and parts, swap parts on one skeleton, merge into one skinned mesh per player, shared animation clips, painted eye/mouth textures for expressions, blinks and glances at the action. Your seat stays bodyless (the camera sits there). Portrait slot kept. A failed load shows a styled placeholder silhouette, never a broken table (rule 6).
 - [ ] **4.6 Acted animation.** Seated clip set: idle variants, think, check knock, bet slide, raise, fold toss, all-in shove, win gather, lose slump, away doze, emote reactions. Blended, and timed by the director so chips and hands line up.
 - [ ] **4.7 UI kit everywhere** (CSS variables first): leather and card-stock panels, plaque buttons, brass slider, nameplates; top bar, action bar, chat, emotes, host panel, ledger, dialogs, banners, home, lobby.
@@ -124,7 +124,7 @@ Full feature list and game-feel tables are in [design.md](design.md) §1, §3, �
 | 9 | M4 Host powers | 9.1 straddle · 9.2 bomb pot · 9.3 7-2 bounty · 9.4 run it twice · 9.5 last orbit, blinds-up, show-all on all-in, reveal-on-fold · 9.6 house-rule presets · 9.7 ledger settlement in fewest payments (engine rules first, with tests) |
 | 10 | M5 Crew and stats | 10.1 Crew Durable Object (crew + name + PIN, decision 2) · 10.2 lifetime stats, profile card · 10.3 hand history with replay · 10.4 rivalries, nemesis · 10.5 highlights and titles · 10.6 night recap, awards, cosmetic unlocks |
 | 11 | M6 Tournaments | 11.1 engine: levels, breaks, rebuy/add-on, bust order, payouts (tests first) · 11.2 schedule editor, presets, Sit & Go auto-start · 11.3 level clock, payout board, results |
-| 12 | M7 Release | 12.1 loading screen, onboarding · 12.2 accessibility (reduced motion, four-colour deck, keyboard) · 12.3 phone layout where it costs desktop nothing · 12.4 final perf + 15-player soak · 12.5 final deploy, v1 tag |
+| 12 | M7 Release | 12.1 loading screen, onboarding · 12.2 accessibility (reduced motion, four-colour deck, keyboard) · 12.3 phone layout where it costs desktop nothing · 12.4 final perf + 12-player soak · 12.5 final deploy, v1 tag |
 
 **Later, not planned:** voice and video in the portrait slots, party-mode modifiers, crew seasons.
 
@@ -167,3 +167,4 @@ design-changing decisions.
 - **S5, later**: Blender 5.3.1 installed (winget). 2.3 done: board cards 1.4×, jumbo-index faces, winning-five rim + lift, losers dimmed; card floors in `framing.test.ts` raised to ≥ 44 px (≤ 10 seats) / ≥ 38 px (15). Checked at 1280×720 (8p) and 1920×1080 (3p). Next: 2.4.
 - **S5, end**: 2.4 nearly done (exact `chipBreakdown`, `splitPot`, growing pot, side-pot piles and labels; 194 tests). Stopped at your request before the label-spacing fix. Forced-side-pot check: Playwright MCP `browser_run_code_unsafe`: new context 1366×768, sit, Add bot ×3, Host → `.player-row` inputs Adjust −992/−986/−970 for the bots, Start, loop clicking `.act.raise` (else check/call) and screenshot when `.side-pot-pill` count > 1. Dev servers for checks ran on 8788/5180 (someone else's were on 8787/5173); all stopped.
 - **S6**: 2.4 done: side-pot piles spaced by count (`potPileGap`, `potPileColumns`, tested), pills staggered, pot label lifted; new `e2e/sidepots.mcp.js` (re-short-stacks the bots each hand). Full shots pass: layout ok. You asked what the repeated browser runs are: now full passes only at the end of a task.
+- **S6, later**: 2.5 done: next deal waits for the client's end-of-hand show (heads-up all-in runout now 11.4 s, was cut at 7.5 s); banner never over your turn (`sidepots.mcp.js` counts it: never); console errors fixed (drei Html remount race). Table cap 15 → 12 at your request (decision 41: 12p fills 62% vs 56% at 1536×864, about the same at 720p). One `npm test` run failed once under load and passed 13 reruns; watch for a flaky timeout in `director.test.ts`. Stopped after 2.5 at your request (finish whole tasks, then stop).

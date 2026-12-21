@@ -9,7 +9,7 @@ async (page) => {
   const PORT = 5173;
   const BAR = { w: 560, h: 92 }; // SAFE.actionBar in scene/framing.ts (half-width 280)
   const OUT = 'docs/shots/framing';
-  const TABLES = [3, 8, 15];
+  const TABLES = [3, 8, 12];
   const SIZES = [[1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1920, 1200]];
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = () => 'SH' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');

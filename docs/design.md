@@ -152,7 +152,7 @@ Fun: 1–5. Effort: S (≤1 day), M (2–4 days), L (a week+). **v1** = in versi
 - Not doing: multi-table tournaments (one table only per CLAUDE.md), other variants.
 
 ### Expected settings
-**Table:** seat count (2–15), betting structure (NL / PL / Limit), small/big blind,
+**Table:** seat count (2–12), betting structure (NL / PL / Limit), small/big blind,
 ante (none / per player / big-blind ante), straddle rules, starting stack, min/max buy-in,
 rebuy allowed (and when: anytime / only when busted / only below X), max rebuys,
 top-up rule.
@@ -188,7 +188,7 @@ spectators allowed, spectator card visibility (none / after hand / live).
 | Betting structure | Host chooses NL / PL / Limit |
 | Returning players | Crew + name + 4-digit PIN; device remembers |
 | Hosting | Free; local fallback if free tier can't handle a long night (see stack) |
-| Usual table | 7–8 players, sometimes 10. Engine and layout still support 2–15 |
+| Usual table | 7–8 players, sometimes 10. Engine and layout support 2–12 (decision 41) |
 | Party modifiers | Pure poker core; party mode later |
 | Spectators | Host chooses; default no hole cards |
 | Chat | Text bubbles + emotes + throwables; profanity filter host toggle |
@@ -208,7 +208,7 @@ spectators allowed, spectator card visibility (none / after hand / live).
 | Persistence | Durable Object SQLite: one **Crew** object holds members, PIN hashes, stats, rivalries, hand history | Stats are per crew, so one object per crew is a natural fit; no extra database service |
 | Client | **Vite + React + React Three Fiber + drei**, **Zustand** store | React for HUD and host panel; R3F for the scene, with all per-frame animation done imperatively in `useFrame` (no React re-renders in the loop) to protect 60 fps |
 | Animation | **GSAP** timelines for choreographed sequences; small springs for idle motion | Deal/showdown sequences are timelines; GSAP is free and battle-tested |
-| Rendering | three.js WebGL2, **InstancedMesh** for cards and chips, one card atlas texture, `postprocessing` (bloom, vignette, SMAA) | Keeps draw calls well under 100 even at 15 seats |
+| Rendering | three.js WebGL2, **InstancedMesh** for cards and chips, one card atlas texture, `postprocessing` (bloom, vignette, SMAA) | Keeps draw calls well under 100 even at 12 seats |
 | Audio | **Howler.js** with audio sprites; CC0 packs (e.g. Kenney) plus jsfxr placeholders | Low latency, pitch variation, one file per sound bank |
 | Validation | **zod** schemas for every client message | Server rejects malformed input before it touches the engine |
 | E2E tests | **Playwright**, several browser contexts per test as different players | Required by CLAUDE.md; plus screenshot checks |

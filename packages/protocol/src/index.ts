@@ -3,6 +3,9 @@
 import { z } from "zod";
 import type { HandEvent, HandView } from "@poker/engine";
 
+/** Most seats at one table (decision 41: 12, down from 15, for readability and testing time). */
+export const MAX_SEATS = 12;
+
 // --- characters --------------------------------------------------------------------------
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -58,7 +61,7 @@ export const SettingsSchema = z.object({
   timeBankRefillHands: z.number().int().min(0).max(1000),
   sitOutAfterTimeouts: z.number().int().min(1).max(10),
   nextHandDelay: z.number().int().min(2).max(30),
-  maxSeats: z.number().int().min(2).max(15),
+  maxSeats: z.number().int().min(2).max(MAX_SEATS),
   spectatorsAllowed: z.boolean(),
   spectatorCards: z.enum(["none", "after", "live"]),
   ledger: z.boolean(),

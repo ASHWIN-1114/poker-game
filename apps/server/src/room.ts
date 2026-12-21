@@ -33,7 +33,7 @@ import {
   type Settings,
   type Transfer,
 } from "@poker/protocol";
-import { handEndShowMs, randomAvatar } from "@poker/protocol";
+import { MAX_SEATS, handEndShowMs, randomAvatar } from "@poker/protocol";
 import { cleanText } from "./profanity";
 
 export interface IO {
@@ -97,7 +97,7 @@ export interface RoomState {
 
 const BOT_NAMES = ["Lucky Lou", "Dot", "Big Sal", "Mona", "Slim Jim", "Rosa", "Dutch", "Pip", "Tex", "Goldie", "Moe", "Vera", "Ace", "Bea"];
 
-export const MAX_SEATS = 15;
+export { MAX_SEATS };
 
 export function newRoomState(code: string): RoomState {
   return {

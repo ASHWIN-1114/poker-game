@@ -15,8 +15,8 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - **Game feel first:** every action has weight and feedback. Dealing, betting, folding,
   the river reveal, all-ins and the showdown should be moments worth watching.
 - **Social:** friends trash-talking around one table. Personality, reactions, rivalries.
-- **Table size:** 2–15 players at one table, plus optional spectators.
-  (One deck is enough: 15 × 2 hole cards + 5 board + 3 burns = 38 cards.)
+- **Table size:** 2–12 players at one table, plus optional spectators (cut from 15: decision 41).
+  (One deck is enough: 12 × 2 hole cards + 5 board + 3 burns = 32 cards.)
 - **Devices:** desktop browser is the priority. Support phones only where it costs
   desktop nothing. Never lower desktop visuals or controls to fit mobile.
 

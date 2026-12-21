@@ -64,7 +64,7 @@ Built in three concentric rings so detail falls off naturally with distance:
   back-lit bar shelf (static bottles, instanced), tall night window, framed photos, doorway spill.
 * **Ambient Life (Polish, plan 4.4, behind a quality toggle):** Ceiling fan rotation, dust motes in
   the lamp cone, window rain streaks, subtle neon flicker outside, animated bartender loop, upright
-  piano/record player, coat stand. Must be cleanly toggleable off for low-end laptops or 15-seat tables.
+  piano/record player, coat stand. Must be cleanly toggleable off for low-end laptops or 12-seat tables.
 
 ## 6. Characters: "The Regulars"
 Stylized adults from a timeless 1950s–60s card room.
@@ -118,11 +118,11 @@ Because Claude Code cannot visually sculpt organic characters or hand-paint ligh
 3. **Wire in repo:** Claude Code handles R3F loaders, `theme.ts`, camera framing, shader tweaks,
    director animations, and fallback placeholders.
 4. **Vertical slice first:** Validate **1 table + 1 rigged seat + room shell** at 60 fps before
-   scaling to 15 seats and ambient props (plan 1.6).
+   scaling to 12 seats and ambient props (plan 1.6).
 5. **Licensing:** Every third-party asset must allow shipped web-game use (CC0 preferred; CC BY with
    credit; Mixamo runtime only, never raw downloads) and be logged in `docs/credits.md`.
 
-## 11. Performance budget (60 fps mid-range laptop, 15 seats)
+## 11. Performance budget (60 fps mid-range laptop, 12 seats)
 | Metric | Budget |
 |---|---|
 | Draw calls | ≤ 150 |

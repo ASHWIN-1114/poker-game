@@ -1,7 +1,7 @@
 // Host controls: every room setting, game flow (start, pause, last hand), bots, and per-player
 // tools (kick, make host, chip adjust). Plus the ledger panel anyone can open.
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_SETTINGS, type Settings } from "@poker/protocol";
+import { DEFAULT_SETTINGS, MAX_SEATS, type Settings } from "@poker/protocol";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
 import { fmt } from "../shared/format";
@@ -21,7 +21,7 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
       { key: "bigBlind", label: "Big blind", kind: "number", min: 2 },
       { key: "anteType", label: "Ante", kind: "select", options: [["none", "None"], ["each", "Every player"], ["bb", "Big blind ante"]] },
       { key: "ante", label: "Ante size", kind: "number", min: 0 },
-      { key: "maxSeats", label: "Seats", kind: "number", min: 2, max: 15 },
+      { key: "maxSeats", label: "Seats", kind: "number", min: 2, max: MAX_SEATS },
     ],
   },
   {

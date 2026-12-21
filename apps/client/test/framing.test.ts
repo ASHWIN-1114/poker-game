@@ -12,7 +12,7 @@ const SIZES: [number, number][] = [
   [1920, 1080],
   [1920, 1200],
 ];
-const TABLES = [2, 3, 8, 9, 10, 15];
+const TABLES = [2, 3, 8, 9, 10, 12];
 
 describe("fitCamera", () => {
   for (const [w, h] of SIZES)
@@ -79,9 +79,9 @@ describe("fitCamera", () => {
         }
       });
 
-  // Up to 10 seats (the usual crew) the rail spans ≥ 60% of the screen width at every size; 11–15 seats
-  // crowd the screen and get ≥ 50% (their board readability comes from bigger cards in plan 2.3).
-  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 50% at 15) and board cards are big (≥ 44 px wide up to 10 seats, ≥ 38 at 15)", () => {
+  // Up to 10 seats (the usual crew) the rail spans ≥ 60% of the screen width at every size; 11–12 seats
+  // crowd the screen and get ≥ 52% (their board readability comes from bigger cards in plan 2.3).
+  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 52% at 12) and board cards are big (≥ 44 px wide up to 10 seats, ≥ 40 at 12)", () => {
     const rows: string[] = [];
     for (const [w, h] of SIZES)
       for (const n of TABLES) {
@@ -91,8 +91,8 @@ describe("fitCamera", () => {
         const bw = (CARD.w * BOARD_SCALE) / 2;
         const card = project(f, new THREE.Vector3(bw, 0, 0), w, h).x - project(f, new THREE.Vector3(-bw, 0, 0), w, h).x;
         rows.push(`${n}p ${w}x${h}: fill ${fill.toFixed(2)} card ${card.toFixed(0)}px`);
-        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.6 : 0.5);
-        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 44 : 38);
+        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.6 : 0.52);
+        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 44 : 40);
       }
   });
 });
