@@ -119,6 +119,25 @@ export const potPileGap = (n: number) => (n <= 1 ? 0 : Math.min(0.36, 1.3 / (n -
 /** Chip columns per row in a pot pile, so neighbouring piles never touch. */
 export const potPileColumns = (n: number) => (n <= 1 ? 6 : Math.max(1, Math.floor((potPileGap(n) - 0.05) / (CHIP.r * 2.08))));
 export const potPileSpot = (i: number, n: number) => POT_SPOT.clone().setX((i - (n - 1) / 2) * potPileGap(n));
+/** The "Pot" total label, just beyond the pot pile (further back when side pots split it). */
+export const potLabelSpot = (piles: number) => new THREE.Vector3(POT_SPOT.x, 0.02, POT_SPOT.z - (piles > 1 ? 0.17 : 0.12));
+/** Half-size (world units on the felt) of the area a bet pill must keep clear around the pot label. */
+export const POT_LABEL_CLEAR = { x: 0.32, z: 0.17 };
+/**
+ * Where a seat's bet pill goes: on the centre side of its chips, unless that lands on the pot label
+ * (far seats near the middle of a big table); then on the outer side, between the chips and the cards.
+ */
+export function betLabelSpot(spot: Pick<SeatSpot, "bet" | "normal">): THREE.Vector3 {
+  const inward = spot.bet.clone().addScaledVector(spot.normal, -0.09).setY(0.02);
+  // Outer side: far enough out to clear the pot label even when side pots push it back.
+  return potLabelClash(inward) ? spot.bet.clone().addScaledVector(spot.normal, 0.12).setY(0.02) : inward;
+}
+/** True when a pill at `p` would touch the pot label (in either of its positions). */
+export function potLabelClash(p: THREE.Vector3): boolean {
+  const back = potLabelSpot(2).z - POT_LABEL_CLEAR.z;
+  const front = potLabelSpot(1).z + POT_LABEL_CLEAR.z;
+  return Math.abs(p.x - POT_SPOT.x) < POT_LABEL_CLEAR.x && p.z > back && p.z < front;
+}
 export const DECK_SPOT = new THREE.Vector3(0.62, 0.02, -0.42);
 export const MUCK_SPOT = new THREE.Vector3(-0.1, 0.0, -0.2);
 

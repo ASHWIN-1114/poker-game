@@ -11,7 +11,7 @@ import { useUi } from "../state/ui";
 import { CountUp } from "../shared/CountUp";
 import { Character } from "./Character";
 import { heroLayout } from "./framing";
-import { POT_SPOT, potPileGap, potPileSpot, type SeatSpot } from "./layout";
+import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "./layout";
 import { splitPot } from "../shared/chips";
 import { fmt } from "../shared/format";
 
@@ -157,7 +157,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
 
 function BetLabel({ spot }: { spot: SeatSpot }) {
   const bet = useStage((s) => s.seats[spot.seat].bet);
-  const pos = useMemo(() => spot.bet.clone().addScaledVector(spot.normal, -0.09).setY(0.02), [spot]);
+  const pos = useMemo(() => betLabelSpot(spot), [spot]);
   if (bet <= 0) return null;
   return (
     <Label position={pos} center zIndexRange={[5, 0]}>
@@ -178,7 +178,7 @@ function PotLabel() {
   if (pot + bets <= 0) return null;
   return (
     <>
-      <Label position={[POT_SPOT.x, 0.02, POT_SPOT.z - (piles.length > 1 ? 0.17 : 0.12)]} center zIndexRange={[5, 0]}>
+      <Label position={potLabelSpot(piles.length).toArray()} center zIndexRange={[5, 0]}>
         <div className="pot-label" key={kick}>
           <span className="pot-word">Pot</span> <CountUp value={pot + bets} />
         </div>

@@ -235,7 +235,9 @@ describe("host powers", () => {
     h.send("a", { t: "host", op: "start" });
     for (let i = 0; i < 400; i++) h.advance(2000);
     const v = h.view("a");
-    expect(v.handNo).toBeGreaterThan(10);
+    // Bots may bust everyone early (all-ins); then play rightly stops with one player left.
+    const alive = v.members.filter((m) => m.stack > 0).length;
+    expect(v.handNo > 10 || alive === 1, `hand ${v.handNo}, ${alive} with chips`).toBe(true);
     const inPot = v.hand && !v.hand.complete ? v.hand.pot.total : 0;
     const chips = v.members.reduce((a, m) => a + m.stack, 0) + inPot;
     const bought = v.ledger!.rows.reduce((a, r) => a + r.buyIns - r.cashOuts, 0);
