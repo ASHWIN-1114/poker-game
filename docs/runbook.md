@@ -48,7 +48,14 @@ flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → b
 - **Characters (plan 1.6):** MPFB is installed in a Blender profile outside OneDrive (OneDrive locks the install):
   run Blender with `BLENDER_USER_RESOURCES=%LOCALAPPDATA%/poker_game/blender`. `tools/blender/mpfb_character.py -- <spec.json> <out.blend>`
   builds one (specs in `tools/assets/characters/`); `tools/blender/character_export.py -- <char> <out.glb> <options.json>`
-  retargets clips and exports; `tools/blender/preview_render.py` renders a PNG to look at.
+  retargets clips and exports; `tools/blender/preview_render.py` renders a PNG to look at. Both are wired into
+  `npm run asset` as `character` entries (`regular_mpfb`: `builder: "mpfb"`; `regular_ubc`: `tools/blender/ubc_outfit.py`
+  grows a jacket and trousers from the body). Options: `clips` (UAL source clips or `acted` bet/fold), `posture`
+  (degrees per bone, + sits up), `decimate` (ratio per mesh name, `*` default; hands are protected). Load with
+  `scene/Regular.tsx` (skinned clone, idle loop + actions, pelvis snapped to the chair).
+- **Room corner:** `tools/blender/room_corner.py -- <out.glb> <tex dir> <size> <samples>` models the bar, wall,
+  window and sconces, bakes all light into one texture (Cycles + denoise) and exports one unlit mesh (one draw call).
+  Full bake 2048 px / 96 samples; pass `512 8` for a quick look.
 - **Character sources** (all CC0): MPFB `extensions.blender.org/add-ons/mpfb/` (install: `blender -b --command extension install-file -r user_default -e mpfb.zip`
   with the profile above); MakeHuman system assets, clothes materials, hair materials from `files2.makehumancommunity.org/asset_packs/...`
   (`files.` refuses), unzipped into `<profile>/extensions/.user/user_default/mpfb/data`; Quaternius Universal Animation Library 1+2
@@ -74,6 +81,8 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    - `hud.mcp.js`: host panel, ledger, buy-in dialog, toasts (a guest joins) and 12p bet pills at 1280×720.
      A second player needs a different look: the server refuses identical characters ("look taken").
    - `audio.mcp.js`: the sound sprite loads after the first click (and nothing else: no loops), no errors, Sound menu, mix kept after reload.
+   - `slice.mcp.js`: the `?slice` vertical slice (plan 1.6) at 1280×720 and 1920×1080, game and close views, into
+     `docs/shots/slice/`; logs fps, draw calls, triangles, texture MB and which models loaded. No server room needed.
    - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.

@@ -29,7 +29,12 @@ print("LOOK size", tuple(round(x,3) for x in (hi-lo)))
 c = (lo+hi)/2; h = hi.z-lo.z
 sc = bpy.context.scene
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (c.x + h*0.35*zoom, c.y - h*1.9*zoom, c.z + h*0.12 + (1-zoom)*h*0.33); cam.rotation_euler = (math.radians(88), 0, math.radians(10))
+import os
+side = os.environ.get("VIEW") == "side"
+if side:
+    cam.location = (c.x + h*1.9*zoom, c.y, c.z + h*0.12 + (1-zoom)*h*0.33); cam.rotation_euler = (math.radians(88), 0, math.radians(90))
+else:
+    cam.location = (c.x + h*0.35*zoom, c.y - h*1.9*zoom, c.z + h*0.12 + (1-zoom)*h*0.33); cam.rotation_euler = (math.radians(88), 0, math.radians(10))
 cam.data.lens = 60
 for loc, e in (((2,-3,3), 800), ((-3,-1,2), 300), ((0,3,3), 400)):
     L = bpy.data.objects.new("l", bpy.data.lights.new("l", "AREA")); L.data.energy = e; L.data.size = 2; L.location = loc

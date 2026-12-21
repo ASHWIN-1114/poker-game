@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./styles.css";
 import { startDirector } from "./director/director";
+import { stageSlice } from "./director/slice";
 import { Hud } from "./hud/Hud";
 import { Creator } from "./lobby/Creator";
 import { Home } from "./lobby/Home";
@@ -73,4 +74,17 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+// The vertical slice (plan 1.6): a fixed table moment for judging the look, no room or server.
+const SliceScene = lazy(() => import("./scene/Slice"));
+const slice = new URLSearchParams(location.search).has("slice");
+if (slice) stageSlice();
+
+createRoot(document.getElementById("root")!).render(
+  slice ? (
+    <Suspense fallback={null}>
+      <SliceScene />
+    </Suspense>
+  ) : (
+    <App />
+  ),
+);

@@ -19,7 +19,7 @@ import { Table } from "./Table";
 
 const DEG = Math.PI / 180;
 
-function Lights() {
+export function Lights() {
   const spot = useRef<THREE.SpotLight>(null!);
   useEffect(() => {
     spot.current.target.position.set(0, 0, 0);
@@ -149,7 +149,7 @@ function CameraRig({ home }: { home: Framing }) {
   );
 }
 
-function PerfMeter() {
+export function PerfMeter() {
   const { gl } = useThree();
   const el = useMemo(() => {
     const d = document.createElement("div");
@@ -198,7 +198,7 @@ function TablePieces() {
   );
 }
 
-function Post({ focus }: { focus: number }) {
+export function Post({ focus }: { focus: number }) {
   return (
     <EffectComposer multisampling={4}>
       <DepthOfField focusDistance={focus} focusRange={3.4} bokehScale={2.2} />

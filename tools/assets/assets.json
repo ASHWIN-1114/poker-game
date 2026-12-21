@@ -1,11 +1,145 @@
 {
-  "$comment": "Every 3D asset the game ships. `npm run asset -- <name>` builds one (no name: all). See docs/runbook.md 'Assets'. Each entry needs a line in docs/credits.md that contains its `credit` text, or the build fails.",
+  "$comment": "Every 3D asset the game ships. `npm run asset -- <name>` builds one (no name: all). See docs/runbook.md 'Assets'. Each entry needs a line in docs/credits.md that contains its `credit` text, or the build fails. Characters (plan 1.6): `character.builder` mpfb (spec JSON, MPFB in the project Blender profile) or ubc (Quaternius body + hair + scripted outfit); `export` is character_export.py options; ${DOWNLOADS} is %LOCALAPPDATA%/poker_game/downloads.",
   "wine_bottles": {
-    "source": { "polyhaven": "wine_bottles_01", "res": "1k" },
+    "source": {
+      "polyhaven": "wine_bottles_01",
+      "res": "1k"
+    },
     "license": "CC0",
     "credit": "Poly Haven, \"Wine Bottles 01\"",
     "use": "back-bar shelf (Ring 3)",
-    "prep": { "ground": true, "center": true },
-    "budget": { "tris": 30000, "materials": 9, "textureSize": 256 }
+    "prep": {
+      "ground": true,
+      "center": true
+    },
+    "budget": {
+      "tris": 30000,
+      "materials": 9,
+      "textureSize": 256
+    }
+  },
+  "regular_mpfb": {
+    "source": {
+      "character": {
+        "builder": "mpfb",
+        "spec": "tools/assets/characters/regular_m1.json"
+      }
+    },
+    "license": "CC0",
+    "credit": "MPFB 2 (MakeHuman for Blender, extensions.blender.org/add-ons/mpfb)",
+    "use": "slice candidate (b): MPFB character in a suit and fedora",
+    "export": {
+      "clips": [
+        {
+          "name": "idle",
+          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+          "action": "Sitting_Idle_Loop"
+        },
+        {
+          "name": "talk",
+          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+          "action": "Sitting_Talking_Loop"
+        }
+      ],
+      "acted": [
+        "bet",
+        "fold"
+      ],
+      "decimate": {
+        "suit": 0.22,
+        "shoes": 0.15,
+        "short": 0.45,
+        "fedora": 0.5,
+        "high-poly": 1,
+        "Body": 0.62,
+        "*": 1
+      },
+      "posture": {
+        "spine_02": 9,
+        "neck_01": 6
+      }
+    },
+    "budget": {
+      "tris": 20000,
+      "materials": 8,
+      "textureSize": 512
+    }
+  },
+  "regular_ubc": {
+    "source": {
+      "character": {
+        "builder": "ubc",
+        "body": "${DOWNLOADS}/x_ubc/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
+        "hair": "${DOWNLOADS}/x_ubc/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf",
+        "textures": "${DOWNLOADS}/tex"
+      }
+    },
+    "license": "CC0",
+    "credit": "Quaternius, \"Universal Base Characters\"",
+    "use": "slice candidate (a): Quaternius base character with a scripted outfit",
+    "export": {
+      "clips": [
+        {
+          "name": "idle",
+          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+          "action": "Sitting_Idle_Loop"
+        },
+        {
+          "name": "talk",
+          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+          "action": "Sitting_Talking_Loop"
+        }
+      ],
+      "acted": [
+        "bet",
+        "fold"
+      ],
+      "posture": {
+        "spine_02": 9,
+        "neck_01": 6
+      }
+    },
+    "budget": {
+      "tris": 20000,
+      "materials": 8,
+      "textureSize": 512
+    }
+  },
+  "room_corner": {
+    "source": {
+      "script": "room_corner.py",
+      "args": [
+        "${DOWNLOADS}/tex",
+        "2048",
+        "96"
+      ]
+    },
+    "license": "CC0",
+    "credit": "Poly Haven, \"American Walnut Veneer\"",
+    "use": "slice: baked room-shell corner (Ring 3), one draw call",
+    "unlit": true,
+    "budget": {
+      "tris": 12000,
+      "materials": 1,
+      "textureSize": 2048
+    }
+  },
+  "club_chair": {
+    "source": {
+      "polyhaven": "ArmChair_01",
+      "res": "1k"
+    },
+    "license": "CC0",
+    "credit": "Poly Haven, \"Arm Chair 01\"",
+    "use": "seat chairs (Ring 2); slice first",
+    "prep": {
+      "ground": true,
+      "center": true
+    },
+    "budget": {
+      "tris": 7000,
+      "materials": 3,
+      "textureSize": 512
+    }
   }
 }

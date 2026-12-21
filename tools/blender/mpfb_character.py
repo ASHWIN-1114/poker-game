@@ -5,7 +5,8 @@
 #
 # spec.json: {"macro": {"gender": 1, "age": 0.6, ...}, "skin": "middleage_caucasian_male",
 #             "eyebrows": "eyebrow001", "eyelashes": "eyelashes01", "hair": "short02",
-#             "clothes": ["male_elegantsuit01", "fedora01", "shoes02"], "rig": "game_engine"}
+#             "clothes": ["male_elegantsuit01", "fedora01", "shoes02"], "rig": "game_engine",
+#             "targets": {"head/head-scale-vert-incr": 0.3}}   extra shape targets (stylization), 0..1
 # Writes a .blend with one armature and its meshes, modifiers applied (shape keys baked, hidden
 # body under clothes deleted, no subdivision), ready for character_export.py.
 import json
@@ -48,6 +49,10 @@ for k, v in spec.get("macro", {}).items():
         macro[k] = v
 human = HumanService.create_human(macro_detail_dict=macro, feet_on_ground=True, scale=0.1)
 human.name = "Body"
+# Stylization (art direction §2.3: slightly larger head, eyes and hands for table distance). Loaded
+# before the rig and clothes so both fit the final shape.
+for t, w in spec.get("targets", {}).items():
+    TargetService.load_target(human, LocationService.get_mpfb_data(f"targets/{t}.target.gz"), weight=w)
 
 if spec.get("rig"):
     HumanService.add_builtin_rig(human, spec["rig"])

@@ -6,8 +6,10 @@
 # options.json:
 #   {"clips": [{"name": "idle", "from": "<anim .glb/.fbx>", "action": "Sitting_Idle_Loop", "fps": 30}],
 #    "acted": ["bet", "fold"],            clips keyed here on top of "idle" (see ACTED)
-#    "decimate": 0.5,                     keep this share of triangles on every mesh (optional)
-#    "scale": 1.0}                        character scale (optional)
+#    "decimate": {"suit": 0.35, "*": 0.6}, share of triangles kept per part (or one number); hands and face protected
+#    "scale": 1.0,                        character scale (optional)
+#    "posture": {"spine_02": 6}}          degrees about the character's left-right axis added to every
+#                                         frame (positive sits up / leans back; corrects a hunched idle)
 #
 # Retargeting: source and target skeletons may name bones differently (BONE_MAP) and rest in
 # different poses (T-pose vs A-pose). Each target bone copies its source bone's *direction*: its
@@ -112,6 +114,10 @@ def locals_from_world(world):
 
 
 def key(world, frame):
+    world = {k: v.copy() for k, v in world.items()}
+    for bc, deg in opt.get("posture", {}).items():
+        if bc in T_BONES:
+            rotate_subtree(world, T_BONES[bc], (arm.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized(), math.radians(-deg))
     for name, m in locals_from_world(world).items():
         pb = arm.pose.bones[name]
         loc, rot, _ = m.decompose()
@@ -207,13 +213,14 @@ def ease(t):
 
 
 # Clips the library lacks, keyed on the rig on top of a frame of the seated idle. Each is a list of
-# (bone, world axis, peak angle in degrees, start, peak, end as 0..1 of the clip). Axes are in the
-# character's frame: it faces -Y in Blender (+Z in three.js) once exported, X is its left-right.
+# (bone, world axis, peak angle in degrees, start, peak, end as 0..1 of the clip), about the
+# character's left-right axis. Sign: for bones pointing down (arms) positive swings forward; for
+# bones pointing up (spine, neck, head) positive leans *back*, negative leans in.
 ACTED = {
     # Bet: lean in, the right arm reaches forward to slide chips out, then settles back.
-    "bet": (1.3, [("spine_02", "X", 8, 0.0, 0.35, 0.9), ("upperarm_r", "X", 38, 0.05, 0.4, 0.85), ("lowerarm_r", "X", -22, 0.05, 0.4, 0.85), ("hand_r", "X", 12, 0.2, 0.45, 0.85)]),
+    "bet": (1.3, [("spine_02", "X", -8, 0.0, 0.35, 0.9), ("upperarm_r", "X", 38, 0.05, 0.4, 0.85), ("lowerarm_r", "X", -22, 0.05, 0.4, 0.85), ("hand_r", "X", 12, 0.2, 0.45, 0.85)]),
     # Fold: both hands flick the cards forward, then a lean back.
-    "fold": (1.4, [("upperarm_r", "X", 26, 0.0, 0.25, 0.6), ("upperarm_l", "X", 20, 0.0, 0.25, 0.6), ("lowerarm_r", "X", -18, 0.0, 0.25, 0.6), ("spine_02", "X", -9, 0.35, 0.7, 1.0), ("head", "X", -6, 0.4, 0.75, 1.0)]),
+    "fold": (1.5, [("upperarm_r", "X", 30, 0.0, 0.2, 0.5), ("upperarm_l", "X", 24, 0.0, 0.2, 0.5), ("lowerarm_r", "X", -20, 0.0, 0.2, 0.5), ("spine_02", "X", 18, 0.3, 0.6, 1.0), ("spine_03", "X", 8, 0.3, 0.6, 1.0), ("head", "X", 10, 0.35, 0.65, 1.0)]),
 }
 
 
@@ -259,14 +266,47 @@ for act in actions:
     tr.name = act.name
     tr.strips.new(act.name, 0, act)
 
-if opt.get("decimate"):
-    for o in meshes:
-        m = o.modifiers.new("decimate", "DECIMATE")
-        m.ratio = opt["decimate"]
-        o.modifiers.move(o.modifiers.find("decimate"), 0)
-        with bpy.context.temp_override(object=o, active_object=o):
-            bpy.ops.object.modifier_apply(modifier="decimate")
+# Decimate per part: "decimate" is one ratio, or {"<part name contains>": ratio, "*": default}.
+# On the body mesh, hands and fingers are protected (a vertex group the decimator leaves alone):
+# thin fingers tear. Other parts (hair, hats, clothes) decimate freely.
+PROTECT = tuple(opt.get("protect", ["hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"]))
 
+
+def ratio_for(name):
+    d = opt.get("decimate")
+    if isinstance(d, (int, float)):
+        return float(d)
+    if not d:
+        return 1.0
+    for k, v in d.items():
+        if k != "*" and k.lower() in name.lower():
+            return float(v)
+    return float(d.get("*", 1.0))
+
+
+for o in meshes:
+    r = ratio_for(o.name)
+    if r >= 1.0:
+        continue
+    keep = o.vertex_groups.new(name="__keep")
+    is_body = o.find_armature() == arm and "." not in o.name
+    idx = {g.index for g in o.vertex_groups if is_body and any(g.name.lower().startswith(p) for p in PROTECT)}
+    for v in o.data.vertices:
+        w = max((g.weight for g in v.groups if g.group in idx), default=0.0)
+        if w > 0.25:
+            keep.add([v.index], 1.0, "REPLACE")
+    m = o.modifiers.new("decimate", "DECIMATE")
+    m.ratio = r
+    m.vertex_group = "__keep"
+    m.invert_vertex_group = True
+    m.vertex_group_factor = 1.0
+    o.modifiers.move(o.modifiers.find("decimate"), 0)
+    with bpy.context.temp_override(object=o, active_object=o):
+        bpy.ops.object.modifier_apply(modifier="decimate")
+    o.vertex_groups.remove(o.vertex_groups["__keep"])
+
+for o in meshes:
+    print(f"character_export:   {o.name}: {sum(len(p.vertices) - 2 for p in o.data.polygons)} tris")
 tris = sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons)
 mats = {s.material.name for o in meshes for s in o.material_slots if s.material}
 print(f"character_export: {len(meshes)} meshes, {tris} tris, {len(mats)} materials, clips {[a.name for a in actions]}")
