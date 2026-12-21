@@ -68,67 +68,10 @@ technical plan. **Not the control file**: progress, the current task and the ord
 
 ---
 
-## 2. Art directions (pick one after the Milestone 0 look test)
+## 2. Art direction
 
-All three target **balanced mid-tones**: warm key light, soft fill, readable contrast,
-no blown highlights, no near-black backgrounds. All three use the same geometry pipeline,
-so switching is cheap during the look test.
-
-### A. "Toybox": vinyl toys and clay on a cozy tabletop
-- **Mood:** a board-game night at a friend's place. Warm, tactile, cute but confident.
-- **Palette:** felt sage `#6FA58A`, terracotta `#D9734E`, mustard `#E8B54A`,
-  cream `#F3E6CF`, plum `#7B4B6A`, ink `#2E2A33`. Background: warm taupe room `#8C7A6B`.
-- **Materials:** soft-matte plastics (high roughness, a hint of clearcoat on chips),
-  fuzzy felt via fresnel sheen, faint fingerprint-y noise. Everything has big bevels.
-- **Lighting:** one warm key (soft shadows), cool bounce fill, gentle AO. Slight tilt-shift
-  depth of field so the table reads as a diorama.
-- **Camera:** high 3/4 view, slightly orthographic feel (narrow FOV ~30°), slow idle drift.
-- **Cards:** thick, rounded tiles like a premium board game; big chunky pips; face art drawn
-  in a flat illustrative style. Back: embossed crew logo.
-- **Chips:** chunky toy tokens with deep edge notches, thick and stackable like checkers.
-- **Table:** rounded racetrack, puffy padded rail with button-tufting, sage felt.
-- **Seats:** vinyl-toy bean avatars on stools; a round "portrait plinth" behind each for
-  the future webcam.
-- **References:** Animal Crossing furniture, Kirby and the Forgotten Land props, vinyl art toys, Fall Guys.
-
-### B. "Prime Time": a 1970s TV game show
-- **Mood:** you are contestants on a glamorous TV show. Showbiz, applause, big reveals.
-- **Palette:** burnt orange `#E2703A`, teal `#2F8F8A`, cream `#F1E4C8`, warm red `#C8413B`,
-  gold `#E9B949`, walnut `#5B3A29`. Background: soft-focus studio set `#6E5A6E`.
-- **Materials:** glossy lacquered plastics and wood veneer, brushed gold trim,
-  light-bulb marquee strips (emissive with light bloom), felt as a satiny vinyl.
-- **Lighting:** studio three-point; colored rim lights per seat that flare on your turn;
-  spotlight that tracks the active player. Bloom on bulbs only.
-- **Camera:** "broadcast" camera: smooth cuts and dollies for big moments, replay wipes
-  with a TV-style lower-third for highlights.
-- **Cards:** retro rounded cards with bold geometric faces, giant flip-panel reveals for the
-  board like a game-show tally board.
-- **Chips:** glossy disc tokens with a gold rim, stacking into neat towers.
-- **Table:** sunken circular stage table with a marquee ring that lights up per pot size.
-- **Seats:** contestant podiums with name plates (portrait slot = the podium screen).
-- **References:** Family Feud / Price is Right set design, Jackbox, Cuphead's UI flair (not its style).
-
-### C. "Lantern Tavern": hand-painted fantasy inn
-- **Mood:** a warm tavern card game after an adventure. Cozy, crafty, a bit mischievous.
-- **Palette:** oak `#8A5A3B`, moss felt `#4F7A55`, brass `#C9A14A`, parchment `#EAD9B5`,
-  berry `#A23E48`, dusk blue `#3F5A7A` (background).
-- **Materials:** gradient-mapped toon shading with painted textures, chunky wood grain,
-  brass that catches a soft rim light. Lightly outlined silhouettes.
-- **Lighting:** warm lantern key over the table, cool window fill, floating dust motes;
-  candle flicker kept subtle.
-- **Camera:** slightly lower, more intimate 3/4 angle (FOV ~40°), gentle sway.
-- **Cards:** thick parchment cards with illustrated court cards (our own characters),
-  wax-seal card backs.
-- **Chips:** stamped coins and gems: copper, silver, gold, emerald, ruby per denomination.
-- **Table:** round oak table with an inlaid felt circle, carved rim, tankards as table toys.
-- **Seats:** carved chairs with critter-folk avatars; portrait slot = a framed painting
-  above each chair.
-- **References:** Hearthstone tavern, Gwent, Sea of Thieves, Ghibli interiors.
-
-**My pick going in: A, Toybox.** It best matches "chunky, tactile", fits squash-and-stretch
-naturally, scales to 15 seats without clutter, and is the cheapest to make polished
-procedurally (no hand-painted textures). B is the strongest for spectacle; C is the
-riskiest to make look premium without an artist.
+Removed from here: the look lives in [art-direction.md](art-direction.md), and the new direction is chosen in
+[plan.md](plan.md) Phase 1. (The early options Toybox / Prime Time / Lantern Tavern were dropped.)
 
 ---
 
@@ -257,7 +200,7 @@ spectators allowed, spectator card visibility (none / after hand / live).
 ### Stack
 | Layer | Choice | Why |
 |---|---|---|
-| Language | **TypeScript** everywhere, pnpm workspaces | One type system for engine, protocol, server and client |
+| Language | **TypeScript** everywhere, npm workspaces | One type system for engine, protocol, server and client |
 | Rules engine | Pure TS package, no deps; **Vitest** + **fast-check** property tests | Required to be UI-free and thoroughly tested; property tests catch chip-conservation and side-pot bugs |
 | Server | **Cloudflare Workers + Durable Objects** (one object per room, WebSocket Hibernation, SQLite storage) | Free plan covers us: 100k requests/day, 13,000 GB-s/day. A room awake for a whole 4-hour night uses about 1,800 GB-s (128 MB × 14,400 s), so roughly 28 room-hours per day fit for free. Incoming WebSocket messages bill at 20:1, so a night's actions cost ~1–2k requests. Room state survives reconnects and server restarts. |
 | Local fallback | Same code via `wrangler dev`, shared with `cloudflared` quick tunnel | Zero-account, zero-cost "host from my PC" mode with identical behavior. No second server to maintain. |
@@ -292,67 +235,7 @@ spectators allowed, spectator card visibility (none / after hand / live).
 - **Timers:** Durable Object alarms drive the action timer, so they still fire when
   everyone disconnects.
 
-### Folder structure
-```
-poker_game/
-├─ apps/
-│  ├─ client/            Vite + React + R3F
-│  │  └─ src/
-│  │     ├─ scene/       table, cards, chips, seats, camera, effects
-│  │     ├─ director/    event queue → animation timelines
-│  │     ├─ hud/         action bar, host panel, chat, overlays
-│  │     ├─ audio/
-│  │     ├─ net/         WebSocket client, reconnect, store sync
-│  │     └─ looktest/    Milestone 0 scenes (removed after art lock)
-│  └─ server/            Cloudflare Worker: RoomDO, CrewDO, router
-├─ packages/
-│  ├─ engine/            pure rules: cards, evaluator, betting, pots, hand flow, viewFor
-│  ├─ protocol/          message types + zod schemas
-│  └─ bots/              dev bots (also used by e2e tests)
-├─ e2e/                  Playwright multi-tab tests
-└─ docs/                 plan.md, decisions.md, art-direction.md
-```
+### Folder structure, milestones
 
-### Milestones (each ends with something you can play or open)
-
-**M0: Look test.** ✅ built. `npm run dev`, then keys **1–4** switch place (**Prime Time** game show,
-**Lantern Tavern**, **Papercraft**, **Space Lounge**) and **C** layers **comic cel-shading** (toon bands +
-ink outlines) on any of them, so 8 looks in all (decisions #14–15). Each scene loops one scripted hand: shuffle → deal to 8 seats →
-bets (one slammed raise), folds → flop/turn/slow river → showdown → pot to the winner, with synthesized
-sound and an FPS / draw-call counter. *You pick a direction; I lock it into
-`docs/art-direction.md`.*
-
-**M1: One playable table.** First the engine with full tests (side pots with several
-all-ins, split pots and odd chips, min-raise and incomplete all-in raises, heads-up order,
-button movement on bust/leave, every tie-break; NL/PL/Limit). Then the Room server,
-join by link + name, 2–15 seats, action bar with sizing buttons, reconnect to seat,
-action timer with auto-check/fold, basic host controls (start, pause, kick, blinds,
-stacks). Visuals: the chosen direction with basic animation. Dev bots to fill seats.
-Playwright test plays full hands across several tabs. *Deployed to a free URL so your
-crew can play a real night.*
-
-**M2: Juice pass.** Everything in the feedback table above: deal, bets, all-in, river,
-showdown stings, pot cascades, camera moves, sound and music layers, number count-ups,
-screen-shake toggle. Perf budget checked (draw calls, GC during animations).
-*A night that feels like a video game.*
-
-**M3: Social.** Avatars with simple customization, emotes, throwables, chat bubbles,
-tank indicator, show cards, rabbit hunt, table toys, turn notifications, spectators with
-host card visibility. *Trash talk works.*
-
-**M4: Host powers + ledger.** Full host panel (every setting above), house-rule presets,
-straddle, bomb pots, 7-2 bounty, run it twice, last-orbit, ledger with settlement screen.
-*The host runs a real home game.*
-
-**M5: Crew, stats and memories.** Crew + PIN identity, lifetime stats, hand history with
-replay, rivalries and nemesis, auto highlights, titles, end-of-night recap awards.
-*Coming back next week means something.*
-
-**M6: Tournaments.** Blind levels, breaks, rebuys/add-ons, payouts, bounties,
-Sit & Go presets. *Tournament night.*
-
-**M7: Polish.** Phone layout where it costs desktop nothing, accessibility (reduced motion,
-color-blind card suits option), loading and onboarding, final perf pass.
-
-Later (not planned in detail): party-mode modifiers, voice/video in portrait slots,
-cosmetic unlocks, crew seasons.
+The current folder map and layer rules are in [runbook.md](runbook.md). The order of work (the old M0–M7
+milestones, now phases) is in [plan.md](plan.md).

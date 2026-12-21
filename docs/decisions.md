@@ -16,7 +16,7 @@ Newest last. Each entry: decision, why, and who made it (you = user, Claude = pr
 | 10 | TypeScript monorepo with **npm workspaces**: engine, protocol, bots, client, server | Shared types end to end; npm because pnpm isn't installed and npm workspaces need nothing extra | Claude |
 | 11 | Client: Vite + React + R3F + drei + Zustand; per-frame motion in `useFrame`, sequences with GSAP | React for HUD, R3F for scene, imperative animation keeps 60 fps | Claude |
 | 12 | Hole-card redaction via engine `viewFor()`, tested; full state never leaves the room object | Non-negotiable: no peeking in dev tools | Claude |
-| 13 | Art direction: **The Velvet Room** (realistic members-club card room + chunky stylized characters), one theme only; look test deleted | You asked for one balanced, casino-like style and to master the game first | you |
+| 13 | Art direction: **The Velvet Room** (realistic members-club card room + chunky stylized characters), one theme only; look test deleted (**reopened by #31**) | You asked for one balanced, casino-like style and to master the game first | you |
 | 14 | Look-test shortlist from 10 image-gen prompts: 1970s Game Show, Hand-Painted Tavern, Layered Papercraft, Comic Cel-Shaded, Retro-Future Space Lounge. Toybox dropped | You preferred these after generating images | you |
 | 15 | Look test: 4 places (keys 1–4) + comic shading as a toggle layered on any place (key C), not a separate scene | Comic is a rendering style, not a setting; 8 looks for the price of 4 scenes | Claude |
 | 16 | Look test pins three 0.186, fiber 9.8, drei 10.7, @react-three/postprocessing 3; @types/three 0.187 to match drei's deps | One copy of three's types; versions the installed three.js skills were checked against | Claude |

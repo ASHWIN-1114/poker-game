@@ -85,7 +85,9 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `packages/engine/`: pure rules (no UI, no I/O). `hand.ts` state machine, `evaluator.ts`, `view.ts` redaction
 - `packages/protocol/`: zod client messages, server message types, settings, character schema/presets
 - `apps/server/`: `room.ts` pure Room (all game-server logic); `index.ts` Worker + Durable Object adapter
-- `apps/client/`: Vite + React + R3F client: `net/`, `state/`, `director/`, `scene/`, `hud/`, `lobby/`, `audio/`
+- `apps/client/`: Vite + React + R3F client: `net/`, `state/`, `director/`, `scene/`, `hud/`, `lobby/`, `audio/`,
+  `shared/`. Layer rules are in `docs/runbook.md` and enforced by `apps/client/test/architecture.test.ts`;
+  only the director writes the stage. `director.test.ts` checks animated chips against the server
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
   `runbook.md` (run/test/code map), `art-direction.md` (v1, under review), `credits.md`
 - `e2e/multitab.mcp.js`: 3-player browser check for the Playwright MCP

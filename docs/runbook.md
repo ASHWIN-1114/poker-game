@@ -15,7 +15,7 @@ Open http://localhost:5173, make a character, **Create a room**, then **Sit here
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (101 unit tests), `npm run typecheck`.
+Tests: `npm test` (113 unit tests: engine, server, client), `npm run typecheck`.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -33,14 +33,42 @@ Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TES
 ## How to test a milestone (CLAUDE.md asks for real-browser checks)
 
 1. Start the servers (above).
-2. With the Playwright MCP: `browser_run_code_unsafe` with `filename: e2e/multitab.mcp.js` (edit the port
-   and use a fresh room code). It seats 3 players in isolated contexts, plays hands, and saves
+2. With the Playwright MCP: `browser_run_code_unsafe` with `filename: e2e/multitab.mcp.js` (set `PORT` at
+   the top; it picks a fresh room code itself). It seats 3 players in isolated contexts, plays hands, and saves
    `.playwright-mcp/multi-<n>-p<i>.png`. **Read the screenshots**, don't only trust the log.
 3. Close the extra contexts afterwards (the script closes old ones at start); several WebGL contexts make the
    software renderer crawl.
 4. Screenshots must go under the repo (the MCP refuses paths outside it); `.playwright-mcp/` is git-ignored.
 
-## Code map (client, new this session)
+## How the code is layered (and enforced)
+
+Changing one layer must not break another. `apps/client/test/architecture.test.ts` fails if a file imports
+across these lines; if it fails, move the shared thing into `shared/` instead of adding the import.
+
+```
+packages/engine     pure rules. Imports nothing.
+packages/protocol   messages, settings, avatars. Imports engine + zod only.
+apps/server         Room (pure, tested) + Durable Object adapter.
+apps/client/src
+  net/       WebSocket only                         may import: (nothing)
+  state/     app store + stage (what the table shows) may import: net, shared
+  director/  server events → stage, with timing      may import: state, audio, shared
+  scene/     3D: reads the stage, never writes it    may import: state, audio, shared
+  hud/       DOM UI: reads the stage, sends actions  may import: state, audio, shared
+  lobby/     home + character creator               may import: state, audio, shared, scene
+  audio/     sounds                                 may import: (nothing)
+  shared/    small helpers used by several layers   may import: (nothing)
+  main.tsx   wires everything together
+```
+- **Only the director writes the stage.** Scene and HUD read it. The game logic (server and engine) never
+  knows about animation.
+- **The director is split so timing can change safely:** `script.ts` (pure: event → steps), `timing.ts`
+  (every pause in one table), `sync.ts` (pure: stage from the server view), `director.ts` (the runner).
+- `apps/client/test/director.test.ts` plays random real hands (2–9 players, all-ins, rebuys) through the
+  script and checks that the stage lands on the server's stacks, bets and pot after every batch. Run it
+  after any change to the director or stage.
+
+## Code map
 
 | Path | What it does |
 |---|---|
@@ -48,8 +76,10 @@ Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TES
 | `net/connection.ts` | WebSocket, token per room in localStorage, rejoin with backoff, ping |
 | `state/store.ts` | App state (profile, view, chat, toasts, clock offset); `onBatch` / `onFx` listeners |
 | `state/stage.ts` | What the table shows right now (stacks, bets, dealt cards, board, pot, moods, banner) |
-| `director/director.ts` | Plays server event batches into the stage with timing, then `syncFromView` |
+| `state/ui.ts` | UI-only state (dialogs, panels) |
+| `director/` | `script.ts`, `timing.ts`, `sync.ts`, `handTier.ts`, `director.ts` (see above) |
 | `scene/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), camera home |
+| `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
 | `scene/Chips.tsx` | One InstancedMesh for every chip; piles, bets, pot, chips in flight |
 | `scene/Character.tsx` | Procedural "Table Folk" from the avatar schema, moods and idle motion |
@@ -59,7 +89,9 @@ Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TES
 | `scene/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `hud/*` | Top bar, action bar, chat + emotes, host panel + ledger, dialogs, banner, toasts |
 | `lobby/*` | Home (create/join) and character creator with live preview |
+| `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room) |
 | `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
+| `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
+| `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
 
-Rules engine, protocol and server are unchanged this session (see `docs/plan.md`).
-
+Tests: `npm test` runs engine, server and client tests (113).

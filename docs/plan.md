@@ -18,9 +18,9 @@ marker, and carries on. Everything else is reference:
 
 | | |
 |---|---|
-| **Current task** | 0.2 Check the vitest 5 upgrade |
-| **State** | Not started. Plan approved? **Waiting for your "start".** |
-| **Next action** | Run `npm test` + `npm run typecheck` with vitest 5; keep it if green, revert if not |
+| **Current task** | 0.3 Baseline screenshots |
+| **State** | Not started. Phase 0 cleanup is done (0.1, 0.2, 0.4). **Waiting for your "start".** |
+| **Next action** | Start servers (runbook.md; ports 8787/5173 may be held by an old session, then use 8788/5180), take baseline screenshots for 0.3 |
 | **Waiting on you** | Nothing right now (Y1 answered roughly, see feedback.md F13) |
 | **Last updated** | 2026-12-21, session 3 |
 
@@ -33,7 +33,7 @@ marker, and carries on. Everything else is reference:
 **A task is done when:**
 1. It works in a real browser. Checked with Playwright using several tabs as different players, at the
    laptop sizes in task 2.7, and **the screenshots are looked at**, not just test output.
-2. Unit tests and the typecheck pass (`npm test`, `npm run typecheck`).
+2. Unit tests and the typecheck pass (`npm test`, `npm run typecheck`). That includes the layer rules and the director-vs-server chip check; don't weaken them to make a change pass.
 3. It's committed to git with a clear message.
 4. This file is updated: the task's box, the marker, and a line in the session log. Close the
    point in [feedback.md](feedback.md) if this task answers one, and add a decision to
@@ -88,7 +88,8 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 
 ### Phase 0: Housekeeping
 - [x] **0.1** Turn plan.md into the control file. Move the long design to design.md, the handoff to runbook.md, add feedback.md.
-- [ ] **0.2** Check the vitest `^3.2.7 → ^5.1.2` bump in `package.json` (not made by me; was uncommitted). Run tests and the typecheck: keep it and commit if green, otherwise revert.
+- [x] **0.2** Check the vitest `^3.2.7 → ^5.1.2` bump in `package.json` (it was uncommitted when this session began). Tests and typecheck were green, so it's kept.
+- [x] **0.4** Restructure so changes in one layer can't break another (done before 0.3 at your request). Layers and rules are in runbook.md and enforced by `apps/client/test/architecture.test.ts`. The director is split into a pure script, a timing table, a sync and a runner. `director.test.ts` plays random real hands and checks the animated chips against the server; it found and fixed a rebuy bug. Stale docs and generated leftovers were removed.
 - [ ] **0.3** Baseline screenshots: 3 and 8 players at 1280×720, 1366×768, 1536×864, 1920×1080 → `docs/shots/baseline/`. These are the "before" pictures for every visual task.
 
 ### Phase 1: Choose the new look (needs you)
@@ -105,7 +106,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [ ] **2.2 Hero hand.** Your two cards are drawn large in a foreground layer at the bottom centre. They pop up when dealt, lift on hover, can never be clipped by the table or camera, and fold away cleanly. *Done when:* fully visible at every size and in every hand phase.
 - [ ] **2.3 Board cards.** Bigger community cards with redesigned faces (large indices and suits readable from the seat view), clear spacing, and a highlight on cards that make the winning hand.
 - [ ] **2.4 Chips are exact.** Bets and pot are built from a denomination breakdown that adds up to the exact amount (unit-tested). Stacks never sink into cards or rail, the pot grows as chips arrive, and the number label always matches. Side pots are shown as separate stacks.
-- [ ] **2.5 Smooth animation.** Reproduce the "too fast and buggy" cases first, then fix them. Use one timing table (slower, eased, with anticipation and settle). Don't let animations overlap within a seat, and catch up after backlogs without jumps. *Done when:* 20 hands in a row with bots and 3 tabs show no pops, double-plays or stuck chips.
+- [ ] **2.5 Smooth animation.** Reproduce the "too fast and buggy" cases first, then fix them. Tune `director/timing.ts` (slower, eased, with anticipation and settle), so the scene tweens in `scene/motion.ts` fit inside the director's pauses. Don't let animations overlap within a seat, and catch up after backlogs without jumps. *Done when:* 20 hands in a row with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [ ] **2.6 HUD layout.** Give every panel a fixed home (action bar, chat, emotes, seat controls, top bar) on a layout grid. Emotes and chat collapse and can never cover buttons or seat badges. Badges avoid each other.
 - [ ] **2.7 Size checks.** Add a Playwright screenshot pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200, plus one phone check (only where it costs desktop nothing). It runs after every visual task from now on.
 
@@ -117,11 +118,11 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [ ] **3.5** Your listening pass (Y4) → fixes.
 
 ### Phase 4: Build the new look (after 1.4; fixes F3, F9, F10)
-- [ ] **4.1** Rendering: lighting, materials, shading model and post-processing per the new art direction.
+- [ ] **4.1** Rendering: lighting, materials, shading model and post-processing per the new art direction. First move the colours scattered through `scene/*` (about 120 literals, mostly in Room and Character) into one theme file, so the restyle happens in one place.
 - [ ] **4.2** Table, card faces and back, chips, dealer button and markers in the new style.
 - [ ] **4.3** Background and environment rebuilt: depth, soft motion (ambient life), never competing with the table.
 - [ ] **4.4** Characters: new base character, poses for every mood (bet, fold, all-in, win, lose, think, away), face expressions, idle life. Keep the portrait/webcam slot above each seat.
-- [ ] **4.5** UI kit applied everywhere: top bar, action bar, slider, seat badges, chat, emotes, host panel, ledger, dialogs, banners, home and lobby. Custom-designed controls, icons and type, nothing default-looking.
+- [ ] **4.5** UI kit applied everywhere (start by turning the colours in `styles.css` into CSS variables / design tokens): top bar, action bar, slider, seat badges, chat, emotes, host panel, ledger, dialogs, banners, home and lobby. Custom-designed controls, icons and type, nothing default-looking.
 - [ ] **4.6** Perf pass on the new look: draw calls, textures, GC during animations. Keep 60 fps headroom.
 
 ### Phase 5: Character customization rework (fixes F11)
@@ -188,4 +189,4 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 
 - **S1** (2026-12-20): Interview, design, rules engine (`packages/engine`, 101 tests), protocol, room server (Durable Object).
 - **S2** (2026-12-21): Velvet Room client: table, characters, director, HUD, lobby, placeholder sounds. Three-tab Playwright check played full hands.
-- **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Waiting for "start".
+- **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Restructure (0.4): layer rules plus a test, the director split into a pure script, client tests (113 total), and a rebuy-stack bug fixed. Docs cleaned (old art options and folder map removed). Browser check with 3 players OK. Waiting for "start".
