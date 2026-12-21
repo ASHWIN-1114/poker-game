@@ -106,9 +106,10 @@ UI elements read as physical objects from the room:
 ## 9. Sound direction
 Cozy, non-fatiguing audio (full mix rules in `docs/audio.md`, written in plan 1.7):
 - Recorded CC0 card and chip foley with pitch variation and polyphony caps.
-- Soft layered jazz trio loop (upright bass, brush drums, piano) scaling with pot size.
-- Quiet room tone (rain on glass, distant murmur, occasional bar glass clink).
-- Separate volume sliders for effects, ambience, and music, persisted per device.
+- No background loop (you asked, decision 43: players talk over the table). Music is only short
+  jazz cues: new hand, river, all-in, and a classy rising sax line for the win.
+- Each action sounds like itself: a double knuckle knock to check, chips set down to bet.
+- Separate volume sliders for effects and music cues, plus mute, persisted per device.
 
 ## 10. Asset pipeline & Claude Code boundary
 Because Claude Code cannot visually sculpt organic characters or hand-paint lightmaps:

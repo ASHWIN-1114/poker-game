@@ -49,7 +49,7 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
      and that the banner never sits over your turn. One size by default (`ONLY`).
    - `hud.mcp.js`: host panel, ledger, buy-in dialog, toasts (a guest joins) and 12p bet pills at 1280×720.
      A second player needs a different look: the server refuses identical characters ("look taken").
-   - `audio.mcp.js`: sound files load after the first click, no errors, Sound menu, mix kept after reload.
+   - `audio.mcp.js`: the sound sprite loads after the first click (and nothing else: no loops), no errors, Sound menu, mix kept after reload.
    - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
@@ -110,9 +110,9 @@ apps/client/src
 | `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/*` | Home (create/join) and character creator with live preview |
 | `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room), `chips.ts` (exact chip breakdown and side-pot split, pure, `test/chips.test.ts`) |
-| `audio/sfx.ts` | Sound engine (Howler): `play(name, size)`, `setHeat`, `getMix`/`setMix`/`onMix`; loads after the first click |
+| `audio/sfx.ts` | Sound engine (Howler): `play(name, size)`, `getMix`/`setMix`/`onMix`; one sprite of effects + music cues, loads after the first click |
 | `audio/mixer.ts` | Pure mix rules: recipes per sound, `potWeight`, variants, voice caps, saved mix (`test/audio.test.ts`) |
-| `audio/synth.ts`, `audio/sprite.ts` | Synth knock/thump + fail-safe for every sound; generated sprite offsets (don't edit) |
+| `audio/synth.ts`, `audio/sprite.ts` | Synth all-in thump + fail-safe for every sound; generated sprite offsets (don't edit) |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
 | `e2e/shots.mcp.js` | Screenshot pass, quick (2 sizes) or full (5 sizes); reports overlaps and console errors per shot |

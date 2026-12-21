@@ -19,12 +19,12 @@
 
 | | |
 |---|---|
-| **Current step** | **Step 2** (Phase 3: sound): 3.1–3.4 done, **waiting on you for 3.5** (listening pass) |
-| **Current task** | 3.5 Your listening pass (Y4) |
-| **State** | Real sound is in. CC0 sources (Kenney Casino Audio + Interface Sounds, Ylmir rain, Spring Spring "Jazz"), built by `tools/blender/audio_prep.py` into `public/assets/sfx/` (effects sprite 213 KB, rain 494 KB, music 1.5 MB; OGG + MP3). Howler engine `audio/sfx.ts` (3 buses, master compressor, voice caps, pitch jitter, synth fallback), rules in `audio/mixer.ts` (tested, `test/audio.test.ts`). Sounds scale with pot size; music and rain follow the pot; Sound menu (mute + Effects/Room/Music) saved per device. 214 tests, typecheck, build green; `e2e/audio.mcp.js` ok (files load after first click, no errors, mix remembered, music not loaded at 0) |
-| **Next action** | **You:** `npm run dev`, open a room, add 2–3 bots, play 10 minutes with sound on, then tell me what sounds wrong (too loud/quiet, missing, annoying, the music choice; the Sound menu is the 🔊 in the top bar). Then I fix it (3.5) and close step 2. To change a sample: edit `SOURCES` in `tools/blender/audio_prep.py` and rerun it (runbook) |
+| **Current step** | **Step 2** (Phase 3: sound): 3.1–3.4 done; 3.5 round 1 fixed, **waiting on your second listen** |
+| **Current task** | 3.5 Your listening pass (Y4), round 2 |
+| **State** | Sound reworked after your first listen (decision 43): **no background loop** (rain, jazz and glass clinks removed). One 111 KB sprite (OGG + MP3) built by `tools/blender/audio_prep.py` from CC0 Kenney packs (Casino Audio, Interface Sounds, RPG Audio, Music Jingles). Check = double knuckle knock; bet = chip stack set down (small: one chip; big: plus a clack); fold = flick into a soft pat; flip = paper flick + card snap; deal = short card slide. Music cues only: sax pickup on a new hand, a soft pluck before the river, a rising sax line on all-in, and the win (sax rising to the home note; big pots add strings). Sound menu: Mute, Effects, Music. 216 tests, typecheck, build green; `e2e/audio.mcp.js` ok (only the sprite loads, no errors, mix remembered) |
+| **Next action** | **You:** `npm run dev`, open a room, add 2–3 bots, play a few hands with sound on, and say what still sounds wrong (the 🔊 in the top bar has the sliders). If it is all right, say so and I close step 2 (3.5 ticked, F8 done). To change a sound: edit `SOURCES` in `tools/blender/audio_prep.py` and rerun it (runbook) |
 | **Waiting on you** | **Y4: the listening pass** (step 2 can't close without it) |
-| **Last updated** | 2026-12-21, session 11 (step 2: 3.1–3.4 done) |
+| **Last updated** | 2026-12-21, session 12 (step 2: 3.5 round 1 fixes) |
 
 ---
 
@@ -33,7 +33,7 @@
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **done** (2026-12-21) |
-| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe; **you type `/poker-audio-mix` before 3.2**; Y4 listen | **waiting on you** (3.1–3.4 done; 3.5 = your listening pass) |
+| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe; **you type `/poker-audio-mix` before 3.2**; Y4 listen | **waiting on you** (3.1–3.4 done; 3.5: round 1 fixed, second listen) |
 | **3** | Prove the new look (Phase 1): Blender tools, vertical slice, lock | 1.5–1.7 | **Y9 approve the slice** | not started |
 | **4** | Build the room and the cast (Phase 4) | 4.1–4.8 | – | not started |
 | **5** | Character customization (Phase 5) | 5.1–5.4 | – | not started |
@@ -117,7 +117,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **3.2** *(`/poker-audio-mix`)* Sample engine: variations, random pitch, separate effects/ambience/music buses, no clipping.
 - [x] **3.3** *(`/poker-audio-mix`)* A sound for every event, scaled by pot size.
 - [x] **3.4** *(`/poker-audio-mix`)* Volume sliders and mute, remembered per device.
-- [ ] **3.5** Your listening pass (Y4) → fixes.
+- [~] **3.5** Your listening pass (Y4) → fixes. Round 1 (your notes: the rain sounded like running water, no background music wanted, action sounds not apt, the win not a winner's sound): loops removed, new knock/fold/flip/bet sounds, short music cues and a sax win (decision 43). Waiting on round 2.
 
 ### Phase 4: Build the room and the cast (after 1.7; fixes F3, F9, F10)
 - [ ] **4.1 Theme and renderer.** Move the ~120 colour literals in `scene/*` and `styles.css` into `scene/theme.ts` plus CSS variables (art-direction rule 5); lighting per v2 (one shadowed pendant, baked room, cool window rim); post-processing (AgX, bloom on practicals, far-room depth of field).
@@ -213,3 +213,4 @@ design-changing decisions.
 - **S10** (autopilot): still no Playwright MCP tools (third time). `run-autopilot.ps1` passes no MCP config and there's no `.mcp.json`; the exact fix is in MARKER Blocker. No code changed. Stopped (STUCK_LOOP).
 - **S11**: You set the 7-step roadmap (plan "Roadmap" + "Step rules"); the autopilot (S8–S10) had stalled without Playwright. Step 1 closed: 2.6 (toasts clear of side panels; join toasts kept in busy hands; `e2e/hud.mcp.js`), 2.7 (full pass, multitab, phone check; buttons now wait for your dealt cards). Next: step 2 (sound).
 - **S11, later**: Step 2, 3.1–3.4 under `/poker-audio-mix`: CC0 sounds (one rain loop rejected: it was CC-BY), Blender `aud` audio pipeline (no ffmpeg needed), Howler engine with buses, compressor, caps, jitter, synth fallback; pot-scaled sounds; Sound menu. Waiting on your listening pass (3.5).
+- **S12**: 3.5 round 1: you rejected the rain ("water flowing") and background music and asked for apt action sounds and a winner's sound. Removed the loops; composed new sounds from CC0 Kenney RPG Audio and Music Jingles in `audio_prep.py` (picked by measuring attack/decay and pitch contour, since I can't listen); check is now a sampled double knock. Kenney Impact Sounds couldn't be downloaded (JS-only button). Waiting on your second listen.

@@ -4,8 +4,7 @@
 //
 // Only the director writes the stage. The scene and HUD only read it.
 import type { RoomEvent, RoomView } from "@poker/protocol";
-import { play, setHeat } from "../audio/sfx";
-import { potWeight } from "../audio/mixer";
+import { play } from "../audio/sfx";
 import { onBatch, useApp } from "../state/store";
 import { useStage } from "../state/stage";
 import { script, type Step } from "./script";
@@ -62,9 +61,6 @@ async function run() {
       console.error("director", e);
     }
     syncFromView(b.view);
-    // Music and rain follow the pot (bets on the table count too).
-    const st = useStage.getState();
-    setHeat(b.view.hand && !b.view.hand.complete ? potWeight(st.pot + st.seats.reduce((a, x) => a + x.bet, 0), b.view.settings.bigBlind) : 0);
   }
   running = false;
 }

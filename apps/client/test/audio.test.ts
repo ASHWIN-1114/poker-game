@@ -1,13 +1,14 @@
 // The sound mix rules (audio/mixer.ts): pot-scaled weight, quiet routine sounds, variants that
-// never repeat back to back, voice caps that keep stacked sounds from clipping, and the saved mix.
+// never repeat back to back, a distinct sound per action, music cues on their own bus, voice caps that keep stacked sounds from clipping, and the saved mix.
 import { describe, expect, it } from "vitest";
-import { CAPS, DEFAULT_MIX, TOTAL_CAP, Voices, busGain, heatLevels, jitterRate, parseMix, pickVariant, potWeight, recipe, type Layer, type Sfx } from "../src/audio/mixer";
+import { CAPS, DEFAULT_MIX, TOTAL_CAP, Voices, busGain, jitterRate, parseMix, pickVariant, potWeight, recipe, type Layer, type Sfx } from "../src/audio/mixer";
 import { SPRITE } from "../src/audio/sprite";
 
 const KEYS = Object.keys(SPRITE);
 const layers = (name: Sfx, size?: number) => recipe(name, size).filter((l): l is Layer => "prefix" in l);
-const loudness = (name: Sfx, size?: number) => layers(name, size).reduce((a, l) => a + l.gain, 0);
-const ALL: Sfx[] = ["card", "flip", "fold", "shuffle", "chip", "chips", "check", "allin", "win", "turn", "tick", "click", "pop"];
+const fx = (name: Sfx, size?: number) => layers(name, size).filter((l) => l.bus === "effects");
+const loudness = (name: Sfx, size?: number) => fx(name, size).reduce((a, l) => a + l.gain, 0);
+const ALL: Sfx[] = ["card", "flip", "fold", "shuffle", "chip", "chips", "check", "allin", "win", "river", "turn", "tick", "click", "pop"];
 
 describe("recipes", () => {
   it("every sample a recipe asks for exists in the sprite", () => {
@@ -32,8 +33,28 @@ describe("recipes", () => {
       }
     }
     expect(layers("chips", 1).length).toBeGreaterThan(layers("chips", 0).length);
-    expect(layers("win", 0.2)[0].prefix).toBe("confirm");
-    expect(layers("win", 0.8)[0].prefix).toBe("bigwin");
+    expect(layers("win", 0.2)[0].prefix).toBe("cuewin");
+    expect(layers("win", 0.8)[0].prefix).toBe("cuebigwin");
+    expect(layers("win", 0.5)[0].gain).toBeGreaterThan(layers("win", 0.1)[0].gain);
+  });
+
+  it("each action has its own sound: a double knock to check, a set-down stack to bet", () => {
+    expect(layers("check").map((l) => l.prefix)).toEqual(["knock"]);
+    expect(layers("chip", 0.3).map((l) => l.prefix)).toEqual(["stack"]);
+    expect(layers("fold")[0].prefix).toBe("fold");
+    expect(layers("flip")[0].prefix).toBe("flip");
+    expect(new Set(["card", "flip", "fold", "check"].map((n) => layers(n as Sfx)[0].prefix)).size).toBe(4);
+  });
+
+  it("music cues ride the music bus, in tune (no pitch jitter), one at a time", () => {
+    for (const name of ["win", "river", "shuffle", "allin"] as Sfx[]) {
+      const cues = layers(name, 0.7).filter((l) => l.bus === "music");
+      expect(cues.length, name).toBe(1);
+      expect(cues[0].spread).toBe(0);
+      expect(cues[0].group).toBe("cue");
+    }
+    expect(CAPS.cue).toBe(1);
+    for (const name of ["card", "fold", "check", "chip", "chips"] as Sfx[]) expect(layers(name).every((l) => l.bus === "effects"), name).toBe(true);
   });
 
   it("no single sound can stack past full scale before the compressor", () => {
@@ -97,15 +118,14 @@ describe("saved mix", () => {
   it("falls back to defaults on missing or broken data and clamps values", () => {
     expect(parseMix(null, null)).toEqual(DEFAULT_MIX);
     expect(parseMix("{not json", null)).toEqual(DEFAULT_MIX);
-    expect(parseMix(JSON.stringify({ effects: 2, music: -1, ambience: "x", muted: true }), null)).toEqual({ ...DEFAULT_MIX, effects: 1, music: 0, muted: true });
+    expect(parseMix(JSON.stringify({ effects: 2, music: -1, ambience: 0.4, muted: true }), null)).toEqual({ effects: 1, music: 0, muted: true });
   });
   it("keeps the old single volume as the effects level", () => {
     expect(parseMix(null, "0.4").effects).toBe(0.4);
   });
-  it("mute silences every bus; heat brings music up and rain down", () => {
+  it("mute silences both buses; there is no background bus", () => {
     const m = { ...DEFAULT_MIX, muted: true };
-    expect(busGain(m, "effects") + busGain(m, "ambience") + busGain(m, "music")).toBe(0);
-    expect(heatLevels(1).music).toBeGreaterThan(heatLevels(0).music);
-    expect(heatLevels(1).ambience).toBeLessThan(heatLevels(0).ambience);
+    expect(busGain(m, "effects") + busGain(m, "music")).toBe(0);
+    expect(Object.keys(DEFAULT_MIX).sort()).toEqual(["effects", "music", "muted"]);
   });
 });

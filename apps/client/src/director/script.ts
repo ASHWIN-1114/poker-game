@@ -153,7 +153,10 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     case "street": {
       yield* gatherBets(ctx, T.gather, v);
       if (ev.street === "turn") yield wait(T.turnPause);
-      if (ev.street === "river") yield wait(T.riverPause);
+      if (ev.street === "river") {
+        yield sfx("river");
+        yield wait(T.riverPause);
+      }
       for (const c of ev.cards) {
         yield set((st) => ({ board: [...st.board, c] }));
         yield sfx("flip");

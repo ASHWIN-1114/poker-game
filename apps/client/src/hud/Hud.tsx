@@ -197,11 +197,10 @@ function RebuyButton({ primary, label }: { primary?: boolean; label: string }) {
 /** Top-bar menu for things you do to your seat between hands: top up, sit out, stand up. */
 const BUSES: [Bus, string][] = [
   ["effects", "Effects"],
-  ["ambience", "Room"],
   ["music", "Music"],
 ];
 
-/** Sound: mute plus one slider per bus (effects, room ambience, music), saved on this device. */
+/** Sound: mute plus one slider per bus (effects, music cues), saved on this device. */
 function SoundMenu() {
   const [mix, setLocal] = useState<Mix>(getMix());
   const [open, setOpen] = useState(false);
@@ -214,7 +213,7 @@ function SoundMenu() {
     window.addEventListener("pointerdown", away);
     return () => window.removeEventListener("pointerdown", away);
   }, [open]);
-  const silent = mix.muted || (mix.effects === 0 && mix.ambience === 0 && mix.music === 0);
+  const silent = mix.muted || (mix.effects === 0 && mix.music === 0);
   return (
     <div className="menu" ref={box}>
       <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Sound" aria-label="Sound">

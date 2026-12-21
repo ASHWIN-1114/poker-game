@@ -1,6 +1,6 @@
-// Synthesized sounds (Web Audio). Used for the two sounds no sample pack has (the knock for "check"
-// and the low thump under an all-in), and as the fail-safe for every sound when the sample files
-// can't load (art-direction.md hard rule 6). Everything plays into `dest`, the effects bus.
+// Synthesized sounds (Web Audio). Used for the low thump under an all-in, and as the fail-safe for
+// every sound when the sample files can't load (art-direction.md hard rule 6). Everything plays
+// into `dest`, the effects bus.
 import type { Sfx } from "./mixer";
 
 let noise: AudioBuffer | null = null;
@@ -46,7 +46,7 @@ function tone(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, fre
 }
 
 /** Two knuckle taps on the felt. */
-export function knock(c: BaseAudioContext, dest: AudioNode, gain: number) {
+function knock(c: BaseAudioContext, dest: AudioNode, gain: number) {
   const t = c.currentTime + 0.005;
   burst(c, dest, t, 0.06, 420, 4, 1.2 * gain, "lowpass");
   burst(c, dest, t + 0.11, 0.06, 400, 4, gain, "lowpass");

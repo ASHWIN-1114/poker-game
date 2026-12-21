@@ -1,25 +1,29 @@
 // The mixing decisions, pure (no Howler, no Web Audio) so they are unit-tested (test/audio.test.ts):
 // what each game sound is made of, how loud it plays for a given pot size, which recorded variant
-// plays, voice caps so stacked sounds never clip, and the per-device mix (three buses + mute).
+// plays, voice caps so stacked sounds never clip, and the per-device mix (two buses + mute).
+// There is no background loop (players talk over the table): only effects and short music cues.
 
 export type Sfx =
-  | "card" | "flip" | "fold" | "shuffle" | "chip" | "chips" | "check" | "allin" | "win"
+  | "card" | "flip" | "fold" | "shuffle" | "chip" | "chips" | "check" | "allin" | "win" | "river"
   | "turn" | "tick" | "click" | "pop";
-export type Bus = "effects" | "ambience" | "music";
+/** effects: every action sound. music: the short jingle cues (new hand, river, all-in, the win). */
+export type Bus = "effects" | "music";
 /** Voice groups, each with its own cap (see CAPS). */
-export type Group = "card" | "chip" | "ui" | "stinger";
+export type Group = "card" | "chip" | "ui" | "cue";
 
-/** One sample to play: a sprite key prefix ("deal" picks deal_1..deal_8), level, delay and pitch spread. */
-export type Layer = { prefix: string; gain: number; delay: number; spread: number; group: Group };
-/** A sound made by the synthesizer instead of a sample (the knock for "check", the all-in thump). */
-export type SynthLayer = { synth: "knock" | "thump"; gain: number };
+/** One sample to play: a sprite key prefix ("deal" picks deal_1..deal_7), level, delay, pitch spread and bus. */
+export type Layer = { prefix: string; gain: number; delay: number; spread: number; group: Group; bus: Bus };
+/** A sound made by the synthesizer instead of a sample (the low thump under an all-in). */
+export type SynthLayer = { synth: "thump"; gain: number };
 export type Recipe = (Layer | SynthLayer)[];
 
 /** Most voices per group at once, and in total; the oldest is cut when a new one would pass the cap. */
-export const CAPS: Record<Group, number> = { card: 4, chip: 6, ui: 3, stinger: 1 };
+export const CAPS: Record<Group, number> = { card: 4, chip: 6, ui: 3, cue: 1 };
 export const TOTAL_CAP = 12;
 
-const L = (prefix: string, gain: number, group: Group, delay = 0, spread = 0.05): Layer => ({ prefix, gain, delay, spread, group });
+const L = (prefix: string, gain: number, group: Group, delay = 0, spread = 0.05): Layer => ({ prefix, gain, delay, spread, group, bus: "effects" });
+/** A music cue: no pitch jitter (it would put the jingle out of tune). */
+const cue = (prefix: string, gain: number, delay = 0): Layer => ({ prefix, gain, delay, spread: 0, group: "cue", bus: "music" });
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /**
@@ -29,31 +33,35 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export function recipe(name: Sfx, size = 0.3): Recipe {
   const s = clamp01(size);
   switch (name) {
-    case "card":
-      return [L("deal", 0.3, "card", 0, 0.04)];
-    case "flip":
-      return [L("place", 0.5, "card", 0, 0.04)];
-    case "fold":
-      return [L("shove", 0.26, "card", 0, 0.04)];
-    case "shuffle":
-      return [L("shuffle", 0.24, "card", 0, 0.03)];
+    case "card": // a crisp slide across the felt
+      return [L("deal", 0.32, "card", 0, 0.04)];
+    case "flip": // a paper flick and the card snapping down face up
+      return [L("flip", 0.5, "card", 0, 0.03)];
+    case "fold": // cards flicked away onto the muck: quiet
+      return [L("fold", 0.26, "card", 0, 0.04)];
+    case "shuffle": // the riffle, and a two-note sax pickup: a new hand
+      return [L("shuffle", 0.22, "card", 0, 0.02), cue("cuestart", 0.3, 0.15)];
+    case "check": // two knuckle raps on the rail
+      return [L("knock", 0.55, "ui", 0, 0.04)];
     case "chip":
-      // Blinds and tiny bets: one chip laid down, quietly. Real bets: a handful, heavier with size.
+      // Blinds and tiny bets: one chip laid down, quietly. Real bets: a stack set down, heavier with
+      // size; big ones clack against the stacks already out.
       if (s < 0.15) return [L("lay", 0.22, "chip")];
-      return s < 0.5
-        ? [L("handle", 0.3 + 0.4 * s, "chip")]
-        : [L("handle", 0.3 + 0.4 * s, "chip"), L("stack", 0.25 * s, "chip", 0.07)];
+      return s < 0.6
+        ? [L("stack", 0.3 + 0.4 * s, "chip")]
+        : [L("stack", 0.3 + 0.4 * s, "chip"), L("collide", 0.3 * s, "chip", 0.06)];
     case "chips": {
       // Pot gathers and awards: more stacks landing for a bigger pot, slightly staggered.
       const n = 1 + Math.round(s * 3);
       return Array.from({ length: n }, (_, i) => L("stack", (0.3 + 0.3 * s) * (i ? 0.45 : 1), "chip", i * 0.055, 0.06));
     }
     case "allin":
-      return [L("collide", 0.65, "chip"), L("collide", 0.5, "chip", 0.045), { synth: "thump", gain: 0.25 + 0.35 * s }];
+      return [L("collide", 0.6, "chip"), L("collide", 0.45, "chip", 0.045), { synth: "thump", gain: 0.25 + 0.35 * s }, cue("cueallin", 0.3 + 0.2 * s, 0.05)];
     case "win":
-      return s >= 0.6 ? [L("bigwin", 0.42, "stinger", 0, 0.01)] : [L("confirm", 0.22 + 0.2 * s, "stinger", 0, 0.02)];
-    case "check":
-      return [{ synth: "knock", gain: 0.5 }];
+      // A sax line rising to the home note; a big pot (or a big hand) doubles it on strings.
+      return s >= 0.6 ? [cue("cuebigwin", 0.55 + 0.15 * s)] : [cue("cuewin", 0.4 + 0.2 * s)];
+    case "river": // a soft rising pluck before the last card
+      return [cue("cueriver", 0.25)];
     case "turn":
       return [L("turn", 0.5, "ui", 0, 0)];
     case "tick":
@@ -107,7 +115,7 @@ export class Voices {
 
 /** The mix, saved per device. */
 export type Mix = Record<Bus, number> & { muted: boolean };
-export const DEFAULT_MIX: Mix = { effects: 0.8, ambience: 0.45, music: 0.3, muted: false };
+export const DEFAULT_MIX: Mix = { effects: 0.8, music: 0.5, muted: false };
 
 /** Read a saved mix; anything missing or broken falls back to the default. `legacy` is the old single volume. */
 export function parseMix(saved: string | null, legacy: string | null): Mix {
@@ -117,7 +125,7 @@ export function parseMix(saved: string | null, legacy: string | null): Mix {
   try {
     const o = saved ? JSON.parse(saved) : null;
     if (o && typeof o === "object") {
-      for (const b of ["effects", "ambience", "music"] as const) if (typeof o[b] === "number" && Number.isFinite(o[b])) mix[b] = clamp01(o[b]);
+      for (const b of ["effects", "music"] as const) if (typeof o[b] === "number" && Number.isFinite(o[b])) mix[b] = clamp01(o[b]);
       if (typeof o.muted === "boolean") mix.muted = o.muted;
     }
   } catch {
@@ -127,12 +135,3 @@ export function parseMix(saved: string | null, legacy: string | null): Mix {
 }
 
 export const busGain = (mix: Mix, bus: Bus) => (mix.muted ? 0 : mix[bus]);
-
-/**
- * Music and ambience follow the table: a bigger pot (heat 0..1) brings the trio forward and the rain
- * back a little. Returns multipliers on the bus levels.
- */
-export const heatLevels = (heat: number) => {
-  const h = clamp01(heat);
-  return { music: 0.7 + 0.3 * h, ambience: 1 - 0.3 * h };
-};
