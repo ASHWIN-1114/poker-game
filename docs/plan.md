@@ -7,7 +7,7 @@
 |---|---|
 | [feedback.md](feedback.md) | Your feedback in your words, mapped to tasks below |
 | [decisions.md](decisions.md) | Every design decision, why, and who made it |
-| [art-direction.md](art-direction.md) | The look: v2 "The Velvet Room, after hours" (draft, proven in the 1.6 vertical slice) |
+| [art-direction.md](art-direction.md) | The look: v3 "The Velvet Room, jackpot night" (draft, proven in the 1.6 vertical slice) |
 | [design.md](design.md) | Long-form design: game-feel rules, features, host settings, technical plan |
 | [runbook.md](runbook.md) | How to run, test, gotchas, layer rules, code map |
 | [credits.md](credits.md) | Third-party assets and licences |
@@ -19,12 +19,12 @@
 
 | | |
 |---|---|
-| **Current step** | **Step 3** (Phase 1: prove the new look): 1.5 done, **1.6 built, waiting on you (Y9)** |
-| **Current task** | 1.6 Vertical slice at `?slice`: ready for your review |
-| **State** | **1.6 built and committed.** `npm run dev`, open `http://localhost:5173/?slice` (add `&view=close` for the close view). The real table, cards and chips, the baked room corner (bar shelves, window, sconces; one draw call, `npm run asset -- room_corner`), and two seats in club chairs: left (a) Quaternius base + scripted jacket/trousers, right (b) MPFB suit + fedora; both play seated idle, bet, talk and fold. Measured (test browser, no GPU, so fps is not real: Y6): 91–96 draw calls, ~216k tris, ~126 MB textures. Screenshots `docs/shots/slice/slice-{game,close}-{1280x720,1920x1080}.jpg`. Claude recommends **(b) MPFB** as the cast (decision 45) |
-| **Next action** | **You (Y9):** look at `?slice` and the screenshots, approve or redirect, and pick (a) or (b). After approval, Claude does 1.7 (lock: art-direction final, `docs/ui-kit.md`, `docs/audio.md`, remove `?slice`), which closes step 3 |
-| **Waiting on you** | **Y9**: approve the slice and pick the cast (a or b) |
-| **Last updated** | 2026-12-21, session 12 (1.6 built, stopped for Y9) |
+| **Current step** | **Step 3** (Phase 1: prove the new look): 1.5 done, **1.6 rebuilt in look v3, waiting on you (Y9)** |
+| **Current task** | 1.6 Vertical slice at `?slice` (v3: mascots + casino room): ready for your review |
+| **State** | **1.6 v3 built and committed.** You rejected the v2 slice (realistic people, dark corner) and asked for one cartoon mascot body customised like Among Us / Fall Guys, with a face, in a colourful casino full of things and lights (decision 46, art-direction v3 draft). `npm run dev`, open `http://localhost:5173/?slice` (`&view=close` for the close view). Five mascots on red velvet stools, each a different colour, shape, hat and accessory, cycling idle/bet/talk/fold/win/lose with faces and blinks; the baked casino room (slots, neon sign, velvet stage, bar, roulette, JACKPOT marquee, carpet) with live neon and chasing bulbs. Measured (test browser, no GPU, so fps is not real: Y6): 96–110 draw calls, ~270–280k tris, ~114 MB textures. Screenshots `docs/shots/slice/slice-{game,close}-{1280x720,1920x1080}.jpg`. All models made by `tools/blender/` scripts (`mascot.py`, `casino_room.py`, `casino_stool.py`) |
+| **Next action** | **You (Y9):** look at `?slice` and the screenshots, approve or redirect (mascot shape, face, hats, room). After approval, Claude does 1.7 (lock: art-direction v3 final, `docs/ui-kit.md`, `docs/audio.md`, remove `?slice`), which closes step 3 |
+| **Waiting on you** | **Y9**: approve the v3 slice (or say what to change) |
+| **Last updated** | 2026-12-21, session 12 (1.6 rebuilt in v3, stopped for Y9) |
 
 ---
 
@@ -76,8 +76,8 @@ Answered: Y1 (first brief, F13: tabletop; replaced by F14: realistic cozy casino
 ## Road to the first playable version (M1)
 
 **M1 is done when** a friend group (2–12, usually 7–10) plays a whole cash-game night on a free public URL,
-by link, with no bug that stops a hand; in the v2 look (a cozy casino card room with modelled, stylized
-characters and a complete, detailed room); readable and overlap-free from 1280×720 to
+by link, with no bug that stops a hand; in the v3 look (a bright, busy casino card room with customised cartoon
+mascots and a complete, detailed room); readable and overlap-free from 1280×720 to
 1920×1200; with real sounds; at 60 fps on a mid-range laptop. All CLAUDE.md non-negotiables hold.
 
 **Already working (S1–S4):** rules engine with side pots, splits, min-raise and button rules (tested);
@@ -97,10 +97,10 @@ You can play full hands locally today. What's left is making it *readable, good-
 ### Phase 1: Prove the new look (needs you)
 - [-] **1.1–1.2** Tabletop brief and the A/B/C look test. Dropped: you rejected all three (F14); code, shots and doc deleted (decision 38).
 - [x] **1.3** Art direction v2 drafted from F14: setting, light, palette, room in three rings, "not Roblox" rules, character build, UI materials, sound, perf budget (`art-direction.md`).
-- [x] **1.4** Character source (Y2: $0 budget, Claude's pick, decision 40): two free CC0 candidates tested side by side in 1.6: (a) Quaternius Universal Base Characters, restyled; (b) stylized humans from MPFB (MakeHuman for Blender) with its CC0 clothes and hair. Both animated with the Quaternius Universal Animation Library (CC0, one rig, sitting clips). Hats, glasses and other rigid props are modelled by script in Blender. The winner of 1.6 becomes the cast.
+- [x] **1.4** Character source (Y2: $0 budget). *Replaced by decision 46:* the cast is one original mascot modelled, rigged and animated by `tools/blender/mascot.py` (no third-party art); the v2 candidates (Quaternius, MPFB) were tried in 1.6 and rejected.
 - [x] **1.5** Asset tooling: Blender (Y5) driven by scripts in `tools/blender/` (assemble, bake lightmaps, export glTF), a `gltf-transform` optimise step (meshopt + KTX2), folder and naming rules, credits checks. *Done when:* one prop goes from source file to an optimised glTF in the game with one command. Done: `npm run asset -- wine_bottles` (Poly Haven CC0 → Blender `prep_prop.py` → gltf-transform meshopt + WebP → 281 KB, 28.8k tris, ~4.3 MB GPU) and `scene/Prop.tsx` (placeholder if it fails; both checked in the browser, `shots/slice/prop-*.jpg`). WebP not KTX2 by default (decision 44).
-- [~] **1.6** Vertical slice at `?slice` (art-direction §10.4): the real table plus the room shell corner (bar shelf, night window, sconce) with baked light; one rigged seat per candidate source from 1.4 playing idle, bet and fold; v2 card faces and clay chips; at 60 fps. Screenshots at 1280×720 and 1920×1080, draw calls and texture memory measured. *Done when:* you approve it (Y9). *Built:* both candidates seated and animated, baked corner (1 draw call), 91–96 draw calls, ~216k tris, ~126 MB textures (test browser fps not real). Characters use 6–8 materials (atlas in 4.5).
-- [ ] **1.7** Lock it: art-direction v2 final (updated from the slice), `docs/ui-kit.md` (components, type, colour, motion), `docs/audio.md` (sound palette). Remove `?slice`.
+- [~] **1.6** Vertical slice at `?slice` (art-direction v3 §10.4): the real table in the baked casino room, five mascots on stools showing the customisation (colour, shape, hat, accessory) playing idle, talk, bet, fold, win and lose with faces; live neon and bulbs. Screenshots at 1280×720 and 1920×1080, draw calls and texture memory measured. *Done when:* you approve it (Y9). *v2 built and rejected* (realistic candidates, room corner). *v3 built:* 96–110 draw calls with 5 mascots (≈6 per mascot incl. its shadow, so 12 seats land near the 150 budget: 4.8), ~280k tris, ~114 MB textures (test browser fps not real).
+- [ ] **1.7** Lock it: art-direction v3 final (updated from the slice), `docs/ui-kit.md` (components, type, colour, motion), `docs/audio.md` (sound palette). Remove `?slice`.
 
 ### Phase 2: Readable and smooth (style-agnostic; fixes F1, F2, F4–F7)
 - [x] **2.1 Camera framing.** Camera fitted per aspect ratio; HUD safe zones. Fill floors in `framing.test.ts`: ≥ 60% of the width up to 10 seats, ≥ 52% at 12 (decisions 35, 41). *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8, 12 players.
@@ -120,19 +120,19 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **3.5** Your listening pass (Y4) → fixes. Round 1 (your notes: the rain sounded like running water, no background music wanted, action sounds not apt, the win not a winner's sound): loops removed, new knock/fold/flip/bet sounds, short music cues and a sax win (decision 43). Round 2: you said it works for now and may tune it later (a new Y4 then).
 
 ### Phase 4: Build the room and the cast (after 1.7; fixes F3, F9, F10)
-- [ ] **4.1 Theme and renderer.** Move the ~120 colour literals in `scene/*` and `styles.css` into `scene/theme.ts` plus CSS variables (art-direction rule 5); lighting per v2 (one shadowed pendant, baked room, cool window rim); post-processing (AgX, bloom on practicals, far-room depth of field).
+- [ ] **4.1 Theme and renderer.** Move the ~120 colour literals in `scene/*` and `styles.css` into `scene/theme.ts` plus CSS variables (art-direction rule 5); lighting per v3 (one shadowed pendant, baked room, live neon; Neutral tone mapping); post-processing (AgX, bloom on practicals, far-room depth of field).
 - [ ] **4.2 Table pieces.** Modelled table (felt crest, stitched rail, walnut edge, brass cup holders, pendant lamp), final card faces and back, clay chips, dealer button and markers.
-- [ ] **4.3 Room shell and bake (Ring 3, MVP).** Walls, wainscoting, wallpaper, sconces, tall night window, back-lit bar shelf, framed photos, doorway spill; lightmaps baked in Blender; ships as one compressed glTF.
-- [ ] **4.4 Around the table and ambient life.** Ring 2 (MVP): leather club chairs, patterned rug, side tables (Poly Haven CC0, re-lit by the bake). Ambient life (polish, behind a quality toggle that is off by default at 12 seats or on slow laptops): ceiling fan, dust in the lamp cone, rain, neon flicker, bartender loop, piano corner, coat stand. Instancing and LOD to stay in budget.
-- [ ] **4.5 Character runtime.** Replace procedural `scene/Character.tsx`: load the base and parts, swap parts on one skeleton, merge into one skinned mesh per player, shared animation clips, painted eye/mouth textures for expressions, blinks and glances at the action. Your seat stays bodyless (the camera sits there). Portrait slot kept. A failed load shows a styled placeholder silhouette, never a broken table (rule 6).
-- [ ] **4.6 Acted animation.** Seated clip set: idle variants, think, check knock, bet slide, raise, fold toss, all-in shove, win gather, lose slump, away doze, emote reactions. Blended, and timed by the director so chips and hands line up.
-- [ ] **4.7 UI kit everywhere** (CSS variables first): leather and card-stock panels, plaque buttons, brass slider, nameplates; top bar, action bar, chat, emotes, host panel, ledger, dialogs, banners, home, lobby. Also: the result banner covers the two far-top badges for its 3 s (seen in step 1); host-panel player rows wrap at 1280.
-- [ ] **4.8 Perf pass** against the v2 budget (≤ 150 draw calls, ≤ 256 MB textures, no GC spikes during animation).
+- [ ] **4.3 Room and bake (Ring 3, MVP).** Grow `casino_room.py` from the slice into the full room for every seat count (also the near side, kept low so the camera sees over it); slot screens with readable reels; ships baked (2 textures) with live neon and bulbs.
+- [ ] **4.4 Around the table and ambient life.** Ring 2 (MVP): a stool per seat, the carpet. Ambient life (polish, behind a quality toggle that is off by default at 12 seats or on slow laptops): spinning slot reels, a bartender mascot, sparkles on wins, confetti on big pots, neon flicker on cue.
+- [ ] **4.5 Mascot runtime.** Replace procedural `scene/Character.tsx` with `scene/Mascot.tsx` in the game: the player's look from their profile, one mascot per seat, shared clips, faces per action and director event, glances at the active seat; mascot colours in `theme.ts`; look into merging Body and Accent (vertex colour + tint) to cut a draw call per seat.
+- [ ] **4.6 Acted animation.** Add to `mascot.py`: check knock, raise, all-in shove, think, away doze, emote reactions; blended, and timed by the director so chips and hands line up.
+- [ ] **4.7 UI kit everywhere** (CSS variables first): plum-glass and card-stock panels, chunky press buttons, gold slider, mascot-coloured nameplates; top bar, action bar, chat, emotes, host panel, ledger, dialogs, banners, home, lobby. Also: the result banner covers the two far-top badges for its 3 s (seen in step 1); host-panel player rows wrap at 1280.
+- [ ] **4.8 Perf pass** against the v3 budget (≤ 150 draw calls at 12 seats, ≤ 256 MB textures, no GC spikes during animation).
 
 ### Phase 5: Character customization (fixes F11)
-- [ ] **5.1** The cast's item list from art-direction v2 (hats, outfits, accessories, hair, a few colours each); every item belongs in this room. Logged in decisions.md.
+- [ ] **5.1** The mascot's item list (art-direction v3 §6: body and accent colours, shapes, hats, accessories, later eye and mouth styles); everything fits the casino. Logged in decisions.md.
 - [ ] **5.2** Creator as an overlay on the table, previewing the real character, with a random button.
-- [ ] **5.3** New avatar schema (part ids instead of v1 shape fields); migrate saved profiles to the nearest new parts; protocol schema and tests.
+- [ ] **5.3** New avatar schema (mascot look: colours, shape, hat, accessory instead of v1 shape fields); migrate saved profiles to the nearest new look; protocol schema and tests.
 - [ ] **5.4** Leave room for unlockable items (tied to stats after M1).
 
 ### Phase 6: Ship M1
@@ -218,3 +218,4 @@ design-changing decisions.
 - **S12, 1.5**: asset pipeline (`npm run asset`, manifest, Blender `prep_prop.py`, gltf-transform, budget + credits checks, `scene/Prop.tsx`); first prop: Poly Haven wine bottles on the bar.
 - **S12, 1.6 (paused)**: got all candidate sources (CC0): Quaternius base characters (via the itch.io free download in the browser; curl keys expire), both Quaternius animation libraries (OpenGameArt), MPFB + MakeHuman assets (files2 mirror; files1 refuses). MPFB character builder and retarget/export scripts work: a suited MPFB man sits with the Quaternius seated idle. One transient `npm test` start-up failure (no tests ran), clean on rerun twice. Paused here at your request.
 - **S12, 1.6 (built)**: both characters built by script into skinned glbs (MPFB 17.9k tris, Quaternius 16.0k; 512 px textures), clips retargeted, bet/fold keyed; room corner modelled and baked in Blender (2048 px, one unlit mesh); club chair from Poly Haven; `?slice` scene with stats panel; `e2e/slice.mcp.js` run at 1280×720 and 1920×1080, screenshots looked at (seats face the table, legend correct). 216 tests, typecheck, build pass. Stopped for Y9.
+- **S12, 1.6 v3**: you rejected the v2 styles; asked for an Among Us / Fall Guys-style customisable cartoon mascot with a face and a colourful casino with lights. Built `mascot.py` (original pear-bean with chip belt, face shape keys, 7 hats, 4 accessories, 6 clips; previews rendered and looked at; fixed Blender 5 shape keys starting at 1 and hats covering the eyes), `casino_room.py` (baked 2×2048, neon and bulbs live), `casino_stool.py`, `scene/Mascot.tsx`, `scene/CasinoRoom.tsx`, the v3 slice; merged face parts per mascot (154 → 110 draw calls), dimmed the first too-pink bake. Removed the v2 candidates, chair, corner and their scripts. Art direction v3 drafted, CLAUDE.md style line, decision 46. `slice.mcp.js` at both sizes, screenshots looked at; 216 tests, typecheck, build pass. Two stray Vite servers hold ports 5173/5174 (not started this session), so the check ran on 5175. Stopped for Y9.

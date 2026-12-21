@@ -2,11 +2,12 @@
 //
 //   npm run asset -- <name> [<name> ...]     (no name: every asset in assets.json)
 //   npm run asset -- <name> --ktx2           GPU-compressed textures (needs the `ktx` tool on PATH)
+//   npm run asset -- <name> --reuse          scripted assets: skip Blender, re-optimise its last build
 //
 // For each asset in tools/assets/assets.json:
 //   1. fetch the source into tools/assets/.cache/<name>/ (Poly Haven API, or a local file path);
-//      characters are built instead: MPFB (mpfb_character.py) or Quaternius + outfit (ubc_outfit.py),
-//      then character_export.py retargets the seated clips and exports one skinned glb
+//      or build it entirely with a Blender script ("source": {"script": ...}: mascot, room, stool);
+//      "skinned": true keeps the node tree (skeleton, morphs, clips) instead of flattening it
 //   2. check its licence is allowed and docs/credits.md has its credit line (else stop)
 //   3. Blender (tools/blender/prep_prop.py): bake transforms, stand it on the floor, export .glb
 //   4. gltf-transform: dedup, prune, weld, flatten + join (fewer draw calls), textures resized and
@@ -31,7 +32,6 @@ const OUT = pjoin(ROOT, "apps/client/public/assets/models");
 const CREDITS = pjoin(ROOT, "docs/credits.md");
 const BLENDER = process.env.BLENDER || "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe";
 const DOWNLOADS = (process.env.POKER_DOWNLOADS || pjoin(process.env.LOCALAPPDATA || "", "poker_game/downloads")).replace(/\\/g, "/");
-const PROFILE = (process.env.POKER_BLENDER_PROFILE || pjoin(process.env.LOCALAPPDATA || "", "poker_game/blender")).replace(/\\/g, "/");
 const LICENSES = ["CC0", "CC-BY-4.0"]; // art-direction §10.5; CC BY needs its credit line, like every asset
 
 const fail = (msg) => {
@@ -52,28 +52,8 @@ const expand = (v) => JSON.parse(JSON.stringify(v).replaceAll("${DOWNLOADS}", DO
 
 function blender(script, args, env = {}) {
   const r = spawnSync(BLENDER, ["-b", ...(env.BLENDER_USER_RESOURCES ? [] : ["--factory-startup"]), "-P", pjoin(ROOT, "tools/blender", script), "--", ...args], { encoding: "utf8", env: { ...process.env, ...env }, maxBuffer: 64 * 2 ** 20 });
-  for (const line of (r.stdout + r.stderr).split("\n")) if (/^(prep_prop|mpfb_character|ubc_outfit|character_export|room_corner)|Error|Traceback/.test(line)) console.log("  " + line.trim());
+  for (const line of (r.stdout + r.stderr).split("\n")) if (/^(prep_prop|mascot|casino_room|casino_stool)|Error|Traceback/.test(line)) console.log("  " + line.trim());
   return r.status === 0;
-}
-
-/** Build a rigged character (.blend) with its builder, then retarget clips and export (.glb). */
-function character(name, c, exportOpts) {
-  const dir = pjoin(CACHE, name);
-  mkdirSync(dir, { recursive: true });
-  const blend = pjoin(dir, "_built.blend");
-  if (c.builder === "mpfb") {
-    if (!existsSync(PROFILE)) fail(`MPFB needs the Blender profile at ${PROFILE} (runbook "Character sources")`);
-    if (!blender("mpfb_character.py", [resolve(ROOT, c.spec), blend], { BLENDER_USER_RESOURCES: PROFILE })) fail(`${name}: MPFB build failed`);
-  } else if (c.builder === "ubc") {
-    for (const k of ["body", "hair", "textures"]) if (!existsSync(c[k])) fail(`${name}: missing ${k}: ${c[k]} (runbook "Character sources")`);
-    if (!blender("ubc_outfit.py", [c.body, c.hair, c.textures, blend])) fail(`${name}: outfit build failed`);
-  } else fail(`${name}: unknown character builder "${c.builder}"`);
-  for (const clip of exportOpts.clips ?? []) if (!existsSync(clip.from)) fail(`${name}: clip source missing: ${clip.from}`);
-  const optsFile = pjoin(dir, "_export.json");
-  writeFileSync(optsFile, JSON.stringify(exportOpts));
-  const glb = pjoin(dir, "_exported.glb");
-  if (!blender("character_export.py", [blend, glb, optsFile])) fail(`${name}: export failed`);
-  return glb;
 }
 
 /** Fetch the source files; returns the path of the model file to import. */
@@ -91,7 +71,6 @@ async function source(name, src) {
     return main;
   }
   if (src.script) fail(`${name}: scripted`);
-  if (src.character) fail(`${name}: characters are built, not fetched`);
   if (src.file) {
     const p = resolve(ROOT, src.file);
     if (!existsSync(p)) fail(`${name}: source file not found: ${src.file}`);
@@ -120,15 +99,14 @@ async function build(name, entry, ktx2) {
   if (!entry.credit || !readFileSync(CREDITS, "utf8").includes(entry.credit))
     fail(`${name}: add a line to docs/credits.md containing ${JSON.stringify(entry.credit)} first`);
 
-  const isChar = !!entry.source.character;
   if (entry.source.script) console.log("  (scripted build; a full bake can take several minutes)");
   let prepped;
-  if (isChar) prepped = character(name, expand(entry.source.character), expand(entry.export ?? {}));
-  else if (entry.source.script) {
+  if (entry.source.script) {
     // A model made entirely by a Blender script (e.g. the baked room corner).
     prepped = pjoin(CACHE, name, "_scripted.glb");
     mkdirSync(dirname(prepped), { recursive: true });
-    if (!blender(entry.source.script, [prepped, ...expand(entry.source.args ?? [])]) || !existsSync(prepped)) fail(`${name}: ${entry.source.script} failed`);
+    if (REUSE && existsSync(prepped)) console.log("  --reuse: keeping the last Blender build");
+    else if (!blender(entry.source.script, [prepped, ...expand(entry.source.args ?? [])]) || !existsSync(prepped)) fail(`${name}: ${entry.source.script} failed`);
   } else {
     const src = await source(name, entry.source);
     prepped = pjoin(CACHE, name, "_prepped.glb");
@@ -146,7 +124,8 @@ async function build(name, entry, ktx2) {
   const b = entry.budget ?? {};
   const size = b.textureSize ?? 1024;
   // Skinned characters keep their node tree (flatten/join would break the skeleton binding).
-  await doc.transform(dedup(), prune(), weld(), ...(isChar ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
+  const keepTree = !!entry.skinned;
+  await doc.transform(dedup(), prune(), weld(), ...(keepTree ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
   mkdirSync(OUT, { recursive: true });
   const out = pjoin(OUT, `${name}.glb`);
   if (ktx2) {
@@ -176,6 +155,7 @@ async function build(name, entry, ktx2) {
 
 const args = process.argv.slice(2);
 const ktx2 = args.includes("--ktx2");
+const REUSE = args.includes("--reuse"); // scripted assets: skip Blender, re-optimise the last build (tuning budgets)
 const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
 delete manifest.$comment;
 const names = args.filter((a) => !a.startsWith("--"));

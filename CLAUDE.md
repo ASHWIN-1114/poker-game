@@ -9,9 +9,9 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
     Soft, warm lighting with readable contrast.
   - **Feel:** chunky, tactile shapes; exaggerated but smooth animation; satisfying
     "juice" (squash and stretch, particles, punchy sound, gentle camera moves).
-  - **Style (chosen):** a realistic, cozy casino card room with stylized, properly modelled
-    characters (never primitive-built or Roblox-like) and a detailed, complete environment.
-    Defined in `docs/art-direction.md` v2; follow it everywhere.
+  - **Style (chosen, v3):** a bright, busy casino card room (neon, bulbs, slots) with one original
+    cartoon mascot body for every player, customised by colour, shape, hat and accessory, with an
+    expressive face. Polished, not high-detail. Defined in `docs/art-direction.md` v3; follow it everywhere.
 - **Game feel first:** every action has weight and feedback. Dealing, betting, folding,
   the river reveal, all-ins and the showdown should be moments worth watching.
 - **Social:** friends trash-talking around one table. Personality, reactions, rivalries.

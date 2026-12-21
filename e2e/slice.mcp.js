@@ -22,8 +22,8 @@ async (page) => {
       pg.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
       pg.on('response', (r) => { if (r.url().includes('/assets/models/')) models.add(`${r.url().split('/').pop()} ${r.status()}`); });
       await pg.goto(`http://localhost:${PORT}/?slice${view === 'close' ? '&view=close' : ''}`);
-      await pg.waitForFunction(() => window.__slice && window.__slice.textures > 10, null, { timeout: 60000 }).catch(() => {});
-      await pg.waitForTimeout(view === 'close' ? 9000 : 4000); // let both characters act once
+      await pg.waitForFunction(() => window.__slice && window.__slice.calls > 40, null, { timeout: 60000 }).catch(() => {});
+      await pg.waitForTimeout(view === 'close' ? 9000 : 4000); // let the mascots act
       const stats = await pg.evaluate(() => window.__slice ?? null);
       const file = `${OUT}/slice-${view}-${w}x${h}.jpg`;
       await pg.screenshot({ path: file, type: 'jpeg', quality: 85 });

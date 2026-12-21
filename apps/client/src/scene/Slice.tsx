@@ -1,34 +1,41 @@
-// The vertical slice at `?slice` (plan 1.6, art direction §10.4): the real table, cards and chips,
-// the baked room-shell corner, and one seat per character candidate from decision 40, (a)
-// Quaternius and (b) MPFB, both on the same chair with the same retargeted clips. It proves the v2
-// look in the real engine before the big rebuild, and measures it (fps, draw calls, triangles,
-// texture memory) in the corner panel. `?slice&view=close` frames the two seats instead of the game view.
+// The vertical slice at `?slice` (plan 1.6, art direction v3): the real table, cards and chips in
+// the baked casino card room, with five mascots on stools, each made different (colour, shape,
+// hat, accessory) to show the customisation, cycling their clips and faces. It proves the v3 look
+// in the real engine before the big rebuild, and measures it (fps, draw calls, triangles, texture
+// memory) in the corner panel. `?slice&view=close` frames the far seats instead of the game view.
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import * as THREE from "three";
+import { ToneMappingMode } from "postprocessing";
 import { SLICE } from "../shared/slice";
 import { Cards } from "./Cards";
 import { Chips } from "./Chips";
 import { fitTable, FRAMING } from "./framing";
 import { seatSpots } from "./layout";
+import { CasinoRoom } from "./CasinoRoom";
+import { Mascot, type MascotLook } from "./Mascot";
 import { Prop } from "./Prop";
-import { Regular } from "./Regular";
 import { FLOOR_Y } from "./Room";
 import { Lights, Post } from "./Scene";
 import { Table } from "./Table";
 
-const CANDIDATES = [
-  { name: "regular_ubc", label: "(a) Quaternius base character + scripted outfit" },
-  { name: "regular_mpfb", label: "(b) MPFB / MakeHuman, CC0 suit and fedora" },
+/** One look per seat, to show what players can change. */
+const LOOKS: MascotLook[] = [
+  { body: "#E8483B", accent: "#F2C14E", shape: "bean", hat: "tophat", accessory: "bowtie" },
+  { body: "#3E7BE0", accent: "#F28C28", shape: "round", hat: "cowboy", accessory: "sunglasses" },
+  { body: "#8E4FD6", accent: "#3FD0B5", shape: "tall", hat: "crown", accessory: "chain" },
+  { body: "#2FB36B", accent: "#F5E6C8", shape: "short", hat: "visor", accessory: "glasses" },
+  { body: "#F59E2E", accent: "#E8483B", shape: "bean", hat: "beanie", accessory: "none" },
 ];
+const SIZE = 1.05;
+const SEAT_Y = -0.36; // the mascot's bottom, below the table top (y 0)
 
-/** Hip point and chair spot for a seat: out from the rail, the seat ~0.5 m above the floor. */
+/** Where a mascot sits: out from the rail, facing the table centre. */
 function seatPlace(spot: ReturnType<typeof seatSpots>[number]) {
   const out = spot.normal.clone().setY(0).normalize();
-  const chair = spot.character.clone().addScaledVector(out, 0.28).setY(FLOOR_Y);
-  const hip = spot.character.clone().addScaledVector(out, 0.2).setY(FLOOR_Y + 0.52);
-  return { chair, hip, yaw: spot.yaw + Math.PI };
+  const seat = spot.character.clone().addScaledVector(out, 0.12).setY(SEAT_Y);
+  return { seat, yaw: spot.yaw + Math.PI };
 }
 
 function Camera({ close }: { close: boolean }) {
@@ -38,7 +45,7 @@ function Camera({ close }: { close: boolean }) {
     const cam = camera as THREE.PerspectiveCamera;
     if (close) {
       cam.position.set(0, 0.55, 1.6);
-      cam.lookAt(0, 0.05, -1.4);
+      cam.lookAt(0, 0.42, -1.4);
       cam.fov = 42;
     } else {
       const f = fitTable(spots, size.width, size.height);
@@ -105,16 +112,17 @@ function Stats() {
 
 function Pieces() {
   const spots = useMemo(() => seatSpots(SLICE.count, 0), []);
+  const stoolH = SEAT_Y - FLOOR_Y;
   return (
     <>
       <Cards spots={spots} mySeat={null} />
       <Chips spots={spots} />
-      {SLICE.candidates.map((seat, i) => {
+      {SLICE.seats.map((seat, i) => {
         const p = seatPlace(spots[seat]);
         return (
           <group key={seat}>
-            <Prop name="club_chair" size={[0.85, 1.05, 0.77]} position={p.chair} rotation={[0, p.yaw, 0]} shadows />
-            <Regular name={CANDIDATES[i].name} hip={p.hip} yaw={p.yaw} every={6.5} phase={i * 3.2} />
+            <Prop name="casino_stool" size={[0.54, stoolH, 0.54]} position={[p.seat.x, FLOOR_Y, p.seat.z]} scale={[1.1, stoolH / 0.5, 1.1]} shadows />
+            <Mascot look={LOOKS[i]} seat={p.seat} yaw={p.yaw} size={SIZE} every={5.5} phase={i * 1.9} />
           </group>
         );
       })}
@@ -134,20 +142,20 @@ export default function SliceScene() {
         gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
         camera={{ fov: FRAMING.fov, near: 0.05, far: 30 }}
       >
-        <color attach="background" args={["#2A1C1E"]} />
+        <color attach="background" args={["#1A0E1A"]} />
         <Camera close={close} />
         <Suspense fallback={null}>
           <Environment files="/assets/env/billiard_hall_1k.hdr" environmentIntensity={0.32} />
           <Table />
-          <Prop name="room_corner" size={[7.6, 3.1, 7.2]} position={[0, FLOOR_Y, 0]} />
+          <CasinoRoom y={FLOOR_Y} />
         </Suspense>
         <Lights />
         <Pieces />
-        <Post focus={close ? 3 : 7} />
+        <Post focus={close ? 3 : 7} tone={ToneMappingMode.NEUTRAL} />
         <Stats />
       </Canvas>
       <div className="slice-legend">
-        <b>Vertical slice</b> (plan 1.6) — left seat {CANDIDATES[0].label}; right seat {CANDIDATES[1].label}.
+        <b>Vertical slice</b> (plan 1.6, look v3): one mascot body for everyone; each seat shows a different colour, shape, hat and accessory.
         <span> Add <code>&amp;view=close</code> for a closer look.</span>
       </div>
     </>

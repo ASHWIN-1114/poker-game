@@ -42,26 +42,18 @@ Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\b
 flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → budget check (tris, materials, texture px).
 - **Add an asset:** a credits line first, then an entry: `source`, `license` (CC0 or CC-BY-4.0), `credit` (text that
   appears in the credits line), `use`, `prep` (`ground`, `center`, `scale`, `keep`), `budget`.
-- **Names:** lower_snake_case, what it is (`wine_bottles`, `club_chair`), never the source's id.
+- **Names:** lower_snake_case, what it is (`wine_bottles`, `casino_stool`), never the source's id.
 - **In the game:** `<Prop name="…" size={[w, h, d]} />` (`scene/Prop.tsx`): meshopt decoder, a placeholder block of
   that size while loading or if it fails. Keep props outside `<StaticMerge>` (it merges once, at mount).
-- **Characters (plan 1.6):** MPFB is installed in a Blender profile outside OneDrive (OneDrive locks the install):
-  run Blender with `BLENDER_USER_RESOURCES=%LOCALAPPDATA%/poker_game/blender`. `tools/blender/mpfb_character.py -- <spec.json> <out.blend>`
-  builds one (specs in `tools/assets/characters/`); `tools/blender/character_export.py -- <char> <out.glb> <options.json>`
-  retargets clips and exports; `tools/blender/preview_render.py` renders a PNG to look at. Both are wired into
-  `npm run asset` as `character` entries (`regular_mpfb`: `builder: "mpfb"`; `regular_ubc`: `tools/blender/ubc_outfit.py`
-  grows a jacket and trousers from the body). Options: `clips` (UAL source clips or `acted` bet/fold), `posture`
-  (degrees per bone, + sits up), `decimate` (ratio per mesh name, `*` default; hands are protected). Load with
-  `scene/Regular.tsx` (skinned clone, idle loop + actions, pelvis snapped to the chair).
-- **Room corner:** `tools/blender/room_corner.py -- <out.glb> <tex dir> <size> <samples>` models the bar, wall,
-  window and sconces, bakes all light into one texture (Cycles + denoise) and exports one unlit mesh (one draw call).
-  Full bake 2048 px / 96 samples; pass `512 8` for a quick look.
-- **Character sources** (all CC0): MPFB `extensions.blender.org/add-ons/mpfb/` (install: `blender -b --command extension install-file -r user_default -e mpfb.zip`
-  with the profile above); MakeHuman system assets, clothes materials, hair materials from `files2.makehumancommunity.org/asset_packs/...`
-  (`files.` refuses), unzipped into `<profile>/extensions/.user/user_default/mpfb/data`; Quaternius Universal Animation Library 1+2
-  `opengameart.org/sites/default/files/universal_animation_library{,_2}standard.zip`; Universal Base Characters from
-  `quaternius.itch.io/universal-base-characters` (free download needs the real browser; curl's keys expire). Copies of every download are kept in
-  `%LOCALAPPDATA%/poker_game/downloads/` (audio packs too: `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir).
+- **Scripted models (look v3):** `mascot` (`tools/blender/mascot.py`: body, face shape keys, 7 hats, 4 accessories,
+  rig and clips, `"skinned": true`), `casino_room` (`tools/blender/casino_room.py [px] [samples]`: models and bakes the
+  room into two textures; neon and bulbs stay separate), `casino_stool`. `--reuse` re-optimises the last Blender build
+  without rebaking (budget tuning). A quick room look: run the script directly with `512 8` (about 25 s; full 2048/64
+  takes a few minutes). To look at the mascot, render it: `MASCOT_BLEND=<file.blend>` saves the scene for previews.
+- **In the game:** `scene/Mascot.tsx` (tints Body/Accent, shape scale, hat/accessory by mesh name, blink and clip faces
+  from the shape keys) and `scene/CasinoRoom.tsx` (neon boosted for bloom, bulb chase shader on UV.x).
+- **Downloads:** copies of every source download are kept in `%LOCALAPPDATA%/poker_game/downloads/` (audio packs:
+  `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir; textures in `tex/`).
 - **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
   is the default (decision 44). `BLENDER=` overrides the Blender path.
 

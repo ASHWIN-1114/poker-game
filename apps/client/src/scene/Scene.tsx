@@ -198,13 +198,14 @@ function TablePieces() {
   );
 }
 
-export function Post({ focus }: { focus: number }) {
+/** Post-processing; `tone` defaults to AgX (the game). The v3 slice uses Neutral, which keeps saturated colours. */
+export function Post({ focus, tone = ToneMappingMode.AGX }: { focus: number; tone?: ToneMappingMode }) {
   return (
     <EffectComposer multisampling={4}>
       <DepthOfField focusDistance={focus} focusRange={3.4} bokehScale={2.2} />
       <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.55} mipmapBlur />
       <Vignette offset={0.32} darkness={0.5} />
-      <ToneMapping mode={ToneMappingMode.AGX} />
+      <ToneMapping mode={tone} />
     </EffectComposer>
   );
 }

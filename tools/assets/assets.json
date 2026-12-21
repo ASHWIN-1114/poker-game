@@ -18,128 +18,49 @@
       "textureSize": 256
     }
   },
-  "regular_mpfb": {
+  "mascot": {
     "source": {
-      "character": {
-        "builder": "mpfb",
-        "spec": "tools/assets/characters/regular_m1.json"
-      }
+      "script": "mascot.py"
     },
+    "skinned": true,
     "license": "CC0",
-    "credit": "MPFB 2 (MakeHuman for Blender, extensions.blender.org/add-ons/mpfb)",
-    "use": "slice candidate (b): MPFB character in a suit and fedora",
-    "export": {
-      "clips": [
-        {
-          "name": "idle",
-          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
-          "action": "Sitting_Idle_Loop"
-        },
-        {
-          "name": "talk",
-          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
-          "action": "Sitting_Talking_Loop"
-        }
-      ],
-      "acted": [
-        "bet",
-        "fold"
-      ],
-      "decimate": {
-        "suit": 0.22,
-        "shoes": 0.15,
-        "short": 0.45,
-        "fedora": 0.5,
-        "high-poly": 1,
-        "Body": 0.62,
-        "*": 1
-      },
-      "posture": {
-        "spine_02": 9,
-        "neck_01": 6
-      }
-    },
+    "credit": "Modelled, rigged and animated by `tools/blender/mascot.py`",
+    "use": "the table mascot: one body for everyone, tinted, shaped, hats and accessories by name",
     "budget": {
-      "tris": 20000,
-      "materials": 8,
-      "textureSize": 512
+      "tris": 22000,
+      "materials": 10,
+      "textureSize": 256
     }
   },
-  "regular_ubc": {
+  "casino_room": {
     "source": {
-      "character": {
-        "builder": "ubc",
-        "body": "${DOWNLOADS}/x_ubc/Universal Base Characters[Standard]/Base Characters/Godot - UE/Superhero_Male_FullBody.gltf",
-        "hair": "${DOWNLOADS}/x_ubc/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/Hair_SimpleParted.gltf",
-        "textures": "${DOWNLOADS}/tex"
-      }
-    },
-    "license": "CC0",
-    "credit": "Quaternius, \"Universal Base Characters\"",
-    "use": "slice candidate (a): Quaternius base character with a scripted outfit",
-    "export": {
-      "clips": [
-        {
-          "name": "idle",
-          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
-          "action": "Sitting_Idle_Loop"
-        },
-        {
-          "name": "talk",
-          "from": "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
-          "action": "Sitting_Talking_Loop"
-        }
-      ],
-      "acted": [
-        "bet",
-        "fold"
-      ],
-      "posture": {
-        "spine_02": 9,
-        "neck_01": 6
-      }
-    },
-    "budget": {
-      "tris": 20000,
-      "materials": 8,
-      "textureSize": 512
-    }
-  },
-  "room_corner": {
-    "source": {
-      "script": "room_corner.py",
+      "script": "casino_room.py",
       "args": [
-        "${DOWNLOADS}/tex",
         "2048",
-        "96"
+        "64"
       ]
     },
     "license": "CC0",
-    "credit": "Poly Haven, \"American Walnut Veneer\"",
-    "use": "slice: baked room-shell corner (Ring 3), one draw call",
+    "credit": "Built and light-baked by `tools/blender/casino_room.py`",
+    "use": "slice: the casino card room (baked), neon and marquee bulbs",
     "unlit": true,
     "budget": {
-      "tris": 12000,
-      "materials": 1,
+      "tris": 50000,
+      "materials": 8,
       "textureSize": 2048
     }
   },
-  "club_chair": {
+  "casino_stool": {
     "source": {
-      "polyhaven": "ArmChair_01",
-      "res": "1k"
+      "script": "casino_stool.py"
     },
     "license": "CC0",
-    "credit": "Poly Haven, \"Arm Chair 01\"",
-    "use": "seat chairs (Ring 2); slice first",
-    "prep": {
-      "ground": true,
-      "center": true
-    },
+    "credit": "Made by `tools/blender/casino_stool.py`",
+    "use": "the stool every mascot sits on",
     "budget": {
-      "tris": 7000,
-      "materials": 3,
-      "textureSize": 512
+      "tris": 4500,
+      "materials": 2,
+      "textureSize": 256
     }
   }
 }
