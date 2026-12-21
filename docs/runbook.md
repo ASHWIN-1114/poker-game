@@ -1,25 +1,7 @@
-# Handoff: start here in a new session
+# Runbook
 
-Read this first, then `docs/plan.md` ("Where we stopped") and `docs/decisions.md`. `CLAUDE.md` has the
-vision, non-negotiables and working style. Last updated 2026-12-21 (end of session 2).
-
-## Where the project is
-
-**M1 "one playable table" is about 80% done.** It already plays in the browser: friends join a room by
-link, pick a name and a character, sit down, and play full Texas Hold'em hands to showdown with the
-host in control. What is still missing before the crew can play a real night:
-
-| Missing for M1 | Size | Notes |
-|---|---|---|
-| Deploy to a free URL (Cloudflare Workers) | S | `npm run build`, then `npm run deploy -w @poker/server`. Needs the user's Cloudflare login: ask first |
-| 60 fps check on a real GPU with 9–15 players | S–M | Headless Playwright has no GPU, so its fps is meaningless. Draw calls are ~116 with 3 players |
-| Playwright e2e test in the repo | S | Script exists as `e2e/multitab.mcp.js` (MCP-only). Port to `@playwright/test` (new dev dependency) |
-| Layout polish found in screenshots | S | Near-side badges vs chat/emote panels at 1280×800, own cards bigger, stiff upper arms, creator as overlay |
-| Real CC0 sounds | S | Kenney "Casino Audio" must be downloaded by hand by the user; placeholders in `apps/client/src/audio/sfx.ts` |
-
-The whole v1 (M1–M7 in `docs/plan.md` section 6) is roughly 40% done: still to come are the juice pass (M2),
-the remaining social features (M3: tank indicator, table toys, spectator view polish), host extras
-(M4: straddle, bomb pots, 7-2 bounty, run it twice, presets), crew + stats (M5), tournaments (M6), polish (M7).
+How to run, test and find your way around the code. **Progress and the current task live in
+[plan.md](plan.md)**; read that first in a new session.
 
 ## How to run it
 
@@ -81,9 +63,3 @@ Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TES
 
 Rules engine, protocol and server are unchanged this session (see `docs/plan.md`).
 
-## Suggested next session, in order
-1. Run it, look at it, fix the layout polish items above (small, visible wins).
-2. Port `e2e/multitab.mcp.js` to `@playwright/test` and commit it.
-3. Ask the user to check `?perf` on their laptop; optimise if it is under 60 fps.
-4. Ask the user about deploying (Cloudflare account) → M1 done. Update `plan.md`, `decisions.md`, this file.
-5. Start M2 (juice pass), planning first in Plan mode.

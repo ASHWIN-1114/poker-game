@@ -33,3 +33,6 @@ Newest last. Each entry: decision, why, and who made it (you = user, Claude = pr
 | 27 | Room link is `?room=CODE` (no SPA routing needed on Workers static assets) | Works with plain static hosting | Claude |
 | 28 | Placeholder sounds are synthesized with Web Audio until CC0 samples are added | Feedback on every action now; same `play()` API later | Claude |
 | 29 | Near-side seats show their badge below the character, far-side seats above the head | Badges never cover the felt or your cards | Claude |
+| 30 | `docs/plan.md` is the single control file (marker, tasks, needs-you, session log); design moved to `design.md`, handoff to `runbook.md`, feedback to `feedback.md` | Any session can resume from one file; stopping is never abrupt | you |
+| 31 | Velvet Room art direction reopened; the new look is chosen in plan Phase 1 | Look read as generic and Roblox-like | you |
+| 32 | Readability, timing and chip fixes (Phase 2) and sound (Phase 3) go before the restyle | They don't depend on style and carry over to the new look; they fill time while you choose | Claude |

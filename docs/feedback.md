@@ -1,0 +1,28 @@
+# Feedback log
+
+Your feedback, in your words (lightly trimmed), and the plan task that answers each point. New feedback
+goes at the bottom with a date. A point counts as closed only when its task is done **and** you've seen it.
+
+## 2026-12-21: after playing the first table
+
+| # | What you said | Task(s) in plan.md | Closed |
+|---|---|---|---|
+| F1 | "The view is not proper and the cards are not visible properly on the table" | 2.1 camera, 2.3 board cards | |
+| F2 | "The cards which I am holding are completely cut off sometimes; they should be very large and pop out" | 2.2 hero hand | |
+| F3 | "The UI is very generic, like AI generated. It needs a seamless, stylistic UI" | 1.x direction, 4.5 UI kit | |
+| F4 | "It should be okay for different screen sizes, mainly laptop" | 2.6 layout, 2.7 size checks | |
+| F5 | "Sometimes the emojis are blocking other buttons" | 2.6 layout | |
+| F6 | "Sometimes animations are too fast and it gets buggy. It should be smooth" | 2.5 timing + director | |
+| F7 | "All the chips should be visible properly. The pot should show the exact amount in chips" | 2.4 chips | |
+| F8 | "Proper sound effects. Good sound effects need to be done" | Phase 3 | |
+| F9 | "The background needs work" | 4.3 environment | |
+| F10 | "The 3D is very Roblox-like. I want it more stylized and professional, an actual game look" | Phase 1, 4.1, 4.4 | |
+| F11 | "Refine character customization: too much unrelated stuff. Like Among Us (the idea, not the style): every accessory belongs to the same game. Start with a few selections and go from there" | Phase 5 | |
+| F12 | "Complete the game first", then define everything | Phases 6–12 | |
+
+## Reading of F10/F11 (Claude's notes, correct me)
+- "Roblox-like" comes mostly from the characters: they're built in code from spheres and capsules with
+  flat colours, so they read as primitive toys. Fixing it means a sculpted character (real modelled
+  shapes, a designed silhouette, a material treatment) rather than tuning the current shapes.
+- The Among Us idea: a small, designed cast where every hat, outfit and prop is something that would
+  exist in *this* world (a card room), drawn in one hand, so any combination still looks like one game.

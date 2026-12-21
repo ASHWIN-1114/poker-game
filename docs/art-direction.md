@@ -1,6 +1,9 @@
 # Art direction: "The Velvet Room"
 
-**Locked.** One style for the whole game. Every model, material, UI panel, animation and sound
+> **Under review (2026-12-21).** You found this look generic and Roblox-like; plan.md Phase 1 picks a
+> new direction and replaces this page. Until then it still describes what's built.
+
+**v1.** One style for the whole game. Every model, material, UI panel, animation and sound
 follows this page. Other styles may come later as optional themes, not now.
 
 ## The idea in one line

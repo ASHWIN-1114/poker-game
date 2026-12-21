@@ -68,8 +68,9 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - Check each milestone in a real browser with Playwright, using several tabs as
   different players. Look at screenshots, not just test output.
 - Use Context7 for library docs instead of guessing APIs.
-- Keep the plan and decisions in `docs/plan.md` and `docs/decisions.md`. Update
-  them at the end of each milestone, so a fresh session can pick up from there.
+- `docs/plan.md` is the control file: read its MARKER first in a new session. Update the task box,
+  marker and session log after every finished task, and on "stop" (finish the small step or revert,
+  commit, then write exactly where things stand). Decisions go in `docs/decisions.md`.
 - Commit to git after every working step, with clear messages.
 
 ## Commands
@@ -85,8 +86,8 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `packages/protocol/`: zod client messages, server message types, settings, character schema/presets
 - `apps/server/`: `room.ts` pure Room (all game-server logic); `index.ts` Worker + Durable Object adapter
 - `apps/client/`: Vite + React + R3F client: `net/`, `state/`, `director/`, `scene/`, `hud/`, `lobby/`, `audio/`
-- `docs/`: `handoff.md` (read first in a new session), `plan.md` (status + next steps), `decisions.md`,
-  `art-direction.md` (locked), `credits.md`
+- `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
+  `runbook.md` (run/test/code map), `art-direction.md` (v1, under review), `credits.md`
 - `e2e/multitab.mcp.js`: 3-player browser check for the Playwright MCP
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
