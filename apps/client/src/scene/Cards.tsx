@@ -12,7 +12,7 @@ import { Mover } from "./motion";
 const SLOTS = 15 * 2 + 5;
 const boardSlot = (i: number) => 30 + i;
 
-function cardGeometry() {
+export function cardGeometry() {
   const front = new THREE.PlaneGeometry(CARD.w, CARD.h);
   front.translate(0, 0, 0.0009);
   const back = new THREE.PlaneGeometry(CARD.w, CARD.h);
@@ -25,7 +25,7 @@ function cardGeometry() {
   return mergeGeometries([front, back])!;
 }
 
-function cardMaterial(map: THREE.Texture) {
+export function cardMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.48, metalness: 0, alphaTest: 0.5 });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -122,14 +122,11 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
           }
           const side = k === 0 ? -1 : 1;
           if (seat === mySeat) {
-            // Your own cards: bigger, lifted and tilted towards you.
-            const pos = spot.cards.clone().addScaledVector(spot.normal, 0.04).addScaledVector(spot.tangent, side * 0.12);
-            pos.y = 0.05 + k * 0.004;
-            const up = card !== null;
-            place(slot, pos, q(up ? FACE_UP + 0.5 : FACE_DOWN, spot.yaw, up ? -side * 0.06 : 0), 1.4, {
-              dur: 0.42,
-              arc: 0.12,
-            });
+            // Your own cards live in the hero layer (HeroHand). Here they wait, hidden, at your rail
+            // spot, so a fold still tosses them from there into the muck.
+            const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
+            pos.y = 0.003 + k * 0.0018;
+            place(slot, pos, q(FACE_DOWN, spot.yaw), 0, { dur: 0.2 });
           } else {
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             pos.y = 0.003 + k * 0.0018;

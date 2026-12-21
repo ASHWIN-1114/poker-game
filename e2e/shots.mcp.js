@@ -35,6 +35,11 @@ async (page) => {
       if (sr && hit(b.r, sr)) out.push(`${b.n} under the bottom strip`);
     }
     for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) if (hit(badges[i].r, badges[j].r)) out.push(`${badges[i].n} overlaps ${badges[j].n}`);
+    // Your hero cards: same maths as heroLayout() in scene/framing.ts (keep in step).
+    const cardH = Math.round(Math.min(210, Math.max(120, H * 0.2))), cardW = cardH * 0.17 / 0.238;
+    const heroHalf = cardW * 0.36 + cardW / 2 + 12, heroTop = H - BAR.h - 6 - cardH - 26;
+    const hero = { left: W / 2 - heroHalf, right: W / 2 + heroHalf, top: heroTop, bottom: H };
+    for (const b of badges) if (hit(b.r, hero)) out.push(`${b.n} over your cards`);
     const top = document.querySelector('.topbar');
     if (top) for (const b of badges) if (hit(b.r, rect(top))) out.push(`${b.n} under the top bar`);
     return out;

@@ -813,6 +813,32 @@ kbd {
 .k-timeout {
   color: rgba(241, 230, 208, 0.6);
 }
+/* Your own badge: a one-line nameplate across the bottom of your hero cards (plan 2.2). */
+.badge.mine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  min-width: 0;
+  padding: 4px 12px 4px 18px;
+  border-radius: 999px;
+  border-color: var(--brass);
+  background: rgba(28, 20, 24, 0.9);
+}
+.badge.mine .badge-name {
+  max-width: 90px;
+}
+.badge.mine .badge-stack {
+  font-size: 16px;
+}
+.badge.mine .badge-action,
+.badge.mine .badge-status,
+.badge.mine .badge-hand {
+  max-width: 120px;
+}
+.badge.mine.acting {
+  transform: scale(1.06);
+}
 .timer {
   position: absolute;
   left: -20px;

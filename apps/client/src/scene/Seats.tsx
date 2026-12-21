@@ -10,6 +10,7 @@ import { useStage, type Mood } from "../state/stage";
 import { useUi } from "../state/ui";
 import { CountUp } from "../shared/CountUp";
 import { Character } from "./Character";
+import { heroLayout } from "./framing";
 import { POT_SPOT, type SeatSpot } from "./layout";
 
 interface MoodState {
@@ -107,9 +108,13 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   const near = mine || spot.t === 0;
   const pos = useMemo(() => {
     if (!near) return spot.badge;
-    // Your badge sits on the rail in front of you, to the left of your cards.
-    return spot.cards.clone().addScaledVector(spot.normal, 0.16).addScaledVector(spot.tangent, -0.5).setY(0.1);
+    return spot.cards.clone().addScaledVector(spot.normal, 0.16).setY(0.1);
   }, [spot, near]);
+  // Your own badge is a nameplate pinned across the bottom of your hero cards (screen pixels).
+  const pinned = useMemo(
+    () => (mine ? (_el: object, _cam: object, size: { width: number; height: number }) => [size.width / 2, heroLayout(size.width, size.height).plateY] : undefined),
+    [mine],
+  );
 
   if (!member) {
     if (youSeated) return null;
@@ -124,7 +129,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
   return (
-    <Html position={pos} center zIndexRange={[20, 10]}>
+    <Html position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
       <div className={`badge${toAct ? " acting" : ""}${st.folded && st.inHand ? " folded" : ""}${won ? " won" : ""}${mine ? " mine" : ""}`} key={won}>
         <TimerRing seat={seat} />
         <div className="badge-name">

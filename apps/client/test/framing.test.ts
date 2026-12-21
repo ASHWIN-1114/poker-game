@@ -1,7 +1,7 @@
 // Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
 // screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
 import { describe, expect, it } from "vitest";
-import { BADGE_HALF, fitCamera, fitTable, framePoints, project, SAFE } from "../src/scene/framing";
+import { BADGE_HALF, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/scene/framing";
 import * as THREE from "three";
 import { CARD, seatSpots, TABLE } from "../src/scene/layout";
 
@@ -64,7 +64,7 @@ describe("fitCamera", () => {
 
   for (const [w, h] of SIZES)
     for (const n of TABLES)
-      it(`${n} seats at ${w}×${h}: no badge over the action bar`, () => {
+      it(`${n} seats at ${w}×${h}: no badge over the action bar or your cards`, () => {
         const spots = seatSpots(n, 0);
         const f = fitTable(spots, w, h);
         for (const s of spots) {
@@ -72,8 +72,10 @@ describe("fitCamera", () => {
           const p = project(f, s.badge, w, h);
           expect(p.y + BADGE_HALF.h, `seat ${s.seat}`).toBeLessThanOrEqual(h - SAFE.bottom + 0.5);
           expect(p.y - BADGE_HALF.h).toBeGreaterThanOrEqual(SAFE.top - 0.5);
-          const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w;
-          if (overBar) expect(p.y + BADGE_HALF.h, `seat ${s.seat} over the bar`).toBeLessThanOrEqual(h - SAFE.actionBar.height + 0.5);
+          for (const z of bottomZones(w, h)) {
+            const over = Math.abs(p.x - w / 2) < z.halfWidth + BADGE_HALF.w;
+            if (over) expect(p.y + BADGE_HALF.h, `seat ${s.seat} over a ${z.halfWidth}×${z.height} zone`).toBeLessThanOrEqual(h - z.height + 0.5);
+          }
         }
       });
 
@@ -92,4 +94,18 @@ describe("fitCamera", () => {
         expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 32 : 28);
       }
   });
+});
+
+describe("heroLayout", () => {
+  for (const [w, h] of SIZES)
+    it(`${w}×${h}: your cards are big, on screen and above the bottom strip`, () => {
+      const L = heroLayout(w, h);
+      expect(L.cardH).toBeGreaterThanOrEqual(120);
+      expect(L.cardH / h).toBeGreaterThanOrEqual(0.17);
+      // Lifted pair stays on screen; resting pair stays clear of the strip.
+      expect(L.cy - L.cardH / 2 - L.lift).toBeGreaterThan(SAFE.top);
+      expect(L.cy + L.cardH / 2).toBeLessThanOrEqual(h - SAFE.actionBar.height);
+      expect(L.zone.halfWidth).toBeLessThanOrEqual(SAFE.actionBar.halfWidth);
+      expect(h - L.zone.height).toBeLessThanOrEqual(L.cy - L.cardH / 2 - L.lift);
+    });
 });

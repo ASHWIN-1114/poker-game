@@ -10,6 +10,7 @@ import { useApp } from "../state/store";
 import { Cards } from "./Cards";
 import { Chips } from "./Chips";
 import { Fx } from "./Fx";
+import { HeroHand } from "./HeroHand";
 import { fitTable, FRAMING, type Framing } from "./framing";
 import { CAMERA_HOME, seatSpots, type SeatSpot } from "./layout";
 import { Room } from "./Room";
@@ -192,6 +193,7 @@ function TablePieces() {
       <Chips spots={spots} />
       <Seats spots={spots} mySeat={mySeat} />
       <Fx spots={spots} mySeat={mySeat} />
+      <HeroHand mySeat={mySeat} />
     </>
   );
 }

@@ -5,7 +5,7 @@
 //
 // Pure maths (three.js vectors only, no React), unit-tested in test/framing.test.ts.
 import * as THREE from "three";
-import { TABLE, stadium, type SeatSpot } from "./layout";
+import { CARD, TABLE, stadium, type SeatSpot } from "./layout";
 
 /** Pixels kept clear on each side of a point (HUD panels plus the point's own on-screen size). */
 export interface Pad {
@@ -37,6 +37,37 @@ export const SAFE = {
   /** The action bar's rectangle, centred at the bottom of the screen. */
   actionBar: { halfWidth: 280, height: 92 },
 };
+/**
+ * Your two cards in the hero layer (plan 2.2), in CSS pixels: big, fanned, just above the bottom
+ * strip, centred. Shared by HeroHand (drawing), Seats (your nameplate) and fitTable (seat badges
+ * keep out of `zone`, like the action bar).
+ */
+export function heroLayout(width: number, height: number) {
+  const cardH = Math.round(Math.min(210, Math.max(120, height * 0.2)));
+  const cardW = (cardH * CARD.w) / CARD.h;
+  const bottom = height - SAFE.actionBar.height - 6; // lower edge of the pair at rest
+  const spread = cardW * 0.36; // each card's centre from the middle
+  const lift = 16; // extra rise on hover
+  const top = bottom - cardH - lift - 10;
+  return {
+    cardH,
+    cardW,
+    cx: width / 2,
+    cy: bottom - cardH / 2,
+    spread,
+    roll: 7 * DEG,
+    lift,
+    /** Centre of your nameplate, across the bottom of the cards. */
+    plateY: bottom - 20,
+    zone: { halfWidth: spread + cardW / 2 + 12, height: height - top },
+  };
+}
+
+/** Bottom-centred rectangles no seat badge may enter: the bottom strip and the hero hand. */
+export function bottomZones(width: number, height: number) {
+  return [{ halfWidth: SAFE.actionBar.halfWidth, height: SAFE.actionBar.height }, heroLayout(width, height).zone];
+}
+
 /** Half the size of a seat badge on screen, so the whole badge (not just its centre) is on screen. */
 export const BADGE_HALF = { w: 56, h: 32 };
 
@@ -133,25 +164,28 @@ export function project(f: Framing, p: THREE.Vector3, width: number, height: num
 }
 
 const pad = (top: number, bottom: number, side: number): Pad => ({ top, bottom, left: side, right: side });
-const badgePad = (overBar: boolean) =>
-  pad(SAFE.top + BADGE_HALF.h, (overBar ? SAFE.actionBar.height : SAFE.bottom) + BADGE_HALF.h, SAFE.side + BADGE_HALF.w);
+const badgePad = (bottom: number = SAFE.bottom) => pad(SAFE.top + BADGE_HALF.h, bottom + BADGE_HALF.h, SAFE.side + BADGE_HALF.w);
 
 /**
- * Fit the camera to a table. A badge that would sit above the action bar must clear it; badges
- * beside it may go lower. Which badges are "above the bar" depends on the fit, so this re-fits until
- * the set stops changing. It always settles: moving the camera closer only pushes badges outwards.
+ * Fit the camera to a table. A badge that would sit above a bottom zone (the strip, the hero hand)
+ * must clear it; badges beside them may go lower. Which badges are above a zone depends on the fit,
+ * so this re-fits until nothing changes. It always settles: clearance is only ever added, and moving
+ * the camera closer only pushes badges outwards.
  */
 export function fitTable(spots: SeatSpot[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch): Framing {
   const pts = framePoints(spots);
+  const zones = bottomZones(width, height);
   let f = fitCamera(pts, width, height, fov, pitch);
-  for (let pass = 0; pass < 6; pass++) {
+  for (let pass = 0; pass < 8; pass++) {
     let changed = false;
     for (const q of pts) {
-      if (!q.badge || q.pad.bottom > SAFE.bottom + BADGE_HALF.h) continue;
+      if (!q.badge) continue;
       const x = project(f, q.p, width, height, fov).x;
-      // Only ever add the bar's clearance, never take it away, so the loop can't flip back and forth.
-      if (Math.abs(x - width / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w) {
-        q.pad = badgePad(true);
+      let need = SAFE.bottom;
+      for (const z of zones) if (Math.abs(x - width / 2) < z.halfWidth + BADGE_HALF.w) need = Math.max(need, z.height);
+      // Only ever add clearance, never take it away, so the loop can't flip back and forth.
+      if (need + BADGE_HALF.h > q.pad.bottom) {
+        q.pad = badgePad(need);
         changed = true;
       }
     }
@@ -171,7 +205,7 @@ export function framePoints(spots: SeatSpot[]): FramePoint[] {
   }
   for (const s of spots) {
     if (s.t === 0) continue; // the viewer's own seat: badge and cards belong to the hero layer (2.2)
-    out.push({ p: s.badge.clone(), pad: badgePad(false), badge: true });
+    out.push({ p: s.badge.clone(), pad: badgePad(), badge: true });
     // Far-side characters: keep the top of the head in frame too.
     if (s.normal.z <= 0.35) out.push({ p: s.character.clone().setY(0.62), pad: railPad });
   }

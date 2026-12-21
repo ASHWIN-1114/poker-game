@@ -20,9 +20,9 @@
 
 | | |
 |---|---|
-| **Current task** | 2.2 Hero hand (1.3 still waits on Y2) |
-| **State** | 2.1 done and committed; 177 tests and typecheck green. The bottom of the screen is one strip (chat button, compact action bar, emote button) inside `SAFE.actionBar` (560 × 92 px); Sit out / Stand up / Top up live in the top bar's **Seat ▾** menu; badges are compact (one line under the stack). `e2e/shots.mcp.js` now measures overlaps itself: 30/30 shots "layout ok". Fill at 1280×720: 62–64% for 8–10 seats, ~53% at 15. Known, older bug: a React `removeChild` console error from drei `<Html>` on page load and when you sit (listed under 2.5) |
-| **Next action** | 2.2: draw your two cards large in a foreground layer above the action bar (today they're small and half behind the near rail, see `docs/shots/framing/3p-1920x1080-hand.jpg`). Decide whether they extend `SAFE.actionBar` upward (re-check fill floors) or sit over the near rail. The new auto-rebuy step in `shots.mcp.js` hasn't run yet: check it on the next shots pass |
+| **Current task** | 2.3 Board cards (1.3 still waits on Y2) |
+| **State** | 2.1 and 2.2 done and committed; 182 tests and typecheck green. Your cards are drawn in a hero layer (`scene/HeroHand.tsx`, drei `<Hud>`): 20% of screen height (120–210 px), fanned above the bottom strip, pop up on deal, lift on hover, glow at showdown, drop away on fold. Your badge is a nameplate pinned across their bottom. `heroLayout()` in `framing.ts` is the one source for their size and place; `fitTable` keeps badges out of it. `shots.mcp.js`: 30/30 layout ok. Found for 2.5: the result banner can still show on your next turn (`docs/shots/framing/8p-1536x864-hand.jpg`) |
+| **Next action** | 2.3: board cards bigger (today ~35 px wide at 720p) with new faces (huge index + suit, readable from the seat), plus a clear winning-five highlight (the current glow tints the whole card yellow; try a rim or lift instead). Board card size feeds `framing.test.ts` card floors |
 | **Waiting on you** | **Y2: pick look A, B or C** (or a mix): `?look`, keys 1–3. It unblocks Phases 1.3 → 4 → 5, the longest part of the road to M1 |
 | **Last updated** | 2026-12-21, session 5 |
 
@@ -71,10 +71,10 @@ You can play full hands locally today. What's left is making it *readable, good-
 
 ### Phase 2: Readable and smooth (style-agnostic; fixes F1, F2, F4–F7)
 - [x] **2.1 Camera framing.** Camera fitted per aspect ratio; HUD safe zones. Fill floors in `framing.test.ts`: ≥ 60% of the width up to 10 seats, ≥ 50% at 15 (decision 35). *Done when:* board readable and no seat cut off at all 2.7 sizes with 3, 8, 15 players.
-- [ ] **2.2 Hero hand.** Your two cards large in a foreground layer at bottom centre; pop up on deal, lift on hover, never clipped, fold away cleanly.
+- [x] **2.2 Hero hand.** Your two cards large in a foreground layer at bottom centre; pop up on deal, lift on hover, never clipped, fold away cleanly. (`scene/HeroHand.tsx`, decision 36.)
 - [ ] **2.3 Board cards.** Bigger cards, faces with large indices readable from the seat, clear spacing, winning-hand highlight.
 - [ ] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
-- [ ] **2.5 Smooth animation.** Also fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
+- [ ] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Left:* host panel, ledger, dialogs and toasts checked at 720p; top bar at 1280 with long room names.
 - [ ] **2.7 Size checks.** Screenshot pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check). Runs after every visual task. (`e2e/shots.mcp.js` already covers most of it.)
 
@@ -155,3 +155,4 @@ design-changing decisions.
 - **S4** (2026-12-21): 2.1 started: pure camera fit (`scene/framing.ts`, 54 tests, 167 total). Good at 1536+; 720p with 9+ seats limited by the action bar. Stopped at your request.
 - **S5** (2026-12-21): Docs refresh: plan split into "road to M1" (Phases 0–6, detailed) and "after M1" (Phases 7–12, condensed); look-references.md merged into look-directions.md; runbook and CLAUDE.md map updated. No code changes; 167 tests green.
 - **S5, later**: 2.1 done: compact two-row action bar with chat/emote dock buttons in one bottom strip, Seat ▾ menu in the top bar, one-line badges, HUD stacked above 3D labels, throw targets in a grid. `shots.mcp.js` measures overlaps and console errors. 177 tests green; 30/30 shots layout ok. Next: 2.2.
+- **S5, later**: 2.2 done: hero hand layer (pop, flip, hover lift, showdown glow, fold drop), nameplate badge, hero zone in the camera fit and in `shots.mcp.js` (auto-rebuy confirmed working). 182 tests green; 30/30 layout ok. Next: 2.3.
