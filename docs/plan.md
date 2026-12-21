@@ -22,7 +22,7 @@
 | **Current step** | **Step 1 done.** Next: **Step 2** (Phase 3: sound), not started |
 | **Current task** | 3.1 Source CC0 sounds (first task of step 2) |
 | **State** | Phase 2 complete (2.1–2.7). 203 tests and typecheck green. End-of-phase checks passed: full `shots.mcp.js` (3/8/12 players × 5 sizes) all ok, zero console errors; `multitab.mcp.js` (3 real players, 2 hands, showdown highlight right); `hud.mcp.js` (host panel, ledger, buy-in, toasts, 12p bets) all ok. Phone (390×844) is broken as expected: page 733 px wide, table cut, seats covered (logged for 12.3; desktop first). Sounds today are synthesized placeholders in `apps/client/src/audio/sfx.ts` (`play(name, size)`), called by the director script |
-| **Next action** | Step 2, task 3.1: find CC0 sources for the v2 palette (art-direction.md §9: card/chip foley by weight, UI, room tone, rain, glass clinks, jazz trio stems); download into `apps/client/public/assets/sfx/` and log each in `docs/credits.md`. If a site blocks automated downloads, list the files for you (Y3). Then 3.2 sample engine (buses, variations), 3.3, 3.4; 3.5 needs your listening pass (Y4), so step 2 ends there with a question for you |
+| **Next action** | Step 2, task 3.1: find CC0 sources for the v2 palette (art-direction.md §9: card/chip foley by weight, UI, room tone, rain, glass clinks, jazz trio stems); download into `apps/client/public/assets/sfx/` and log each in `docs/credits.md`. If a site blocks automated downloads, list the files for you (Y3). After 3.1, stop and ask you to type `/poker-audio-mix`, then do 3.2 sample engine (buses, variations), 3.3 and 3.4 with it. 3.5 needs your listening pass (Y4), so step 2 ends there with a question for you |
 | **Waiting on you** | Nothing to start step 2. Optional: play a few hands and tell me how F1, F2, F4–F7 feel |
 | **Last updated** | 2026-12-21, session 11 (step 1 closed) |
 
@@ -33,7 +33,7 @@
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Readable and smooth (Phase 2) | 2.1–2.7 | – | **done** (2026-12-21) |
-| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe, Y4 listen | not started |
+| **2** | Sound (Phase 3) | 3.1–3.5 | Y3 maybe; **you type `/poker-audio-mix` before 3.2**; Y4 listen | not started |
 | **3** | Prove the new look (Phase 1): Blender tools, vertical slice, lock | 1.5–1.7 | **Y9 approve the slice** | not started |
 | **4** | Build the room and the cast (Phase 4) | 4.1–4.8 | – | not started |
 | **5** | Character customization (Phase 5) | 5.1–5.4 | – | not started |
@@ -44,6 +44,8 @@
 - Do **only** the step you name. Inside it, go top to bottom through its tasks; don't start the next step.
 - If a task inside the step needs you (a "Needs you" item), stop there, say exactly what's needed, and
   write it in the marker.
+- If a task is marked with a skill only you can start (e.g. `/poker-audio-mix`), stop before it and ask
+  you to type it; then do that task under the skill's rules.
 - **A step is done when** all its tasks are ticked, the end-of-phase checks pass ("How much to test":
   full `shots.mcp.js` + `multitab.mcp.js` for visual steps), and everything is committed.
 - **Closing a step** (always, before stopping): tick the tasks, set the step's status here, rewrite the
@@ -110,10 +112,11 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **2.7 Size checks.** End-of-phase `shots.mcp.js` full pass (all ok), `multitab.mcp.js` (ok), one phone check (broken, logged for 12.3). Found and fixed: your buttons could show before your cards finished dealing at 12 seats (ActionBar now waits for them).
 
 ### Phase 3: Sound (fixes F8)
+*Skill:* 3.2–3.4 run with **`/poker-audio-mix`**, which only you can start (it's set to `disable-model-invocation`). When a session reaches 3.2, it stops and asks you to type it. 3.1 and 3.5 use no skill.
 - [ ] **3.1** Source CC0 sounds per the v2 palette: card and chip foley by weight, UI, room tone with distant murmur, rain on the window, bar glass clinks, a jazz trio loop in layers (piano, brushes, upright bass); log in credits.md (Y3 if blocked).
-- [ ] **3.2** Sample engine: variations, random pitch, separate effects/ambience/music buses, no clipping.
-- [ ] **3.3** A sound for every event, scaled by pot size.
-- [ ] **3.4** Volume sliders and mute, remembered per device.
+- [ ] **3.2** *(`/poker-audio-mix`)* Sample engine: variations, random pitch, separate effects/ambience/music buses, no clipping.
+- [ ] **3.3** *(`/poker-audio-mix`)* A sound for every event, scaled by pot size.
+- [ ] **3.4** *(`/poker-audio-mix`)* Volume sliders and mute, remembered per device.
 - [ ] **3.5** Your listening pass (Y4) → fixes.
 
 ### Phase 4: Build the room and the cast (after 1.7; fixes F3, F9, F10)
