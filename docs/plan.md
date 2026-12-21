@@ -18,9 +18,9 @@ marker, and carries on. Everything else is reference:
 
 | | |
 |---|---|
-| **Current task** | 1.1 Collect references for the new look |
+| **Current task** | 1.2 Present 2–3 directions with look tests |
 | **State** | Not started. Phase 0 is complete. |
-| **Next action** | Build a reference shortlist for F13 (tabletop board-game feel, everything visible): games with physical game-piece characters, bold graphic UI, readable boards. Write it to `docs/look-references.md`, then do 1.2 |
+| **Next action** | Write `docs/look-directions.md` (A/B/C) and build the look test (`?look=A`, keys 1–3) in `apps/client/src/looktest/` |
 | **Waiting on you** | Nothing right now (Y1 answered roughly, see feedback.md F13) |
 | **Last updated** | 2026-12-21, session 3 |
 
@@ -93,7 +93,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [x] **0.3** Baseline screenshots: 3 and 8 players at 1280×720, 1366×768, 1536×864, 1920×1080 → `docs/shots/baseline/` (taken by `e2e/shots.mcp.js`). Its README lists what they show: the emote bar covers Raise at 720/768p, your cards are hidden or tiny, the board is tiny, a lot of space is wasted, and the pot pile is always small.
 
 ### Phase 1: Choose the new look (needs you)
-- [ ] **1.1** Collect references: your answer to Y1 (F13: tabletop board-game feel, everything visible, a unique blend, not a copy), plus my own shortlist of stylized, professional games for comparison.
+- [x] **1.1** Collect references → [look-references.md](look-references.md): your answer to Y1 (F13: tabletop board-game feel, everything visible, a unique blend, not a copy), plus my own shortlist of stylized, professional games for comparison.
 - [ ] **1.2** Present 2–3 directions. Each has a palette, a character approach (how the characters are built and what they look like), a UI style, a background idea and references, plus a quick in-engine look test you can open in the browser.
 - [ ] **1.3** You pick (Y2). Choose how characters are built:
   (a) a modelled, rigged base character made for this game, with accessory slots;
