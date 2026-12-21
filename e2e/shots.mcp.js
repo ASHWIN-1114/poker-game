@@ -2,8 +2,12 @@
 // `browser_run_code_unsafe` (filename: e2e/shots.mcp.js). One host tab plus bots, for each table
 // size in TABLES; at each viewport it saves a mid-hand shot (board out, your turn or waiting) and a
 // result shot (banner) to OUT/<players>p-<w>x<h>-<phase>.jpg. Set PORT and OUT at the top.
+// It also measures the layout on every shot and reports problems: a seat badge overlapping the bottom
+// strip (chat, action bar, emotes) or another badge, the strip being bigger than SAFE.actionBar
+// (scene/framing.ts), anything off screen, and console errors.
 async (page) => {
   const PORT = 5173;
+  const BAR = { w: 560, h: 92 }; // SAFE.actionBar in scene/framing.ts (half-width 280)
   const OUT = 'docs/shots/framing';
   const TABLES = [3, 8, 15];
   const SIZES = [[1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1920, 1200]];
@@ -16,10 +20,36 @@ async (page) => {
   await page.goto('about:blank');
   const log = [];
 
+  // Layout problems on the current frame, as short strings.
+  const measure = (pg) => pg.evaluate((BAR) => {
+    const out = [];
+    const W = innerWidth, H = innerHeight;
+    const rect = (el) => el.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const strip = document.querySelector('.bottom-center');
+    const sr = strip && rect(strip);
+    if (sr && (sr.width > BAR.w + 1 || H - sr.top > BAR.h + 1)) out.push(`strip ${Math.round(sr.width)}x${Math.round(H - sr.top)} > ${BAR.w}x${BAR.h}`);
+    const badges = [...document.querySelectorAll('.badge:not(.mine)')].map((b) => ({ r: rect(b), n: b.querySelector('.badge-name')?.textContent }));
+    for (const b of badges) {
+      if (b.r.left < 0 || b.r.right > W || b.r.top < 0 || b.r.bottom > H) out.push(`${b.n} off screen`);
+      if (sr && hit(b.r, sr)) out.push(`${b.n} under the bottom strip`);
+    }
+    for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) if (hit(badges[i].r, badges[j].r)) out.push(`${badges[i].n} overlaps ${badges[j].n}`);
+    const top = document.querySelector('.topbar');
+    if (top) for (const b of badges) if (hit(b.r, rect(top))) out.push(`${b.n} under the top bar`);
+    return out;
+  }, BAR);
+
   // Click check/call whenever it's our turn, so hands keep moving.
   const actIfAsked = async (pg) => {
     const call = pg.locator('.act.check, .act.call');
     if (await call.count()) await call.first().click().catch(() => {});
+    // Busted (the script calls everything): rebuy so later shots still show your turn.
+    const rebuy = pg.locator('.seat-controls .btn.primary', { hasText: 'Rebuy' });
+    if (await rebuy.count()) {
+      await rebuy.first().click().catch(() => {});
+      await pg.getByRole('button', { name: 'Add chips' }).click().catch(() => {});
+    }
   };
   // Wait (acting when asked) until `ok()` is true or time runs out.
   const until = async (pg, ok, ms) => {
@@ -35,6 +65,9 @@ async (page) => {
   for (const players of TABLES) {
     const ctx = await browser.newContext({ viewport: { width: SIZES[0][0], height: SIZES[0][1] } });
     const pg = await ctx.newPage();
+    const errors = [];
+    pg.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
+    pg.on('pageerror', (e) => errors.push(String(e).slice(0, 120)));
     await pg.addInitScript((prof) => localStorage.setItem('vr:profile', JSON.stringify(prof)), profile);
     await pg.goto(`http://localhost:${PORT}/?room=${code()}`);
     await pg.waitForSelector('.topbar', { timeout: 20000 });
@@ -69,11 +102,14 @@ async (page) => {
       const board = await until(pg, async () => (await pg.locator('.banner').count()) === 0 && (await pg.evaluate(() => document.title)).length > 0 && (await pg.locator('.act').count()) > 0, 20000);
       await pg.waitForTimeout(600);
       await pg.screenshot({ path: `${name}-hand.jpg`, type: 'jpeg', quality: 72 });
+      const issues = await measure(pg);
       const banner = await until(pg, async () => (await pg.locator('.banner').count()) > 0, 45000);
       await pg.waitForTimeout(500);
       await pg.screenshot({ path: `${name}-result.jpg`, type: 'jpeg', quality: 72 });
-      log.push(`${players}p ${w}x${h}: hand ${board ? 'ok' : 'timeout'}, result ${banner ? 'ok' : 'timeout'}`);
+      issues.push(...(await measure(pg)));
+      log.push(`${players}p ${w}x${h}: hand ${board ? 'ok' : 'timeout'}, result ${banner ? 'ok' : 'timeout'}` + (issues.length ? `; LAYOUT: ${[...new Set(issues)].join(', ')}` : '; layout ok'));
     }
+    if (errors.length) log.push(`${players}p console errors: ${[...new Set(errors)].join(' | ')}`);
     await ctx.close();
   }
   return log.join('\n');

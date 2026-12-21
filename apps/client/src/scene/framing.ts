@@ -25,10 +25,9 @@ export interface FramePoint {
 /**
  * HUD safe zones, in CSS pixels: the contract with the HUD layout (plan 2.6).
  * - The top bar is a full-width strip nothing may enter.
- * - The action bar (and from 2.2 your own cards) owns a rectangle at the bottom centre. The near
- *   rail may pass behind it; no seat badge may enter it.
- * - The bottom corners belong to the near-side seat badges, so chat and emotes must stay
- *   collapsed to small buttons there (2.6).
+ * - The bottom strip (chat button, action bar, emote button; `.bottom-center` in styles.css) owns a
+ *   rectangle at the bottom centre. The near rail may pass behind it; no seat badge may enter it.
+ * - Everything else at the bottom, corners included, belongs to the near-side seat badges.
  */
 export const SAFE = {
   top: 66,
@@ -36,10 +35,10 @@ export const SAFE = {
   /** Thin bottom margin for the rail and for badges outside the action bar. */
   bottom: 18,
   /** The action bar's rectangle, centred at the bottom of the screen. */
-  actionBar: { halfWidth: 320, height: 122 },
+  actionBar: { halfWidth: 280, height: 92 },
 };
 /** Half the size of a seat badge on screen, so the whole badge (not just its centre) is on screen. */
-export const BADGE_HALF = { w: 64, h: 40 };
+export const BADGE_HALF = { w: 56, h: 32 };
 
 export const FRAMING = {
   /** Vertical field of view, degrees. */

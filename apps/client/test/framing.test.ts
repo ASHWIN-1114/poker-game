@@ -1,7 +1,7 @@
 // Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
 // screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
 import { describe, expect, it } from "vitest";
-import { fitCamera, fitTable, framePoints, project, SAFE } from "../src/scene/framing";
+import { BADGE_HALF, fitCamera, fitTable, framePoints, project, SAFE } from "../src/scene/framing";
 import * as THREE from "three";
 import { CARD, seatSpots, TABLE } from "../src/scene/layout";
 
@@ -12,7 +12,7 @@ const SIZES: [number, number][] = [
   [1920, 1080],
   [1920, 1200],
 ];
-const TABLES = [2, 3, 8, 9, 15];
+const TABLES = [2, 3, 8, 9, 10, 15];
 
 describe("fitCamera", () => {
   for (const [w, h] of SIZES)
@@ -70,14 +70,16 @@ describe("fitCamera", () => {
         for (const s of spots) {
           if (s.t === 0) continue;
           const p = project(f, s.badge, w, h);
-          expect(p.y + 40, `seat ${s.seat}`).toBeLessThanOrEqual(h - SAFE.bottom + 0.5);
-          expect(p.y - 40).toBeGreaterThanOrEqual(SAFE.top - 0.5);
-          const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + 64;
-          if (overBar) expect(p.y + 40, `seat ${s.seat} over the bar`).toBeLessThanOrEqual(h - SAFE.actionBar.height + 0.5);
+          expect(p.y + BADGE_HALF.h, `seat ${s.seat}`).toBeLessThanOrEqual(h - SAFE.bottom + 0.5);
+          expect(p.y - BADGE_HALF.h).toBeGreaterThanOrEqual(SAFE.top - 0.5);
+          const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w;
+          if (overBar) expect(p.y + BADGE_HALF.h, `seat ${s.seat} over the bar`).toBeLessThanOrEqual(h - SAFE.actionBar.height + 0.5);
         }
       });
 
-  it("the table fills the frame: never worse than the 2.1 fit (rail ≥ 47% of the width, board card ≥ 26 px; 2.6 raises this)", () => {
+  // Up to 10 seats (the usual crew) the rail spans ≥ 60% of the screen width at every size; 11–15 seats
+  // crowd the screen and get ≥ 50% (their board readability comes from bigger cards in plan 2.3).
+  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 50% at 15; board card ≥ 28 px)", () => {
     const rows: string[] = [];
     for (const [w, h] of SIZES)
       for (const n of TABLES) {
@@ -86,8 +88,8 @@ describe("fitCamera", () => {
         const fill = (project(f, new THREE.Vector3(edge, 0, 0), w, h).x - project(f, new THREE.Vector3(-edge, 0, 0), w, h).x) / w;
         const card = project(f, new THREE.Vector3(CARD.w / 2, 0, 0), w, h).x - project(f, new THREE.Vector3(-CARD.w / 2, 0, 0), w, h).x;
         rows.push(`${n}p ${w}x${h}: fill ${fill.toFixed(2)} card ${card.toFixed(0)}px`);
-        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(0.47);
-        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(26);
+        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.6 : 0.5);
+        expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 32 : 28);
       }
   });
 });

@@ -1,4 +1,6 @@
-// Chat log + input (Enter to type), and the emote / throwable bar (keys 1–8).
+// Chat and emotes, both collapsed to round buttons beside the action bar (plan 2.6), so they never
+// cover action buttons or seat badges. Chat: Enter opens it, Enter sends, Escape closes; messages also
+// appear as bubbles over the seats. Emotes: keys 1–8 work without opening the tray.
 import { useEffect, useRef, useState } from "react";
 import { EMOTES, THROWABLES } from "@poker/protocol";
 import { EMOTE_ICON, THROW_ICON } from "../shared/emotes";
@@ -6,15 +8,20 @@ import { useApp } from "../state/store";
 
 export function Chat() {
   const chat = useApp((s) => s.chat);
+  const you = useApp((s) => s.you);
   const send = useApp((s) => s.send);
   const [text, setText] = useState("");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
+  const lastId = chat.at(-1)?.id ?? 0;
+  const unread = open ? 0 : chat.filter((c) => c.id > seen && c.from !== you).length;
 
   useEffect(() => {
+    if (open) setSeen(lastId);
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [chat]);
+  }, [open, lastId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,22 +35,27 @@ export function Chat() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const close = () => {
+    setOpen(false);
+    input.current?.blur();
+  };
   const submit = () => {
     const t = text.trim();
     if (t) send({ t: "chat", text: t.slice(0, 140) });
     setText("");
-    input.current?.blur();
+    close();
   };
 
   return (
-    <div className={`chat panel${open ? "" : " closed"}`}>
-      <button className="chat-toggle" onClick={() => setOpen(!open)} title="Chat">
+    <div className="dock">
+      <button className={`dock-btn${open ? " on" : ""}`} onClick={() => (open ? close() : setOpen(true))} title="Chat (Enter)">
         💬
+        {unread > 0 && <span className="dock-count">{Math.min(unread, 9)}</span>}
       </button>
       {open && (
-        <>
+        <div className="dock-pop chat panel">
           <div className="chat-log" ref={log}>
-            {chat.length === 0 && <div className="chat-empty">Trash talk goes here. Press Enter to type.</div>}
+            {chat.length === 0 && <div className="chat-empty">Trash talk goes here.</div>}
             {chat.map((c) => (
               <div key={c.id} className="chat-line">
                 <b>{c.name}</b> {c.text}
@@ -52,6 +64,7 @@ export function Chat() {
           </div>
           <input
             ref={input}
+            autoFocus
             className="chat-input"
             placeholder="Say something…"
             maxLength={140}
@@ -59,11 +72,11 @@ export function Chat() {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") submit();
-              if (e.key === "Escape") input.current?.blur();
+              if (e.key === "Escape") close();
               e.stopPropagation();
             }}
           />
-        </>
+        </div>
       )}
     </div>
   );
@@ -72,12 +85,17 @@ export function Chat() {
 export function EmoteBar() {
   const send = useApp((s) => s.send);
   const view = useApp((s) => s.view);
+  const [open, setOpen] = useState(false);
   const [throwing, setThrowing] = useState<(typeof THROWABLES)[number] | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
       const i = Number(e.key) - 1;
       if (i >= 0 && i < EMOTES.length) send({ t: "emote", emote: EMOTES[i] });
+      if (e.key === "Escape") {
+        setOpen(false);
+        setThrowing(null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -85,38 +103,52 @@ export function EmoteBar() {
   const targets = (view?.seats ?? [])
     .map((id, seat) => ({ seat, m: id ? view!.members.find((x) => x.id === id) : null }))
     .filter((x) => x.m && x.m.id !== view?.you);
+  const toggle = () => {
+    setOpen(!open);
+    setThrowing(null);
+  };
   return (
-    <div className="emote-bar panel">
-      {EMOTES.map((e, i) => (
-        <button key={e} className="emote" title={`${e} (${i + 1})`} onClick={() => send({ t: "emote", emote: e })}>
-          {EMOTE_ICON[e]}
-        </button>
-      ))}
-      {view?.settings.throwables && (
-        <>
-          <span className="sep" />
-          {THROWABLES.map((t) => (
-            <button key={t} className={`emote${throwing === t ? " on" : ""}`} title={`Throw ${t}`} onClick={() => setThrowing(throwing === t ? null : t)}>
-              {THROW_ICON[t]}
-            </button>
-          ))}
-        </>
-      )}
-      {throwing && (
-        <div className="throw-menu panel">
-          <div className="throw-title">Throw {THROW_ICON[throwing]} at…</div>
-          {targets.length === 0 && <div className="muted">Nobody to throw at</div>}
-          {targets.map(({ seat, m }) => (
-            <button
-              key={seat}
-              onClick={() => {
-                send({ t: "throw", item: throwing, target: seat });
-                setThrowing(null);
-              }}
-            >
-              {m!.name}
-            </button>
-          ))}
+    <div className="dock">
+      <button className={`dock-btn${open ? " on" : ""}`} onClick={toggle} title="Emotes (keys 1–8)">
+        😀
+      </button>
+      {open && (
+        <div className="dock-pop right emote-tray panel">
+          <div className="emote-grid">
+            {EMOTES.map((e, i) => (
+              <button key={e} className="emote" title={`${e} (${i + 1})`} onClick={() => send({ t: "emote", emote: e })}>
+                {EMOTE_ICON[e]}
+                <kbd>{i + 1}</kbd>
+              </button>
+            ))}
+          </div>
+          {view?.settings.throwables && (
+            <div className="emote-grid throws">
+              {THROWABLES.map((t) => (
+                <button key={t} className={`emote${throwing === t ? " on" : ""}`} title={`Throw ${t}`} onClick={() => setThrowing(throwing === t ? null : t)}>
+                  {THROW_ICON[t]}
+                </button>
+              ))}
+            </div>
+          )}
+          {throwing && (
+            <div className="throw-menu">
+              <div className="throw-title">Throw {THROW_ICON[throwing]} at…</div>
+              {targets.length === 0 && <div className="muted">Nobody to throw at</div>}
+              {targets.map(({ seat, m }) => (
+                <button
+                  key={seat}
+                  onClick={() => {
+                    send({ t: "throw", item: throwing, target: seat });
+                    setThrowing(null);
+                    setOpen(false);
+                  }}
+                >
+                  {m!.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

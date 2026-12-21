@@ -310,20 +310,20 @@ kbd {
   position: absolute !important;
   inset: 0;
 }
+/* Above every 3D label (drei <Html> uses z-index 0–40), so HUD pop-ups are never covered. */
 .hud {
   position: absolute;
   inset: 0;
+  z-index: 50;
   pointer-events: none;
 }
 .hud > *,
-.hud .bottom-left > *,
 .hud .bottom-center > *,
-.hud .bottom-right > * {
+.hud .bottom-mid > * {
   pointer-events: auto;
 }
-.hud .bottom-left,
 .hud .bottom-center,
-.hud .bottom-right {
+.hud .bottom-mid {
   pointer-events: none;
 }
 .topbar {
@@ -396,55 +396,85 @@ kbd {
   margin: 4px 0;
 }
 
-.bottom-left {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-}
+/* Bottom strip: [chat] [seat controls / action bar] [emotes]. It must stay inside SAFE.actionBar
+   (scene/framing.ts: 560 × 92 px at the bottom centre), the one rectangle seat badges keep out of. */
 .bottom-center {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: 12px;
   transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 560px;
+}
+.bottom-mid {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
-.bottom-right {
+
+/* chat and emote docks: round buttons with a pop-up above */
+.dock {
+  position: relative;
+  flex: none;
+}
+.dock-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 19px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s var(--pop), border-color 0.15s;
+}
+.dock-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--brass);
+}
+.dock-btn.on {
+  border-color: var(--amber);
+  background: rgba(242, 181, 75, 0.2);
+}
+.dock-count {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  animation: drop-in 0.2s var(--pop);
+}
+.dock-pop {
+  position: absolute;
+  bottom: 52px;
+  left: 0;
+  padding: 8px;
+  animation: rise 0.18s var(--pop);
+  z-index: 30;
+}
+.dock-pop.right {
+  left: auto;
+  right: 0;
 }
 
 /* chat */
 .chat {
-  width: 260px;
-  padding: 8px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: relative;
-}
-.chat.closed {
-  width: auto;
-  padding: 4px;
-}
-.chat-toggle {
-  position: absolute;
-  top: -14px;
-  right: -10px;
-  background: var(--glass-solid);
-  border: 1px solid var(--edge);
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-}
-.chat.closed .chat-toggle {
-  position: static;
 }
 .chat-log {
-  height: 92px;
+  height: 140px;
   overflow-y: auto;
   font-size: 13px;
   line-height: 1.4;
@@ -461,21 +491,37 @@ kbd {
 }
 
 /* emotes */
-.emote-bar {
+.emote-tray {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.emote-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
   gap: 2px;
-  padding: 5px;
-  position: relative;
-  align-items: center;
+}
+.emote-grid.throws {
+  border-top: 1px solid var(--edge);
+  padding-top: 6px;
+  grid-template-columns: repeat(5, 40px);
 }
 .emote {
+  position: relative;
   background: none;
   border: none;
-  font-size: 20px;
-  width: 34px;
-  height: 34px;
+  font-size: 21px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   transition: transform 0.12s var(--pop), background 0.12s;
+}
+.emote kbd {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  font-size: 8px;
+  padding: 0 2px;
 }
 .emote:hover {
   transform: scale(1.18) translateY(-2px);
@@ -484,21 +530,13 @@ kbd {
 .emote.on {
   background: rgba(242, 181, 75, 0.25);
 }
-.sep {
-  width: 1px;
-  height: 22px;
-  background: var(--edge);
-  margin: 0 4px;
-}
 .throw-menu {
-  position: absolute;
-  bottom: 50px;
-  right: 0;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
-  min-width: 170px;
+  max-width: 206px;
+  border-top: 1px solid var(--edge);
+  padding-top: 6px;
 }
 .throw-menu button {
   text-align: left;
@@ -511,15 +549,45 @@ kbd {
   border-color: var(--edge);
 }
 .throw-title {
+  grid-column: 1 / -1;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+.throw-menu button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* top-bar menu (Seat ▾) */
+.menu {
+  position: relative;
+}
+.menu-pop {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  z-index: 40;
+  animation: drop-in 0.18s var(--pop);
+}
+.menu-pop .btn {
+  text-align: left;
+}
+.btn.warn {
+  border-color: var(--amber);
+  color: var(--amber);
 }
 
 /* action bar */
 .action-bar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   animation: rise 0.22s var(--pop);
 }
@@ -544,8 +612,8 @@ kbd {
 .raise-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 3px 6px;
   background: var(--glass);
   border: 1px solid var(--edge);
   border-radius: 12px;
@@ -558,8 +626,8 @@ kbd {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(200, 161, 90, 0.3);
   border-radius: 8px;
-  padding: 5px 9px;
-  font-size: 12px;
+  padding: 3px 7px;
+  font-size: 11px;
   font-weight: 600;
 }
 .preset.on {
@@ -567,27 +635,28 @@ kbd {
   color: #2a1c1e;
 }
 .slider {
-  width: 220px;
+  width: 110px;
   accent-color: var(--amber);
   padding: 0;
   border: none;
   background: none;
 }
 .raise-input {
-  width: 92px;
+  width: 72px;
+  padding: 2px 6px;
   font-family: var(--serif);
-  font-size: 16px;
+  font-size: 14px;
   text-align: right;
 }
 .main-row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 .act {
-  min-width: 140px;
-  padding: 14px 22px;
-  border-radius: 14px;
-  font-size: 17px;
+  min-width: 128px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 16px;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
@@ -644,8 +713,9 @@ kbd {
 /* seat badges (drei Html) */
 .badge {
   position: relative;
-  min-width: 108px;
-  padding: 6px 12px 6px 12px;
+  min-width: 96px;
+  max-width: 112px;
+  padding: 4px 9px;
   text-align: center;
   background: var(--glass);
   border: 1px solid var(--edge);
@@ -671,7 +741,14 @@ kbd {
 .badge-name {
   font-weight: 600;
   font-size: 13px;
-  max-width: 150px;
+  line-height: 1.3;
+  max-width: 94px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.badge-name-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -680,6 +757,7 @@ kbd {
   margin-right: 4px;
 }
 .bot {
+  flex: none;
   font-size: 9px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -702,7 +780,10 @@ kbd {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-top: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   animation: drop-in 0.2s var(--pop);
 }
 .badge-status {
@@ -1159,10 +1240,7 @@ kbd {
     grid-template-rows: 40vh 1fr;
     overflow-y: auto;
   }
-  .chat {
-    width: 220px;
-  }
-  .blinds,
+    .blinds,
   .brand {
     display: none;
   }

@@ -55,6 +55,7 @@ function TopBar() {
           }}
         />
       </label>
+      <SeatMenu />
       <button className="btn ghost" onClick={() => useUi.getState().set({ creatorOpen: true })}>
         Character
       </button>
@@ -164,20 +165,103 @@ function BuyInDialog() {
   );
 }
 
-function SeatControls() {
+/** Rebuy rules shared by the seat menu and the busted prompt. */
+function useSeat() {
   const view = useApp((s) => s.view);
-  const send = useApp((s) => s.send);
-  const [rebuy, setRebuy] = useState<number | null>(null);
   if (!view) return null;
   const me = view.members.find((m) => m.id === view.you);
   if (!me || me.seat === null) return null;
   const s = view.settings;
+  const canRebuy = s.rebuys !== "never" && (s.rebuys === "anytime" || me.stack === 0) && me.stack < s.maxBuyIn && (s.maxRebuys === 0 || me.rebuys < s.maxRebuys);
+  return { view, me, s, canRebuy };
+}
+
+function RebuyButton({ primary, label }: { primary?: boolean; label: string }) {
+  const seat = useSeat();
+  const send = useApp((s) => s.send);
+  const [rebuy, setRebuy] = useState<number | null>(null);
+  if (!seat?.canRebuy) return null;
+  const { me, s } = seat;
+  if (rebuy === null)
+    return (
+      <button className={`btn${primary ? " primary" : " ghost"}`} onClick={() => setRebuy(Math.max(s.minBuyIn, Math.min(s.maxBuyIn - me.stack, s.startingStack)))}>
+        {label}
+      </button>
+    );
+  return (
+    <span className="rebuy-row">
+      <input type="number" min={1} max={s.maxBuyIn - me.stack} value={rebuy} onChange={(e) => setRebuy(Math.trunc(Number(e.target.value)))} />
+      <button
+        className="btn primary small"
+        onClick={() => {
+          send({ t: "rebuy", amount: rebuy });
+          setRebuy(null);
+        }}
+      >
+        Add chips
+      </button>
+      <button className="btn ghost small" onClick={() => setRebuy(null)}>
+        ✕
+      </button>
+    </span>
+  );
+}
+
+/** Top-bar menu for things you do to your seat between hands: top up, sit out, stand up. */
+function SeatMenu() {
+  const seat = useSeat();
+  const send = useApp((s) => s.send);
+  const [open, setOpen] = useState(false);
+  if (!seat) return null;
+  const { view, me } = seat;
+  const complete = !view.hand || view.hand.complete;
+  return (
+    <div className="menu">
+      <button className={`btn ghost${open ? " on" : ""}${me.sittingOut ? " warn" : ""}`} onClick={() => setOpen(!open)}>
+        {me.sittingOut ? "Sitting out" : "Seat"} ▾
+      </button>
+      {open && (
+        <div className="menu-pop panel" onMouseLeave={() => setOpen(false)}>
+          {!me.busted && <RebuyButton label="Top up chips" />}
+          {!me.busted && (
+            <button
+              className="btn ghost"
+              onClick={() => {
+                send({ t: "sitOut", value: !me.sittingOut });
+                setOpen(false);
+              }}
+            >
+              {me.sittingOut ? "I'm back" : "Sit out"}
+            </button>
+          )}
+          <button
+            className="btn ghost"
+            onClick={() => {
+              if (complete || confirm("Stand up? You will fold this hand.")) send({ t: "stand" });
+              setOpen(false);
+            }}
+          >
+            Stand up
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Buttons that only make sense at one moment: after a hand, or when you're out of chips. They
+ * share the bottom centre with the action bar, which is hidden at those moments. */
+function SeatControls() {
+  const seat = useSeat();
+  const send = useApp((s) => s.send);
+  if (!seat) return null;
+  const { view, me, s } = seat;
   const hand = view.hand;
-  const complete = !hand || hand.complete;
   const inHand = hand?.players.some((p) => p.seat === me.seat);
   const canShow = s.allowShowCards && hand?.complete && inHand && !hand.revealed.some((r) => r.seat === me.seat) && !view.shown.some((x) => x.seat === me.seat);
   const canRabbit = s.rabbitHunt && hand?.complete && hand.board.length < 5 && !view.rabbit;
-  const canRebuy = s.rebuys !== "never" && (s.rebuys === "anytime" || me.stack === 0) && me.stack < s.maxBuyIn && (s.maxRebuys === 0 || me.rebuys < s.maxRebuys);
+  const sittingOut = me.sittingOut && !me.busted;
+  if (!canShow && !canRabbit && !me.busted && !sittingOut) return null;
   return (
     <div className="seat-controls">
       {canShow && (
@@ -191,41 +275,12 @@ function SeatControls() {
         </button>
       )}
       {me.busted && <span className="busted-note">You're out of chips.</span>}
-      {canRebuy &&
-        (rebuy === null ? (
-          <button className={`btn${me.busted ? " primary" : " ghost"}`} onClick={() => setRebuy(Math.max(s.minBuyIn, Math.min(s.maxBuyIn - me.stack, s.startingStack)))}>
-            Rebuy
-          </button>
-        ) : (
-          <span className="rebuy-row panel">
-            <input type="number" min={1} max={s.maxBuyIn - me.stack} value={rebuy} onChange={(e) => setRebuy(Math.trunc(Number(e.target.value)))} />
-            <button
-              className="btn primary small"
-              onClick={() => {
-                send({ t: "rebuy", amount: rebuy });
-                setRebuy(null);
-              }}
-            >
-              Add chips
-            </button>
-            <button className="btn ghost small" onClick={() => setRebuy(null)}>
-              ✕
-            </button>
-          </span>
-        ))}
-      {!me.busted && (
-        <button className="btn ghost" onClick={() => send({ t: "sitOut", value: !me.sittingOut })}>
-          {me.sittingOut ? "I'm back" : "Sit out"}
+      {me.busted && <RebuyButton primary label="Rebuy" />}
+      {sittingOut && (
+        <button className="btn primary" onClick={() => send({ t: "sitOut", value: false })}>
+          I'm back
         </button>
       )}
-      <button
-        className="btn ghost"
-        onClick={() => {
-          if (complete || confirm("Stand up? You will fold this hand.")) send({ t: "stand" });
-        }}
-      >
-        Stand up
-      </button>
     </div>
   );
 }
@@ -293,14 +348,13 @@ export function Hud() {
       <CenterNotice />
       <ResultBanner />
       <Toasts />
-      <div className="bottom-left">
-        <Chat />
-      </div>
+      {/* One strip at the bottom centre: the HUD-safe rectangle SAFE.actionBar in scene/framing.ts. */}
       <div className="bottom-center">
-        <SeatControls />
-        <ActionBar />
-      </div>
-      <div className="bottom-right">
+        <Chat />
+        <div className="bottom-mid">
+          <SeatControls />
+          <ActionBar />
+        </div>
         <EmoteBar />
       </div>
       <BuyInDialog />

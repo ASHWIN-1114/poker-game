@@ -129,14 +129,20 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
         <TimerRing seat={seat} />
         <div className="badge-name">
           {member.isHost && <span className="crown" title="Host">♛</span>}
-          {member.name}
+          <span className="badge-name-text" title={member.name}>{member.name}</span>
           {member.isBot && <span className="bot">bot</span>}
         </div>
         <div className="badge-stack">
           <CountUp value={st.stack} />
         </div>
-        {status ? <div className="badge-status">{status}</div> : action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>}
-        {st.handName && st.inHand && !st.folded && <div className="badge-hand">{st.handName}</div>}
+        {/* One line under the stack, so the badge stays a fixed, small size (BADGE_HALF in framing.ts). */}
+        {status ? (
+          <div className="badge-status">{status}</div>
+        ) : st.handName && st.inHand && !st.folded ? (
+          <div className="badge-hand">{st.handName}</div>
+        ) : (
+          action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
+        )}
       </div>
     </Html>
   );

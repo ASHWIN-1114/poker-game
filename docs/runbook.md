@@ -15,7 +15,7 @@ Open http://localhost:5173, make a character, **Create a room**, then **Sit here
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (167 unit tests: engine, server, client), `npm run typecheck`.
+Tests: `npm test` (177 unit tests: engine, server, client), `npm run typecheck`.
 
 Other URL flags: `?look` opens the look test (keys 1–3, H hides UI; throwaway, deleted in plan 1.4).
 
@@ -91,13 +91,13 @@ apps/client/src
 | `scene/Scene.tsx` | Canvas, lights, limited camera (V / double-click resets), post-processing, `?perf` |
 | `scene/framing.ts` | Camera fit per screen size and seat count; `SAFE` = the HUD safe zones (contract with the HUD layout). Tested in `test/framing.test.ts` |
 | `scene/Fx.tsx` | Chat bubbles, emotes, throwables |
-| `hud/*` | Top bar, action bar, chat + emotes, host panel + ledger, dialogs, banner, toasts |
+| `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/*` | Home (create/join) and character creator with live preview |
 | `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room) |
 | `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
 | `apps/client/src/looktest/` | Throwaway `?look` scene for choosing the art direction (plan 1.2) |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
-| `e2e/shots.mcp.js` | Screenshot pass at the plan 2.7 sizes |
+| `e2e/shots.mcp.js` | Screenshot pass at the plan 2.7 sizes; reports badge/strip overlaps and console errors per shot |
 
-Tests: `npm test` runs engine, server and client tests (167).
+Tests: `npm test` runs engine, server and client tests (177).
