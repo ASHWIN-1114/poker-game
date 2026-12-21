@@ -81,6 +81,7 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `npm run dev`: room server (wrangler, :8787) + client (vite, :5173; proxies `/api` to 8787)
 - `npm test`: all unit tests (vitest). One file: `npx vitest run packages/engine/test/hand.test.ts`;
   one test: add `-t "side pots"`
+- `npm run asset -- <name>`: build a 3D model from `tools/assets/assets.json` (Blender + gltf-transform; runbook "Assets")
 - `npm run typecheck`: typecheck every workspace. `npm run build`: client production build
 - Deploy (later): `npm run build`, then `npm run deploy -w @poker/server` (serves `apps/client/dist`)
 

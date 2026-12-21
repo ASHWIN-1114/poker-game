@@ -1,0 +1,133 @@
+// One command from a source model to an optimised glTF in the game (plan 1.5):
+//
+//   npm run asset -- <name> [<name> ...]     (no name: every asset in assets.json)
+//   npm run asset -- <name> --ktx2           GPU-compressed textures (needs the `ktx` tool on PATH)
+//
+// For each asset in tools/assets/assets.json:
+//   1. fetch the source into tools/assets/.cache/<name>/ (Poly Haven API, or a local file path)
+//   2. check its licence is allowed and docs/credits.md has its credit line (else stop)
+//   3. Blender (tools/blender/prep_prop.py): bake transforms, stand it on the floor, export .glb
+//   4. gltf-transform: dedup, prune, weld, flatten + join (fewer draw calls), textures resized and
+//      re-encoded (WebP, or KTX2 with --ktx2), meshopt geometry compression
+//   5. check the budget (tris, materials, texture size) and write
+//      apps/client/public/assets/models/<name>.glb
+// The game loads it with scene/Prop.tsx (meshopt decoder, styled placeholder if it fails).
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join as pjoin, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { dedup, flatten, join, meshopt, prune, textureCompress, weld } from "@gltf-transform/functions";
+import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import sharp from "sharp";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const MANIFEST = pjoin(ROOT, "tools/assets/assets.json");
+const CACHE = pjoin(ROOT, "tools/assets/.cache");
+const OUT = pjoin(ROOT, "apps/client/public/assets/models");
+const CREDITS = pjoin(ROOT, "docs/credits.md");
+const BLENDER = process.env.BLENDER || "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe";
+const LICENSES = ["CC0", "CC-BY-4.0"]; // art-direction §10.5; CC BY needs its credit line, like every asset
+
+const fail = (msg) => {
+  console.error(`asset: ${msg}`);
+  process.exit(1);
+};
+
+async function fetchTo(url, path) {
+  if (existsSync(path)) return;
+  const r = await fetch(url, { headers: { "User-Agent": "poker-game-asset-build" } });
+  if (!r.ok) fail(`download failed ${r.status}: ${url}`);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, Buffer.from(await r.arrayBuffer()));
+}
+
+/** Fetch the source files; returns the path of the model file to import. */
+async function source(name, src) {
+  const dir = pjoin(CACHE, name);
+  if (src.polyhaven) {
+    const res = src.res || "1k";
+    const r = await fetch(`https://api.polyhaven.com/files/${src.polyhaven}`, { headers: { "User-Agent": "poker-game-asset-build" } });
+    if (!r.ok) fail(`Poly Haven has no "${src.polyhaven}" (${r.status})`);
+    const g = (await r.json()).gltf?.[res]?.gltf;
+    if (!g) fail(`Poly Haven "${src.polyhaven}" has no ${res} glTF`);
+    const main = pjoin(dir, g.url.split("/").pop());
+    await fetchTo(g.url, main);
+    for (const [rel, f] of Object.entries(g.include ?? {})) await fetchTo(f.url, pjoin(dir, rel));
+    return main;
+  }
+  if (src.file) {
+    const p = resolve(ROOT, src.file);
+    if (!existsSync(p)) fail(`${name}: source file not found: ${src.file}`);
+    return p;
+  }
+  fail(`${name}: source needs "polyhaven" or "file"`);
+}
+
+function stats(doc) {
+  let tris = 0;
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives()) {
+      const idx = prim.getIndices();
+      tris += (idx ? idx.getCount() : prim.getAttribute("POSITION").getCount()) / 3;
+    }
+  const textures = doc.getRoot().listTextures().map((t) => ({ name: t.getName() || t.getURI(), size: t.getSize() ?? [0, 0], mime: t.getMimeType() }));
+  // GPU memory once decoded: RGBA8 + mipmaps (KTX2 stays ~4-8x smaller on the GPU).
+  const gpu = textures.reduce((a, t) => a + t.size[0] * t.size[1] * 4 * 1.33, 0);
+  const draws = doc.getRoot().listMeshes().reduce((a, m) => a + m.listPrimitives().length, 0);
+  return { tris, materials: doc.getRoot().listMaterials().length, textures, gpu, draws };
+}
+
+async function build(name, entry, ktx2) {
+  console.log(`\n${name}: ${entry.use ?? ""}`);
+  if (!LICENSES.includes(entry.license)) fail(`${name}: licence "${entry.license}" is not allowed (${LICENSES.join(", ")})`);
+  if (!entry.credit || !readFileSync(CREDITS, "utf8").includes(entry.credit))
+    fail(`${name}: add a line to docs/credits.md containing ${JSON.stringify(entry.credit)} first`);
+
+  const src = await source(name, entry.source);
+  const prepped = pjoin(CACHE, name, "_prepped.glb");
+  const r = spawnSync(BLENDER, ["-b", "--factory-startup", "-P", pjoin(ROOT, "tools/blender/prep_prop.py"), "--", src, prepped, JSON.stringify(entry.prep ?? {})], { encoding: "utf8" });
+  for (const line of (r.stdout + r.stderr).split("\n")) if (/prep_prop|Error|Traceback/.test(line)) console.log("  " + line.trim());
+  if (r.status !== 0 || !existsSync(prepped)) fail(`${name}: Blender step failed (set BLENDER= if Blender lives elsewhere)`);
+
+  await MeshoptEncoder.ready;
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
+  const doc = await io.read(prepped);
+  const b = entry.budget ?? {};
+  const size = b.textureSize ?? 1024;
+  await doc.transform(dedup(), prune(), weld(), flatten(), join(), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
+  mkdirSync(OUT, { recursive: true });
+  const out = pjoin(OUT, `${name}.glb`);
+  if (ktx2) {
+    const tmp = pjoin(CACHE, name, "_joined.glb");
+    await io.write(tmp, doc);
+    try {
+      execFileSync("ktx", ["--version"], { stdio: "ignore" });
+    } catch {
+      fail("--ktx2 needs the `ktx` tool from KTX-Software 4.4+ on PATH (github.com/KhronosGroup/KTX-Software/releases)");
+    }
+    execFileSync("npx", ["gltf-transform", "optimize", tmp, out, "--compress", "meshopt", "--texture-compress", "ktx2", "--texture-size", String(size)], { stdio: "inherit", shell: true });
+  } else {
+    await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+    await io.write(out, doc);
+  }
+
+  const s = stats(await io.read(out));
+  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  console.log(`  ${s.tris} tris, ${s.draws} draw calls, ${s.materials} materials, ${s.textures.length} textures (max ${Math.max(0, ...s.textures.map((t) => Math.max(...t.size)))} px, ~${(s.gpu / 2 ** 20).toFixed(1)} MB on the GPU), file ${kb(statSync(out).size)}`);
+  const over = [];
+  if (b.tris && s.tris > b.tris) over.push(`${s.tris} tris > ${b.tris}`);
+  if (b.materials && s.materials > b.materials) over.push(`${s.materials} materials > ${b.materials}`);
+  if (s.textures.some((t) => Math.max(...t.size) > size)) over.push(`a texture is larger than ${size} px`);
+  if (over.length) fail(`${name}: over budget: ${over.join("; ")}`);
+  console.log(`  -> apps/client/public/assets/models/${name}.glb`);
+}
+
+const args = process.argv.slice(2);
+const ktx2 = args.includes("--ktx2");
+const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
+delete manifest.$comment;
+const names = args.filter((a) => !a.startsWith("--"));
+for (const n of names) if (!manifest[n]) fail(`no asset "${n}" in tools/assets/assets.json`);
+for (const n of names.length ? names : Object.keys(manifest)) await build(n, manifest[n], ktx2);

@@ -1,0 +1,11 @@
+{
+  "$comment": "Every 3D asset the game ships. `npm run asset -- <name>` builds one (no name: all). See docs/runbook.md 'Assets'. Each entry needs a line in docs/credits.md that contains its `credit` text, or the build fails.",
+  "wine_bottles": {
+    "source": { "polyhaven": "wine_bottles_01", "res": "1k" },
+    "license": "CC0",
+    "credit": "Poly Haven, \"Wine Bottles 01\"",
+    "use": "back-bar shelf (Ring 3)",
+    "prep": { "ground": true, "center": true },
+    "budget": { "tris": 30000, "materials": 9, "textureSize": 256 }
+  }
+}

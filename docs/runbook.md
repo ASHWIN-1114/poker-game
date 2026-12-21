@@ -34,6 +34,20 @@ Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\b
   `src/audio/sprite.ts` from the CC0 sources (its header lists the folder layout; `docs/credits.md` the URLs).
   Uses Blender's `aud`, so no ffmpeg is needed. Add `--factory-startup`.
 
+### Assets (3D models, plan 1.5)
+`npm run asset -- <name>` (no name: all) builds one model from `tools/assets/assets.json` into
+`apps/client/public/assets/models/<name>.glb`: fetch (Poly Haven API, or a local `file`) into `tools/assets/.cache/`
+(gitignored) → licence + `docs/credits.md` check (it stops if the credit line is missing) → Blender
+`tools/blender/prep_prop.py` (bake transforms, stand on the floor, centre, scale) → gltf-transform (dedup, prune, weld,
+flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → budget check (tris, materials, texture px).
+- **Add an asset:** a credits line first, then an entry: `source`, `license` (CC0 or CC-BY-4.0), `credit` (text that
+  appears in the credits line), `use`, `prep` (`ground`, `center`, `scale`, `keep`), `budget`.
+- **Names:** lower_snake_case, what it is (`wine_bottles`, `club_chair`), never the source's id.
+- **In the game:** `<Prop name="…" size={[w, h, d]} />` (`scene/Prop.tsx`): meshopt decoder, a placeholder block of
+  that size while loading or if it fails. Keep props outside `<StaticMerge>` (it merges once, at mount).
+- **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
+  is the default (decision 44). `BLENDER=` overrides the Blender path.
+
 ### Gotcha: room codes
 Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TEST1` silently shows Home.
 
@@ -110,6 +124,7 @@ apps/client/src
 | `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/*` | Home (create/join) and character creator with live preview |
 | `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room), `chips.ts` (exact chip breakdown and side-pot split, pure, `test/chips.test.ts`) |
+| `scene/Prop.tsx` | Draws a built model (`/assets/models/<name>.glb`) with a placeholder on load/failure |
 | `audio/sfx.ts` | Sound engine (Howler): `play(name, size)`, `getMix`/`setMix`/`onMix`; one sprite of effects + music cues, loads after the first click |
 | `audio/mixer.ts` | Pure mix rules: recipes per sound, `potWeight`, variants, voice caps, saved mix (`test/audio.test.ts`) |
 | `audio/synth.ts`, `audio/sprite.ts` | Synth all-in thump + fail-safe for every sound; generated sprite offsets (don't edit) |

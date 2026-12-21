@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
+import { Prop } from "./Prop";
 import { StaticMerge } from "./StaticMerge";
 import { stadiumShape } from "./Table";
 
@@ -498,6 +499,8 @@ export function Room() {
       <Armchair position={[3.9, FLOOR_Y, -0.1]} rotation={-Math.PI / 2 + 0.3} />
       <DistantTable />
       </StaticMerge>
+      {/* Built assets (npm run asset): three bottles on the bar counter. */}
+      <Prop name="wine_bottles" size={[0.68, 0.33, 0.08]} position={[-1.1, FLOOR_Y + 1.06, ROOM.back + 0.8]} rotation={[0, 0.25, 0]} />
       {/* warm practical light from the bar and sconces */}
       <pointLight position={[0, 1.4, ROOM.back + 0.9]} color="#F2B54B" intensity={4} distance={6} decay={2} />
       <pointLight position={[-ROOM.x + 0.5, 1.4, -1]} color="#F2B54B" intensity={2.5} distance={5} decay={2} />
