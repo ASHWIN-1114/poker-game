@@ -34,16 +34,20 @@ Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\b
 ### Gotcha: room codes
 Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TEST1` silently shows Home.
 
-## How to test a milestone (CLAUDE.md asks for real-browser checks)
+## Browser checks (Playwright MCP)
 
-1. Start the servers (above).
-2. With the Playwright MCP: `browser_run_code_unsafe` with `filename: e2e/multitab.mcp.js` (set `PORT` at
-   the top; it picks a fresh room code itself). It seats 3 players in isolated contexts, plays hands, and saves
-   `.playwright-mcp/multi-<n>-p<i>.png`. **Read the screenshots**, don't only trust the log.
-3. Close the extra contexts afterwards (the script closes old ones at start); several WebGL contexts make the
-   software renderer crawl.
-4. Size check: `e2e/shots.mcp.js` (same way) takes 3/8/12 players at five laptop sizes into `docs/shots/framing/`. Run it once per finished task; while working, check one size. Side pots: `e2e/sidepots.mcp.js` (set `ONLY` for one size).
-5. Screenshots must go under the repo (the MCP refuses paths outside it); `.playwright-mcp/` is git-ignored.
+When to run which is in `docs/plan.md` "How much to test"; most changes need no browser at all.
+
+1. Start the servers (above). Each script sets `PORT` at the top (5173) and picks a fresh room code.
+2. Run with `browser_run_code_unsafe` and `filename: e2e/<script>`:
+   - `shots.mcp.js`: `MODE = 'quick'` (8/12 players × 1280×720, 1920×1080) or `'full'` (3/8/12 × five
+     sizes), into `docs/shots/framing/`. Reports overlaps, timeouts and console errors per shot.
+   - `sidepots.mcp.js`: forces side pots with short-stacked bots; checks pills add up and don't overlap,
+     and that the banner never sits over your turn. One size by default (`ONLY`).
+   - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
+3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
+   git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
+4. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
 
 ## How the code is layered (and enforced)
 
@@ -100,7 +104,7 @@ apps/client/src
 | `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
-| `e2e/shots.mcp.js` | Screenshot pass at the plan 2.7 sizes; reports badge/strip overlaps and console errors per shot |
+| `e2e/shots.mcp.js` | Screenshot pass, quick (2 sizes) or full (5 sizes); reports overlaps and console errors per shot |
 | `e2e/sidepots.mcp.js` | Forces side pots (3 short-stacked bots, raise every turn); checks pill overlap and that pills add up to the pot |
 
 Tests: `npm test` runs engine, server and client tests (195).

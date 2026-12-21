@@ -1,7 +1,9 @@
-// Screenshot pass at laptop sizes (plan.md task 2.7 grows this). Paste into the Playwright MCP tool
-// `browser_run_code_unsafe` (filename: e2e/shots.mcp.js). One host tab plus bots, for each table
-// size in TABLES; at each viewport it saves a mid-hand shot (board out, your turn or waiting) and a
-// result shot (banner) to OUT/<players>p-<w>x<h>-<phase>.jpg. Set PORT and OUT at the top.
+// Screenshot pass at laptop sizes. Paste into the Playwright MCP tool `browser_run_code_unsafe`
+// (filename: e2e/shots.mcp.js). One host tab plus bots, for each table size; at each viewport it saves
+// a mid-hand shot and a result shot (banner) to OUT/<players>p-<w>x<h>-<phase>.jpg.
+// MODE 'quick' (default, end of a visual task, ~3 min): 8 and 12 players at 1280×720 and 1920×1080.
+// MODE 'full' (end of a phase or milestone, ~8 min): 3/8/12 players at all five sizes.
+// When to run which: docs/plan.md "How we work".
 // It also measures the layout on every shot and reports problems: a seat badge overlapping the bottom
 // strip (chat, action bar, emotes) or another badge, the strip being bigger than SAFE.actionBar
 // (scene/framing.ts), anything off screen, and console errors.
@@ -9,8 +11,9 @@ async (page) => {
   const PORT = 5173;
   const BAR = { w: 560, h: 92 }; // SAFE.actionBar in scene/framing.ts (half-width 280)
   const OUT = 'docs/shots/framing';
-  const TABLES = [3, 8, 12];
-  const SIZES = [[1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1920, 1200]];
+  const MODE = 'quick';
+  const TABLES = MODE === 'full' ? [3, 8, 12] : [8, 12];
+  const SIZES = MODE === 'full' ? [[1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1920, 1200]] : [[1280, 720], [1920, 1080]];
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = () => 'SH' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');
   const profile = { name: 'Ashwin', avatar: { body: "regular", skin: 2, head: "oval", eyes: "sharp", eyeColor: "#3B2A1E", brows: "bold", mouth: "smirk", extras: "moustache", hair: "side", hairColor: "#1F1A17", hat: "none", outfit: "waistcoat", outfitColor: "#6B2E2A", accentColor: "#C8A15A", accessory: "bowtie" } };

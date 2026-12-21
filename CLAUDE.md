@@ -66,7 +66,8 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - Plan before big features (Plan mode). Build in small milestones, and end each one
   with something playable.
 - Check each milestone in a real browser with Playwright, using several tabs as
-  different players. Look at screenshots, not just test output.
+  different players. Look at screenshots, not just test output. Between milestones, test
+  only as much as `docs/plan.md` "How much to test" says (unit tests first, few browser runs).
 - Use Context7 for library docs instead of guessing APIs.
 - `docs/plan.md` is the control file: read its MARKER first in a new session. Update the task box,
   marker and session log after every finished task, and on "stop" (finish the small step or revert,
@@ -91,7 +92,7 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
   `runbook.md` (run/test/code map), `art-direction.md` (v2 look, draft until the plan 1.6 slice),
   `credits.md`, `shots/` (screenshots)
-- `e2e/multitab.mcp.js`: 3-player browser check; `e2e/shots.mcp.js`: screenshots at laptop sizes (Playwright MCP)
+- `e2e/`: Playwright MCP scripts: `shots.mcp.js` (laptop sizes, quick/full), `sidepots.mcp.js`, `multitab.mcp.js` (3 tabs)
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 
 ## Keep this file lean

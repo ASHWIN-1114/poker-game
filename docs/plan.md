@@ -21,7 +21,7 @@
 |---|---|
 | **Current task** | 2.6 HUD at 720p (next, not started) |
 | **State** | 2.1–2.5 done; 200 tests and typecheck green; full `shots.mcp.js` pass (3/8/12 players × 5 sizes) clean: layout ok, no timeouts, **zero console errors**. 2.5: the next deal waits for the client's show (`protocol/timing.ts` `T` + `handEndShowMs`, used by `room.ts`); the banner clears on a new hand; your buttons appear only once the table shows the hand; drei `<Html>` errors fixed (`scene/Label.tsx`, memoised `TableScene`). Table cap is now 12 seats (`MAX_SEATS` in protocol, decision 41) |
-| **Next action** | 2.6: check the host panel, ledger, dialogs and toasts at 1280×720; also fix the far-seat bet label overlapping the "Pot" label (seen in `docs/shots/framing/12p-1280x720-hand.jpg`, top-middle seat). Then 2.7. Checks: one size while working, full `shots.mcp.js` once at the end |
+| **Next action** | 2.6: check the host panel, ledger, dialogs and toasts at 1280×720; also fix the far-seat bet label overlapping the "Pot" label (seen in `docs/shots/framing/12p-1280x720-hand.jpg`, top-middle seat). Then 2.7. Checks: one size while working, `shots.mcp.js` quick once at the end (see "How much to test") |
 | **Waiting on you** | Nothing blocking. Optional: look at the new hero cards, board cards and bottom bar (F1, F2, F5 are waiting for you to see them) |
 | **Last updated** | 2026-12-21, session 5 |
 
@@ -79,7 +79,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **2.4 Exact chips.** Denomination breakdown that adds up exactly (unit-tested); stacks never sink; pot grows as chips arrive; label always matches; side pots as separate stacks.
 - [x] **2.5 Smooth animation.** Also: the result banner (3.2 s) can overlap your next turn; and fix the older console error: drei `<Html>` labels unmounting under React 19 (`removeChild` / "synchronously unmount a root") on page load and on sitting down. Reproduce "too fast and buggy" first, then tune `director/timing.ts` and `scene/motion.ts`: eased, anticipation and settle, no overlap within a seat, catch-up without jumps. *Done when:* 20 hands with bots and 3 tabs show no pops, double-plays or stuck chips.
 - [~] **2.6 HUD layout.** Fixed homes on a grid for action bar, chat, emotes, seat controls, top bar. Chat/emotes collapse and never cover buttons or badges. *Done in 2.1:* bottom strip, Seat menu, compact badges, HUD above 3D labels. *Left:* host panel, ledger, dialogs and toasts checked at 720p; top bar at 1280 with long room names.
-- [ ] **2.7 Size checks.** Screenshot pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check). Runs after every visual task. (`e2e/shots.mcp.js` already covers most of it.)
+- [ ] **2.7 Size checks.** End-of-phase `shots.mcp.js` full pass at 1280×720, 1366×768, 1536×864, 1920×1080, 1920×1200 (+ one phone check) and `multitab.mcp.js`; fix whatever it finds. (Visual tasks in between use the quick mode.)
 
 ### Phase 3: Sound (fixes F8)
 - [ ] **3.1** Source CC0 sounds per the v2 palette: card and chip foley by weight, UI, room tone with distant murmur, rain on the window, bar glass clinks, a jazz trio loop in layers (piano, brushes, upright bass); log in credits.md (Y3 if blocked).
@@ -133,13 +133,25 @@ Full feature list and game-feel tables are in [design.md](design.md) §1, §3, �
 ## How we work (rules for every session)
 
 **A task is done when:**
-1. It works in a real browser: Playwright with several tabs as different players, at the 2.7 sizes, and
-   **the screenshots are looked at**.
+1. It's checked at the right level (below), and any screenshots taken are **looked at**.
 2. `npm test` and `npm run typecheck` pass, including the layer rules and the director-vs-server chip check
    (never weaken them to make a change pass).
 3. It's committed with a clear message.
 4. This file is updated (task box, marker, session log line); the feedback point is closed if answered;
    a decision is logged in decisions.md if one was made.
+
+**How much to test** (unit tests are cheap, browser runs are slow, so lean on the first):
+
+| Change | Check |
+|---|---|
+| Rules, server, protocol, maths, docs | `npm test` + typecheck only. **No browser.** |
+| Visual, while working | One size (1280×720), one tab, one short run. Write a unit test for anything measurable instead |
+| Visual task finished | `shots.mcp.js` with `MODE = 'quick'` (8/12 players × 1280×720 and 1920×1080) |
+| Phase or milestone finished | `shots.mcp.js` `MODE = 'full'` (3/8/12 × five sizes) + `multitab.mcp.js` (3 real tabs) |
+| Pot or chip layout changed | `sidepots.mcp.js` (one size by default) |
+
+Get a check script right before running it (read the selectors, dry-run the setup once); never rerun a
+browser check that already passed for the same code.
 
 **Order:** top to bottom; if a task is blocked on you, skip to the next unblocked one and say so in the
 marker. Phases 2–3 don't depend on the look, so they run while Phase 1 waits for you.
@@ -158,13 +170,7 @@ design-changing decisions.
 - **S2** (2026-12-21): Velvet Room client: table, characters, director, HUD, lobby, placeholder sounds. 3-tab check played full hands.
 - **S3** (2026-12-21): Your review (feedback.md F1–F13). Plan rewritten as control file. Restructure 0.4 (layer rules, pure director script, rebuy bug fixed). 0.3 baseline shots. 1.1 references and 1.2 three directions with `?look`. Waiting on Y2.
 - **S4** (2026-12-21): 2.1 started: pure camera fit (`scene/framing.ts`, 54 tests, 167 total). Good at 1536+; 720p with 9+ seats limited by the action bar. Stopped at your request.
-- **S5** (2026-12-21): Docs refresh: plan split into "road to M1" (Phases 0–6, detailed) and "after M1" (Phases 7–12, condensed); look-references.md merged into look-directions.md; runbook and CLAUDE.md map updated. No code changes; 167 tests green.
-- **S5, later**: 2.1 done: compact two-row action bar with chat/emote dock buttons in one bottom strip, Seat ▾ menu in the top bar, one-line badges, HUD stacked above 3D labels, throw targets in a grid. `shots.mcp.js` measures overlaps and console errors. 177 tests green; 30/30 shots layout ok. Next: 2.2.
-- **S5, later**: 2.2 done: hero hand layer (pop, flip, hover lift, showdown glow, fold drop), nameplate badge, hero zone in the camera fit and in `shots.mcp.js` (auto-rebuy confirmed working). 182 tests green; 30/30 layout ok. Next: 2.3.
-- **S5, later**: You rejected all three tabletop looks (F14): realistic cozy casino, stylized modelled characters (not Roblox-like), a detailed complete room. Look test deleted; `art-direction.md` rewritten as v2 draft; Phases 1, 4 and 5 replanned around a vertical slice, modelled and rigged characters, a baked room and Blender tooling. Waiting on Y2 (character source, budget). Next: 2.3.
-- **S5, later**: Y2 answered ($0, Claude picks). Decision 40: test Quaternius base characters vs MPFB humans in the slice, Quaternius animation library for both. Asked to install Blender via winget (Y5).
-- **S5, later**: art-direction.md replaced with your restructured v2 (hard rules incl. one theme file and fail-safe assets, MVP vs polish rings, pipeline boundary, budget table), aligned with decision 40. Plan 1.6, 4.1, 4.3–4.5 updated to match. Blender install started (Y5 approved).
-- **S5, later**: Blender 5.3.1 installed (winget). 2.3 done: board cards 1.4×, jumbo-index faces, winning-five rim + lift, losers dimmed; card floors in `framing.test.ts` raised to ≥ 44 px (≤ 10 seats) / ≥ 38 px (15). Checked at 1280×720 (8p) and 1920×1080 (3p). Next: 2.4.
+- **S5** (2026-12-21): Docs refresh (road to M1 vs after M1). 2.1 bottom strip, Seat menu, one-line badges; 2.2 hero hand layer; 2.3 bigger board cards. You rejected the three tabletop looks (F14): art direction v2 (cozy casino, modelled stylized characters, complete room); decisions 37–40 ($0, CC0 sources compared in the slice); Blender 5.3.1 installed.
 - **S5, end**: 2.4 nearly done (exact `chipBreakdown`, `splitPot`, growing pot, side-pot piles and labels; 194 tests). Stopped at your request before the label-spacing fix. Forced-side-pot check: Playwright MCP `browser_run_code_unsafe`: new context 1366×768, sit, Add bot ×3, Host → `.player-row` inputs Adjust −992/−986/−970 for the bots, Start, loop clicking `.act.raise` (else check/call) and screenshot when `.side-pot-pill` count > 1. Dev servers for checks ran on 8788/5180 (someone else's were on 8787/5173); all stopped.
 - **S6**: 2.4 done: side-pot piles spaced by count (`potPileGap`, `potPileColumns`, tested), pills staggered, pot label lifted; new `e2e/sidepots.mcp.js` (re-short-stacks the bots each hand). Full shots pass: layout ok. You asked what the repeated browser runs are: now full passes only at the end of a task.
 - **S6, later**: 2.5 done: next deal waits for the client's end-of-hand show (heads-up all-in runout now 11.4 s, was cut at 7.5 s); banner never over your turn (`sidepots.mcp.js` counts it: never); console errors fixed (drei Html remount race). Table cap 15 → 12 at your request (decision 41: 12p fills 62% vs 56% at 1536×864, about the same at 720p). One `npm test` run failed once under load and passed 13 reruns; watch for a flaky timeout in `director.test.ts`. Stopped after 2.5 at your request (finish whole tasks, then stop).

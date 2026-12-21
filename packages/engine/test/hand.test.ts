@@ -395,13 +395,13 @@ describe("random play properties", () => {
   }
 
   const arb = fc.record({
-    stacks: fc.array(fc.integer({ min: 1, max: 2000 }), { minLength: 2, maxLength: 15 }),
+    stacks: fc.array(fc.integer({ min: 1, max: 2000 }), { minLength: 2, maxLength: 12 }),
     betting: fc.constantFrom("NL" as const, "PL" as const, "FL" as const),
     picks: fc.array(fc.nat(1000), { minLength: 1, maxLength: 40 }),
     seed: fc.array(fc.nat(), { minLength: 5, maxLength: 20 }),
   });
 
-  it("chips are conserved and no stack goes negative (2–15 players, all betting types)", () => {
+  it("chips are conserved and no stack goes negative (2–12 players, all betting types)", () => {
     fc.assert(
       fc.property(arb, ({ stacks: s, betting, picks, seed }) => {
         const { start, state } = randomHand(s, betting, picks, seed);

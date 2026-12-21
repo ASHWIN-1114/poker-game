@@ -7,7 +7,7 @@ async (page) => {
   const PORT = 5173;
   const OUT = 'docs/shots/chips';
   const SIZES = [[1280, 720], [1366, 768], [1920, 1080]];
-  const ONLY = null; // e.g. [[1280, 720]] to check one size
+  const ONLY = [[1280, 720]]; // the tightest size; set null for all three (only when pot/chip layout changed)
   const ADJUST = [-992, -986, -970];
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = () => 'SP' + Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('');

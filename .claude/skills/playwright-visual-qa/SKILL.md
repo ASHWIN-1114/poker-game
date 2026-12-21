@@ -1,8 +1,10 @@
 ---
 name: playwright-visual-qa
-description: Use ONLY when running Playwright multi-tab browser checks (e2e/multitab.mcp.js) or inspecting screenshots across 1280x720 to 1920x1200 viewports. Do NOT use for unit tests or editing game rules.
+description: Use ONLY when running Playwright browser checks (e2e/shots.mcp.js, sidepots.mcp.js, multitab.mcp.js) or inspecting their screenshots. Do NOT use for unit tests or editing game rules.
 ---
 # Playwright Visual QA
-- Test 3, 8, and 15 players at 1280x720, 1366x768, 1536x864, 1920x1080, and 1920x1200.
-- Verify: hero cards never clipped, board cards readable, exact chip totals, no HUD/emote button overlap, zero WebGL/console errors.
-- Close extra browser contexts after capture; read screenshots instead of relying only on logs.
+- First decide if a browser run is needed at all: docs/plan.md "How much to test". Rules, server and maths changes need none.
+- Pick the smallest check: one size while working; `shots.mcp.js` MODE 'quick' at the end of a visual task; MODE 'full' (3/8/12 players × five sizes) plus multitab only at the end of a phase or milestone.
+- Read the selectors and dry-run the setup before a run; never rerun a check that already passed for the same code.
+- Verify: hero cards never clipped, board cards readable, exact chip totals, no HUD/emote overlap, zero console errors.
+- Read the screenshots instead of relying only on logs; close extra browser contexts after capture.
