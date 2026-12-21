@@ -21,7 +21,7 @@ marker, and carries on. Everything else is reference:
 | **Current task** | 0.2 Check the vitest 5 upgrade |
 | **State** | Not started. Plan approved? **Waiting for your "start".** |
 | **Next action** | Run `npm test` + `npm run typecheck` with vitest 5; keep it if green, revert if not |
-| **Waiting on you** | Y1 (games whose look you love): needed before Phase 1 can finish |
+| **Waiting on you** | Nothing right now (Y1 answered roughly, see feedback.md F13) |
 | **Last updated** | 2026-12-21, session 3 |
 
 ---
@@ -59,7 +59,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
-| Y1 | Name 2–5 games (any genre) whose look you'd call "an actual game", and say what you like in each: characters, menus, lighting, anything | Sets the target for the new style; I'll turn it into 2–3 concrete directions | 1.1 | open |
+| Y1 | Name 2–5 games (any genre) whose look you'd call "an actual game", and say what you like in each: characters, menus, lighting, anything | Sets the target for the new style; I'll turn it into 2–3 concrete directions | 1.1 | answered (F13: tabletop board-game feel, a unique blend) |
 | Y2 | Pick one of the 2–3 directions I present | The style gets locked and everything follows it | 1.3 | later |
 | Y3 | Maybe: download a sound pack by hand, if the site blocks automated downloads | CC0 sounds; I'll try first and give you the exact link if needed | 3.1 | later |
 | Y4 | Listen and say what sounds wrong | I can't hear the game | 3.5 | later |
@@ -92,7 +92,7 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 - [ ] **0.3** Baseline screenshots: 3 and 8 players at 1280×720, 1366×768, 1536×864, 1920×1080 → `docs/shots/baseline/`. These are the "before" pictures for every visual task.
 
 ### Phase 1: Choose the new look (needs you)
-- [!] **1.1** Collect references: your answer to Y1, plus my own shortlist of stylized, professional games for comparison.
+- [ ] **1.1** Collect references: your answer to Y1 (F13: tabletop board-game feel, everything visible, a unique blend, not a copy), plus my own shortlist of stylized, professional games for comparison.
 - [ ] **1.2** Present 2–3 directions. Each has a palette, a character approach (how the characters are built and what they look like), a UI style, a background idea and references, plus a quick in-engine look test you can open in the browser.
 - [ ] **1.3** You pick (Y2). Choose how characters are built:
   (a) a modelled, rigged base character made for this game, with accessory slots;
@@ -188,4 +188,4 @@ too. I don't guess on design-changing decisions (CLAUDE.md).
 
 - **S1** (2026-12-20): Interview, design, rules engine (`packages/engine`, 101 tests), protocol, room server (Durable Object).
 - **S2** (2026-12-21): Velvet Room client: table, characters, director, HUD, lobby, placeholder sounds. Three-tab Playwright check played full hands.
-- **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. Waiting for "start".
+- **S3** (2026-12-21): You reviewed it: the look is generic and Roblox-like, cards are hard to read or cut off, timing is buggy, sounds are default (feedback.md). Rewrote this plan as the control file. You described the look: a tabletop board-game feel (F13). Waiting for "start".

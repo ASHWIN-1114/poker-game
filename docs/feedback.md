@@ -26,3 +26,18 @@ goes at the bottom with a date. A point counts as closed only when its task is d
   shapes, a designed silhouette, a material treatment) rather than tuning the current shapes.
 - The Among Us idea: a small, designed cast where every hat, outfit and prop is something that would
   exist in *this* world (a card room), drawn in one hand, so any combination still looks like one game.
+
+## 2026-12-21: the look you're after (answer to Y1)
+
+| # | What you said | Task(s) | Closed |
+|---|---|---|---|
+| F13 | "Like a tabletop game where everything is visible, maybe Game of Life, Monopoly or even Uno, but a unique combination of everything. Don't be biased by this, just a rough idea" | 1.1–1.3 | |
+
+Claude's reading (a direction, not a copy of any of them):
+- **Tabletop, everything visible:** the table is a game board. Clear view from above at an angle; every
+  piece (cards, chips, button, players' tokens) is easy to see and read at a glance. Nothing hidden by the room or the camera.
+- **Physical game pieces:** cards, chips and characters feel like crafted pieces of a boxed game
+  (moulded plastic, printed card stock, painted wood), so they all belong to one set.
+- **Bold, graphic clarity** (the Uno lesson): strong shapes, a few confident colours, big symbols.
+- **Playful pieces** (the Game of Life lesson): the players feel like charming game pieces sitting at the board.
+- **Board-game world** (the Monopoly lesson): the room, the menus and the customization items are all part of the same "box".
