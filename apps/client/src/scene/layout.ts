@@ -1,0 +1,116 @@
+// Table geometry and where everything sits. The felt is a stadium (two half-circles joined by
+// straights) at y = 0. Seats are spaced by equal arc length, so 2–15 players never bunch up at the
+// ends. Seat numbers run clockwise seen from above (action moves to the player's left), and the
+// whole ring is rotated so that the viewer's own seat is at the bottom, nearest the camera.
+import * as THREE from "three";
+
+export const TABLE = {
+  /** Half length of the straight sides of the felt. */
+  half: 0.78,
+  /** Radius of the felt's rounded ends. */
+  radius: 0.96,
+  /** Rail width (padded leather), outside the felt. */
+  rail: 0.2,
+  railHeight: 0.075,
+};
+
+export const CARD = { w: 0.13, h: 0.182 };
+export const CHIP = { r: 0.031, h: 0.0105 };
+
+const perimeter = (r: number) => 4 * TABLE.half + 2 * Math.PI * r;
+
+/**
+ * Point on the stadium of radius `TABLE.radius + offset`, at fraction `t` of the way around,
+ * starting at the bottom centre (+z) and going clockwise seen from above (towards −x first).
+ * Returns the point and the outward normal.
+ */
+export function stadium(t: number, offset: number) {
+  const r = TABLE.radius + offset;
+  const L = TABLE.half;
+  const P = perimeter(r);
+  let d = (((t % 1) + 1) % 1) * P;
+  // Segments, clockwise from bottom centre: bottom-left straight (L), left arc (πr), top straight (2L),
+  // right arc (πr), bottom-right straight (L).
+  const arc = Math.PI * r;
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  if (d < L) {
+    p.set(-d, 0, r);
+    n.set(0, 0, 1);
+  } else if ((d -= L) < arc) {
+    const a = d / r; // 0 → π, from bottom to top around the left end
+    p.set(-L - Math.sin(a) * r, 0, Math.cos(a) * r);
+    n.set(-Math.sin(a), 0, Math.cos(a));
+  } else if ((d -= arc) < 2 * L) {
+    p.set(-L + d, 0, -r);
+    n.set(0, 0, -1);
+  } else if ((d -= 2 * L) < arc) {
+    const a = d / r;
+    p.set(L + Math.sin(a) * r, 0, -Math.cos(a) * r);
+    n.set(Math.sin(a), 0, -Math.cos(a));
+  } else {
+    d -= arc;
+    p.set(L - d, 0, r);
+    n.set(0, 0, 1);
+  }
+  return { p, n };
+}
+
+export interface SeatSpot {
+  seat: number;
+  /** Fraction around the table (0 = bottom centre, nearest the camera). */
+  t: number;
+  /** Outward normal (table centre → player). */
+  normal: THREE.Vector3;
+  /** Right-hand direction from the player's point of view, along the rail. */
+  tangent: THREE.Vector3;
+  /** Yaw that turns +z (card bottom, character front) towards the player. */
+  yaw: number;
+  character: THREE.Vector3;
+  cards: THREE.Vector3;
+  bet: THREE.Vector3;
+  stack: THREE.Vector3;
+  button: THREE.Vector3;
+  badge: THREE.Vector3;
+  marker: THREE.Vector3;
+}
+
+/** Seat spots for a table with `count` seats, rotated so `anchor` is at the bottom. */
+export function seatSpots(count: number, anchor: number): SeatSpot[] {
+  const out: SeatSpot[] = [];
+  for (let seat = 0; seat < count; seat++) {
+    const t = (((seat - anchor) % count) + count) % count / count;
+    const at = (offset: number, side = 0, y = 0) => {
+      const { p, n } = stadium(t, offset);
+      // Right hand of a player facing the centre: (n.z, 0, −n.x).
+      const tan = new THREE.Vector3(n.z, 0, -n.x);
+      return p.addScaledVector(tan, side).setY(y);
+    };
+    const { n } = stadium(t, 0);
+    const tangent = new THREE.Vector3(n.z, 0, -n.x);
+    out.push({
+      seat,
+      t,
+      normal: n.clone(),
+      tangent,
+      yaw: Math.atan2(n.x, n.z),
+      character: at(TABLE.rail + 0.24, 0, -0.08),
+      cards: at(-0.2, 0, 0),
+      bet: at(-0.42, 0, 0),
+      stack: at(-0.07, 0.2, 0),
+      button: at(-0.3, -0.21, 0),
+      badge: at(TABLE.rail + 0.3, 0, 0.6),
+      marker: at(-0.2, 0, 0.001),
+    });
+  }
+  return out;
+}
+
+/** Board card positions, left to right as seen from the camera. */
+export const boardSpot = (i: number) => new THREE.Vector3((i - 2) * (CARD.w + 0.025), 0, 0.02);
+export const POT_SPOT = new THREE.Vector3(0, 0, -0.27);
+export const DECK_SPOT = new THREE.Vector3(0.62, 0.02, -0.42);
+export const MUCK_SPOT = new THREE.Vector3(-0.1, 0.0, -0.2);
+
+/** The default camera: from the viewer's seat, about 40° down, whole table in frame. */
+export const CAMERA_HOME = { position: new THREE.Vector3(0, 5.0, 5.05), target: new THREE.Vector3(0, -0.15, 0.05), fov: 30 };

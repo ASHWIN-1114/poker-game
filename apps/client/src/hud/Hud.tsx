@@ -1,0 +1,312 @@
+// Everything drawn over the 3D table: top bar, waiting/start panel, your seat controls,
+// buy-in and rebuy dialogs, the hand result banner, toasts, chat and emotes.
+import { useEffect, useRef, useState } from "react";
+import { getVolume, play, setVolume } from "../audio/sfx";
+import { useApp } from "../state/store";
+import { useStage } from "../state/stage";
+import { useUi } from "../state/ui";
+import { ActionBar } from "./ActionBar";
+import { Chat, EmoteBar } from "./Chat";
+import { fmt } from "./CountUp";
+import { HostPanel, LedgerPanel } from "./HostPanel";
+import { goHome } from "../lobby/Home";
+
+function TopBar() {
+  const view = useApp((s) => s.view);
+  const status = useApp((s) => s.status);
+  const leave = useApp((s) => s.leaveRoom);
+  const [vol, setVol] = useState(getVolume());
+  const [copied, setCopied] = useState(false);
+  if (!view) return null;
+  const me = view.members.find((m) => m.id === view.you);
+  const link = `${location.origin}${location.pathname}?room=${view.code}`;
+  return (
+    <div className="topbar">
+      <div className="brand">The Velvet Room</div>
+      <button
+        className="room-code"
+        title="Copy invite link"
+        onClick={() => {
+          void navigator.clipboard?.writeText(link);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        Room <b>{view.code}</b> <span className="muted">{copied ? "link copied!" : "copy invite link"}</span>
+      </button>
+      <span className={`conn ${status}`}>{status === "open" ? "" : status === "reconnecting" ? "Reconnecting…" : status}</span>
+      <div className="spacer" />
+      <span className="muted blinds">
+        {view.settings.betting} · {fmt(view.settings.smallBlind)}/{fmt(view.settings.bigBlind)}
+        {view.handNo > 0 && ` · hand #${view.handNo}`}
+        {view.status === "paused" && " · paused"}
+      </span>
+      <label className="vol" title="Sound volume">
+        🔊
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={vol}
+          onChange={(e) => {
+            setVol(Number(e.target.value));
+            setVolume(Number(e.target.value));
+          }}
+        />
+      </label>
+      <button className="btn ghost" onClick={() => useUi.getState().set({ creatorOpen: true })}>
+        Character
+      </button>
+      {view.ledger && (
+        <button className="btn ghost" onClick={() => useUi.getState().set({ ledgerOpen: !useUi.getState().ledgerOpen, hostOpen: false })}>
+          Ledger
+        </button>
+      )}
+      {me?.isHost && (
+        <button className="btn" onClick={() => useUi.getState().set({ hostOpen: !useUi.getState().hostOpen, ledgerOpen: false })}>
+          Host
+        </button>
+      )}
+      <button
+        className="btn ghost"
+        onClick={() => {
+          leave();
+          goHome();
+        }}
+        title="Leave the room"
+      >
+        Leave
+      </button>
+    </div>
+  );
+}
+
+function CenterNotice() {
+  const view = useApp((s) => s.view);
+  const send = useApp((s) => s.send);
+  if (!view) return null;
+  const me = view.members.find((m) => m.id === view.you);
+  const seated = view.seats.filter(Boolean).length;
+  if (view.status === "paused")
+    return (
+      <div className="notice panel">
+        <h2>Paused</h2>
+        <p className="muted">{me?.isHost ? "Resume from Host controls." : "The host paused the game."}</p>
+        {me?.isHost && (
+          <button className="btn primary" onClick={() => send({ t: "host", op: "resume" })}>
+            Resume
+          </button>
+        )}
+      </div>
+    );
+  if (view.status !== "waiting" && view.status !== "ended") return null;
+  return (
+    <div className="notice panel">
+      <h2>{view.status === "ended" ? "Game over" : "Welcome to the table"}</h2>
+      {me?.seat == null && <p>Pick an empty seat to sit down.</p>}
+      {me?.isHost ? (
+        <>
+          <p className="muted">{seated < 2 ? "You need at least 2 players. Invite friends or add a bot." : `${seated} players seated.`}</p>
+          <div className="btn-row center">
+            <button className="btn" onClick={() => send({ t: "host", op: "addBot" })}>
+              Add bot
+            </button>
+            <button className="btn primary" disabled={seated < 2} onClick={() => send({ t: "host", op: "start" })}>
+              Start game
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="muted">Waiting for the host to start…</p>
+      )}
+    </div>
+  );
+}
+
+function BuyInDialog() {
+  const seat = useUi((s) => s.buyInSeat);
+  const view = useApp((s) => s.view);
+  const send = useApp((s) => s.send);
+  const [amount, setAmount] = useState(0);
+  useEffect(() => {
+    if (seat !== null && view) setAmount(Math.min(view.settings.maxBuyIn, Math.max(view.settings.minBuyIn, view.settings.startingStack)));
+  }, [seat]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (seat === null || !view) return null;
+  const s = view.settings;
+  const close = () => useUi.getState().set({ buyInSeat: null });
+  return (
+    <div className="modal-back" onClick={close}>
+      <div className="modal panel" onClick={(e) => e.stopPropagation()}>
+        <h2>Sit at seat {seat + 1}</h2>
+        <p className="muted">
+          Buy in between {fmt(s.minBuyIn)} and {fmt(s.maxBuyIn)} chips.
+        </p>
+        <input className="slider" type="range" min={s.minBuyIn} max={s.maxBuyIn} step={Math.max(1, s.bigBlind)} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+        <div className="big-num">{fmt(amount)}</div>
+        <div className="btn-row center">
+          <button className="btn ghost" onClick={close}>
+            Cancel
+          </button>
+          <button
+            className="btn primary"
+            onClick={() => {
+              send({ t: "sit", seat, buyIn: amount });
+              play("chips");
+              close();
+            }}
+          >
+            Sit down
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SeatControls() {
+  const view = useApp((s) => s.view);
+  const send = useApp((s) => s.send);
+  const [rebuy, setRebuy] = useState<number | null>(null);
+  if (!view) return null;
+  const me = view.members.find((m) => m.id === view.you);
+  if (!me || me.seat === null) return null;
+  const s = view.settings;
+  const hand = view.hand;
+  const complete = !hand || hand.complete;
+  const inHand = hand?.players.some((p) => p.seat === me.seat);
+  const canShow = s.allowShowCards && hand?.complete && inHand && !hand.revealed.some((r) => r.seat === me.seat) && !view.shown.some((x) => x.seat === me.seat);
+  const canRabbit = s.rabbitHunt && hand?.complete && hand.board.length < 5 && !view.rabbit;
+  const canRebuy = s.rebuys !== "never" && (s.rebuys === "anytime" || me.stack === 0) && me.stack < s.maxBuyIn && (s.maxRebuys === 0 || me.rebuys < s.maxRebuys);
+  return (
+    <div className="seat-controls">
+      {canShow && (
+        <button className="btn" onClick={() => send({ t: "show" })}>
+          Show cards
+        </button>
+      )}
+      {canRabbit && (
+        <button className="btn" onClick={() => send({ t: "rabbit" })}>
+          Rabbit hunt
+        </button>
+      )}
+      {me.busted && <span className="busted-note">You're out of chips.</span>}
+      {canRebuy &&
+        (rebuy === null ? (
+          <button className={`btn${me.busted ? " primary" : " ghost"}`} onClick={() => setRebuy(Math.max(s.minBuyIn, Math.min(s.maxBuyIn - me.stack, s.startingStack)))}>
+            Rebuy
+          </button>
+        ) : (
+          <span className="rebuy-row panel">
+            <input type="number" min={1} max={s.maxBuyIn - me.stack} value={rebuy} onChange={(e) => setRebuy(Math.trunc(Number(e.target.value)))} />
+            <button
+              className="btn primary small"
+              onClick={() => {
+                send({ t: "rebuy", amount: rebuy });
+                setRebuy(null);
+              }}
+            >
+              Add chips
+            </button>
+            <button className="btn ghost small" onClick={() => setRebuy(null)}>
+              ✕
+            </button>
+          </span>
+        ))}
+      {!me.busted && (
+        <button className="btn ghost" onClick={() => send({ t: "sitOut", value: !me.sittingOut })}>
+          {me.sittingOut ? "I'm back" : "Sit out"}
+        </button>
+      )}
+      <button
+        className="btn ghost"
+        onClick={() => {
+          if (complete || confirm("Stand up? You will fold this hand.")) send({ t: "stand" });
+        }}
+      >
+        Stand up
+      </button>
+    </div>
+  );
+}
+
+function ResultBanner() {
+  const banner = useStage((s) => s.banner);
+  const [shown, setShown] = useState(banner);
+  useEffect(() => {
+    if (!banner) return;
+    setShown(banner);
+    const t = setTimeout(() => setShown(null), 3200);
+    return () => clearTimeout(t);
+  }, [banner]);
+  if (!shown) return null;
+  return (
+    <div key={shown.id} className={`banner tier-${Math.min(shown.tier, 9)}`}>
+      <div className="banner-title">{shown.title}</div>
+      {shown.sub && <div className="banner-sub">{shown.sub}</div>}
+    </div>
+  );
+}
+
+function Toasts() {
+  const toasts = useApp((s) => s.toasts);
+  return (
+    <div className="toasts">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.kind}`}>
+          {t.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Chime, tab title and (when hidden) a notification when it becomes your turn. */
+function TurnAlert() {
+  const myTurn = useApp((s) => {
+    const me = s.view?.members.find((m) => m.id === s.you);
+    return !!me && me.seat !== null && s.view?.turn?.seat === me.seat;
+  });
+  const prev = useRef(false);
+  useEffect(() => {
+    if (myTurn && !prev.current) {
+      play("turn");
+      if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Your turn at The Velvet Room");
+    }
+    prev.current = myTurn;
+    document.title = myTurn ? "● Your turn · The Velvet Room" : "The Velvet Room";
+  }, [myTurn]);
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      const ask = () => void Notification.requestPermission();
+      window.addEventListener("pointerdown", ask, { once: true });
+      return () => window.removeEventListener("pointerdown", ask);
+    }
+  }, []);
+  return null;
+}
+
+export function Hud() {
+  return (
+    <div className="hud">
+      <TopBar />
+      <CenterNotice />
+      <ResultBanner />
+      <Toasts />
+      <div className="bottom-left">
+        <Chat />
+      </div>
+      <div className="bottom-center">
+        <SeatControls />
+        <ActionBar />
+      </div>
+      <div className="bottom-right">
+        <EmoteBar />
+      </div>
+      <BuyInDialog />
+      <HostPanel />
+      <LedgerPanel />
+      <TurnAlert />
+    </div>
+  );
+}
