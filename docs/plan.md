@@ -19,12 +19,12 @@
 
 | | |
 |---|---|
-| **Current step** | **Step 3** (Phase 1: prove the new look): 1.5 done, 1.6 next |
-| **Current task** | 1.6 Vertical slice at `?slice` |
-| **State** | Steps 1 and 2 done. Sound: one CC0 sprite, no background loop, action sounds + short music cues (decision 43); you accepted it for now |
-| **Next action** | Claude: 1.6: fetch the two character candidates (Quaternius Universal Base Characters, MPFB) and the Quaternius animation library, build them with `npm run asset`, then the `?slice` scene; then stop for **Y9** |
+| **Current step** | **Step 3** (Phase 1: prove the new look): 1.5 done, **1.6 in progress** (paused at a safe point, on your request) |
+| **Current task** | 1.6 Vertical slice at `?slice`: characters half done, slice scene not started |
+| **State** | **1.6 so far** (committed, nothing half-edited in the game code): sources found, all CC0. (b) **MPFB** 2.0.18 + MakeHuman system assets (suits, fedoras, hair, skins) installed in a Blender profile at `%LOCALAPPDATA%/poker_game/blender` (outside OneDrive: OneDrive locks the install). `tools/blender/mpfb_character.py` builds a character from a JSON spec (`tools/assets/characters/regular_m1.json`: suit, fedora, shoes, short hair, game_engine rig): works, 40.7k tris (budget 20k). `tools/blender/character_export.py` retargets Quaternius clips by bone direction and keys `bet`/`fold` on top of the seated idle, exports one skinned glb: **seated idle works** (`shots/slice/wip/mpfb-seated-idle.png`); bet/fold rendered but not yet looked at. (a) **Quaternius Universal Base Characters**: free pack has only the muscular "Superhero" bodies, unclothed (`wip/ubc-base.png`); same bone names as the MPFB rig. Downloads live in the session scratchpad (may be gone; re-fetch per runbook "Character sources") |
+| **Next action** | Claude, in order: (1) re-fetch sources if the scratchpad is gone (runbook "Character sources"); (2) look at the bet/fold renders and tune `ACTED` in `character_export.py`; (3) push MPFB stylization (head, eyes, hands a bit larger; age ~0.75) and cut tris to ≤20k (body proxy or decimate); (4) candidate (a): UBC with a simple scripted outfit, same clips; (5) wire both into `npm run asset` (character entries), load in three.js (skinned, clips, `scene/Prop`-style fallback); (6) build `?slice` (table + room corner + one seat per candidate), measure draw calls/texture memory, screenshots at 1280×720 and 1920×1080; then stop for **Y9** |
 | **Waiting on you** | nothing until the slice is ready (Y9) |
-| **Last updated** | 2026-12-21, session 12 (step 2 closed, step 3 started) |
+| **Last updated** | 2026-12-21, session 12 (paused in 1.6 on your request) |
 
 ---
 
@@ -99,7 +99,7 @@ You can play full hands locally today. What's left is making it *readable, good-
 - [x] **1.3** Art direction v2 drafted from F14: setting, light, palette, room in three rings, "not Roblox" rules, character build, UI materials, sound, perf budget (`art-direction.md`).
 - [x] **1.4** Character source (Y2: $0 budget, Claude's pick, decision 40): two free CC0 candidates tested side by side in 1.6: (a) Quaternius Universal Base Characters, restyled; (b) stylized humans from MPFB (MakeHuman for Blender) with its CC0 clothes and hair. Both animated with the Quaternius Universal Animation Library (CC0, one rig, sitting clips). Hats, glasses and other rigid props are modelled by script in Blender. The winner of 1.6 becomes the cast.
 - [x] **1.5** Asset tooling: Blender (Y5) driven by scripts in `tools/blender/` (assemble, bake lightmaps, export glTF), a `gltf-transform` optimise step (meshopt + KTX2), folder and naming rules, credits checks. *Done when:* one prop goes from source file to an optimised glTF in the game with one command. Done: `npm run asset -- wine_bottles` (Poly Haven CC0 → Blender `prep_prop.py` → gltf-transform meshopt + WebP → 281 KB, 28.8k tris, ~4.3 MB GPU) and `scene/Prop.tsx` (placeholder if it fails; both checked in the browser, `shots/slice/prop-*.jpg`). WebP not KTX2 by default (decision 44).
-- [ ] **1.6** Vertical slice at `?slice` (art-direction §10.4): the real table plus the room shell corner (bar shelf, night window, sconce) with baked light; one rigged seat per candidate source from 1.4 playing idle, bet and fold; v2 card faces and clay chips; at 60 fps. Screenshots at 1280×720 and 1920×1080, draw calls and texture memory measured. *Done when:* you approve it (Y9).
+- [~] **1.6** Vertical slice at `?slice` (art-direction §10.4): the real table plus the room shell corner (bar shelf, night window, sconce) with baked light; one rigged seat per candidate source from 1.4 playing idle, bet and fold; v2 card faces and clay chips; at 60 fps. Screenshots at 1280×720 and 1920×1080, draw calls and texture memory measured. *Done when:* you approve it (Y9).
 - [ ] **1.7** Lock it: art-direction v2 final (updated from the slice), `docs/ui-kit.md` (components, type, colour, motion), `docs/audio.md` (sound palette). Remove `?slice`.
 
 ### Phase 2: Readable and smooth (style-agnostic; fixes F1, F2, F4–F7)
@@ -216,3 +216,4 @@ design-changing decisions.
 - **S12**: 3.5 round 1: you rejected the rain ("water flowing") and background music and asked for apt action sounds and a winner's sound. Removed the loops; composed new sounds from CC0 Kenney RPG Audio and Music Jingles in `audio_prep.py` (picked by measuring attack/decay and pitch contour, since I can't listen); check is now a sampled double knock. Kenney Impact Sounds couldn't be downloaded (JS-only button). Waiting on your second listen.
 - **S12, later**: You accepted the sound for now. Step 2 closed. Step 3 started.
 - **S12, 1.5**: asset pipeline (`npm run asset`, manifest, Blender `prep_prop.py`, gltf-transform, budget + credits checks, `scene/Prop.tsx`); first prop: Poly Haven wine bottles on the bar.
+- **S12, 1.6 (paused)**: got all candidate sources (CC0): Quaternius base characters (via the itch.io free download in the browser; curl keys expire), both Quaternius animation libraries (OpenGameArt), MPFB + MakeHuman assets (files2 mirror; files1 refuses). MPFB character builder and retarget/export scripts work: a suited MPFB man sits with the Quaternius seated idle. One transient `npm test` start-up failure (no tests ran), clean on rerun twice. Paused here at your request.

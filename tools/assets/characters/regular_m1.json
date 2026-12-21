@@ -1,0 +1,9 @@
+{
+  "macro": { "gender": 1.0, "age": 0.62, "muscle": 0.5, "weight": 0.58, "proportions": 0.75, "height": 0.5, "race": { "caucasian": 0.9, "asian": 0.05, "african": 0.05 } },
+  "skin": "middleage_caucasian_male",
+  "eyebrows": "eyebrow001",
+  "eyelashes": "eyelashes01",
+  "hair": "short02",
+  "clothes": ["male_elegantsuit01", "fedora01", "shoes02"],
+  "rig": "game_engine"
+}

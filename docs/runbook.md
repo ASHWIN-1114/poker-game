@@ -45,6 +45,15 @@ flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → b
 - **Names:** lower_snake_case, what it is (`wine_bottles`, `club_chair`), never the source's id.
 - **In the game:** `<Prop name="…" size={[w, h, d]} />` (`scene/Prop.tsx`): meshopt decoder, a placeholder block of
   that size while loading or if it fails. Keep props outside `<StaticMerge>` (it merges once, at mount).
+- **Characters (plan 1.6):** MPFB is installed in a Blender profile outside OneDrive (OneDrive locks the install):
+  run Blender with `BLENDER_USER_RESOURCES=%LOCALAPPDATA%/poker_game/blender`. `tools/blender/mpfb_character.py -- <spec.json> <out.blend>`
+  builds one (specs in `tools/assets/characters/`); `tools/blender/character_export.py -- <char> <out.glb> <options.json>`
+  retargets clips and exports; `tools/blender/preview_render.py` renders a PNG to look at.
+- **Character sources** (all CC0): MPFB `extensions.blender.org/add-ons/mpfb/` (install: `blender -b --command extension install-file -r user_default -e mpfb.zip`
+  with the profile above); MakeHuman system assets, clothes materials, hair materials from `files2.makehumancommunity.org/asset_packs/...`
+  (`files.` refuses), unzipped into `<profile>/extensions/.user/user_default/mpfb/data`; Quaternius Universal Animation Library 1+2
+  `opengameart.org/sites/default/files/universal_animation_library{,_2}standard.zip`; Universal Base Characters from
+  `quaternius.itch.io/universal-base-characters` (free download needs the real browser; curl's keys expire).
 - **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
   is the default (decision 44). `BLENDER=` overrides the Blender path.
 
