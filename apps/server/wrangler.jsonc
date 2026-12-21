@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "poker-game",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "PokerRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PokerRoom"] }],
+  "assets": {
+    "directory": "../client/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  }
+}

@@ -23,7 +23,7 @@ export const cryptoRandomInt: RandomInt = (max) => {
   const buf = new Uint32Array(1);
   const limit = Math.floor(0x100000000 / max) * max;
   for (;;) {
-    globalThis.crypto.getRandomValues(buf);
+    crypto.getRandomValues(buf);
     if (buf[0] < limit) return buf[0] % max;
   }
 };

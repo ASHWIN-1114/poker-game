@@ -1,0 +1,15 @@
+{
+  "name": "@poker/protocol",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@poker/engine": "*",
+    "zod": "^4.6.6"
+  }
+}

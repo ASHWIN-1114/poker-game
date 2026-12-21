@@ -18,7 +18,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.186.1",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "@poker/engine": "*",
+    "@poker/protocol": "*"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

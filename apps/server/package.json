@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@poker/engine": "*",
-    "zod": "^3.25.76"
+    "@poker/protocol": "*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",

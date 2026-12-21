@@ -1,0 +1,325 @@
+import { describe, expect, it } from "vitest";
+import { freshShuffledDeck } from "@poker/engine";
+import { PRESETS, randomAvatar, type RoomView, type ServerMsg } from "@poker/protocol";
+import { newRoomState, Room, settle } from "../src/room";
+
+function harness() {
+  let now = 1_000_000;
+  let id = 0;
+  let seed = 1;
+  const inbox = new Map<string, ServerMsg[]>();
+  const closed: string[] = [];
+  const room = new Room(newRoomState("TEST"), {
+    io: {
+      send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), m]),
+      close: (c) => closed.push(c),
+    },
+    now: () => now,
+    shuffle: () => freshShuffledDeck(),
+    random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647),
+    newId: () => `id${++id}`,
+  });
+  const send = (conn: string, msg: object) => room.handle(conn, JSON.stringify(msg));
+  const last = (conn: string) => [...(inbox.get(conn) ?? [])].reverse().find((m) => m.t === "state") as { view: RoomView } | undefined;
+  const view = (conn: string) => last(conn)!.view;
+  const errors = (conn: string) => (inbox.get(conn) ?? []).filter((m) => m.t === "error").map((m) => (m as { message: string }).message);
+  const welcome = (conn: string) => (inbox.get(conn) ?? []).find((m) => m.t === "welcome") as { you: string; token: string };
+  const join = (conn: string, name: string, avatar = randomAvatar(Math.random)) => {
+    room.connect(conn);
+    send(conn, { t: "join", name, avatar });
+    return welcome(conn);
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    room.alarm();
+  };
+  return { room, send, view, errors, join, advance, inbox, closed, get now() { return now; } };
+}
+
+/** Plays the current hand by calling/checking for whoever is to act. */
+function playOut(h: ReturnType<typeof harness>, conns: Record<number, string>) {
+  for (let i = 0; i < 100; i++) {
+    const v = h.view(Object.values(conns)[0]);
+    if (!v.hand || v.hand.complete) return;
+    const seat = v.hand.toAct!;
+    const conn = conns[seat];
+    const mine = h.view(conn).hand!.legal!;
+    h.send(conn, { t: "act", handNo: v.handNo, action: mine.canCheck ? { type: "check" } : { type: "call" } });
+  }
+}
+
+describe("joining and hosting", () => {
+  it("first joiner is host; names are made unique", () => {
+    const h = harness();
+    const a = h.join("a", "Sam");
+    h.join("b", "sam");
+    const v = h.view("b");
+    expect(v.members.find((m) => m.id === a.you)!.isHost).toBe(true);
+    expect(v.members.map((m) => m.name).sort()).toEqual(["Sam", "sam 2"]);
+  });
+
+  it("two players cannot have the exact same look", () => {
+    const h = harness();
+    h.join("a", "A", PRESETS[0].avatar);
+    h.room.connect("b");
+    h.send("b", { t: "join", name: "B", avatar: PRESETS[0].avatar });
+    expect(h.errors("b")[0]).toMatch(/exact look/);
+  });
+
+  it("only the host can change settings", () => {
+    const h = harness();
+    h.join("a", "Host");
+    h.join("b", "Guest");
+    h.send("b", { t: "settings", patch: { bigBlind: 50 } });
+    expect(h.errors("b")).toContain("Only the host can do that");
+    h.send("a", { t: "settings", patch: { smallBlind: 25, bigBlind: 50 } });
+    expect(h.view("a").settings.bigBlind).toBe(50);
+  });
+
+  it("rejects invalid settings", () => {
+    const h = harness();
+    h.join("a", "Host");
+    h.send("a", { t: "settings", patch: { smallBlind: 50, bigBlind: 10 } });
+    expect(h.errors("a")[0]).toMatch(/Big blind/);
+    h.send("a", { t: "settings", patch: { maxSeats: 99 } });
+    expect(h.errors("a").length).toBe(2);
+  });
+
+  it("rejects malformed messages", () => {
+    const h = harness();
+    h.room.connect("x");
+    h.room.handle("x", "not json");
+    h.send("x", { t: "act", handNo: 1, action: { type: "raise", to: -5 } });
+    expect(h.errors("x")).toEqual(["Bad message", "Bad message"]);
+  });
+
+  it("a locked room only lets known players back in", () => {
+    const h = harness();
+    const a = h.join("a", "Host");
+    h.send("a", { t: "settings", patch: { locked: true } });
+    h.room.connect("z");
+    h.send("z", { t: "join", name: "Stranger", avatar: randomAvatar() });
+    expect(h.errors("z")[0]).toMatch(/locked/);
+    h.room.connect("a2");
+    h.send("a2", { t: "join", token: a.token, name: "Host", avatar: randomAvatar() });
+    expect(h.errors("a2")).toEqual([]);
+  });
+});
+
+describe("a hand over the wire", () => {
+  function table(n = 3) {
+    const h = harness();
+    const conns: Record<number, string> = {};
+    for (let i = 0; i < n; i++) {
+      const c = `c${i}`;
+      h.join(c, `P${i}`);
+      h.send(c, { t: "sit", seat: i * 2, buyIn: 1000 });
+      conns[i * 2] = c;
+    }
+    h.send("c0", { t: "host", op: "start" });
+    h.advance(1000);
+    return { h, conns };
+  }
+
+  it("starts when the host presses start and deals each player only their own cards", () => {
+    const { h } = table(3);
+    const v0 = h.view("c0");
+    expect(v0.status).toBe("playing");
+    expect(v0.handNo).toBe(1);
+    const mine = v0.hand!.players.find((p) => p.seat === 0)!;
+    expect(mine.hole).toHaveLength(2);
+    expect(v0.hand!.players.filter((p) => p.seat !== 0).every((p) => p.hole === null)).toBe(true);
+    // Nothing anyone else received contains seat 0's cards
+    for (const c of ["c1", "c2"]) {
+      const json = JSON.stringify(h.inbox.get(c));
+      for (const card of mine.hole!) expect(json).not.toContain(`"${card}"`);
+    }
+  });
+
+  it("plays a full hand and starts the next after the delay", () => {
+    const { h, conns } = table(3);
+    playOut(h, conns);
+    const v = h.view("c0");
+    expect(v.hand!.complete).toBe(true);
+    const total = v.members.reduce((a, m) => a + m.stack, 0);
+    expect(total).toBe(3000);
+    h.advance(10_000);
+    expect(h.view("c0").handNo).toBe(2);
+    expect(h.view("c0").hand!.button).not.toBe(v.hand!.button);
+  });
+
+  it("acting out of turn is rejected", () => {
+    const { h } = table(3);
+    const v = h.view("c0");
+    const wrong = Object.entries({ 0: "c0", 2: "c1", 4: "c2" }).find(([seat]) => Number(seat) !== v.hand!.toAct)![1];
+    h.send(wrong, { t: "act", handNo: v.handNo, action: { type: "fold" } });
+    expect(h.errors(wrong)).toContain("Not your turn");
+  });
+
+  it("the turn timer auto-checks or folds, and repeat timeouts sit a player out", () => {
+    const { h } = table(3);
+    h.send("c0", { t: "settings", patch: { timeBank: 0, sitOutAfterTimeouts: 1 } });
+    const before = h.view("c0").hand!.toAct!;
+    h.advance(31_000);
+    const v = h.view("c0");
+    const p = v.hand!.players.find((x) => x.seat === before)!;
+    expect(p.folded).toBe(true); // facing the big blind, so it folds
+    expect(v.members.find((m) => m.seat === before)!.sittingOut).toBe(true);
+  });
+
+  it("uses the time bank before auto-acting", () => {
+    const { h } = table(3);
+    const seat = h.view("c0").hand!.toAct!;
+    h.advance(31_000);
+    const v = h.view("c0");
+    expect(v.turn!.seat).toBe(seat);
+    expect(v.turn!.usingTimeBank).toBe(true);
+  });
+
+  it("a player who disconnects can reconnect to the same seat with their token", () => {
+    const h = harness();
+    const a = h.join("a", "Alice");
+    h.send("a", { t: "sit", seat: 3, buyIn: 800 });
+    h.join("b", "Bob");
+    h.send("b", { t: "sit", seat: 5, buyIn: 800 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    h.room.disconnect("a");
+    expect(h.view("b").members.find((m) => m.id === a.you)!.connected).toBe(false);
+    h.room.connect("a-again");
+    h.send("a-again", { t: "join", token: a.token, name: "whatever", avatar: randomAvatar() });
+    const v = h.view("a-again");
+    expect(v.you).toBe(a.you);
+    expect(v.members.find((m) => m.id === a.you)!.seat).toBe(3);
+    expect(v.hand!.players.find((p) => p.seat === 3)!.hole).toHaveLength(2);
+  });
+
+  it("disconnected players get a short clock so the hand never stalls", () => {
+    const { h } = table(3);
+    h.send("c0", { t: "settings", patch: { actionTime: 60 } });
+    const v = h.view("c0");
+    const seat = v.hand!.toAct!;
+    const conn = { 0: "c0", 2: "c1", 4: "c2" }[seat]!;
+    h.room.disconnect(conn);
+    const other = conn === "c0" ? "c1" : "c0";
+    expect(h.view(other).turn!.endsAt - h.now).toBeLessThanOrEqual(10_000);
+    h.advance(10_500);
+    expect(h.view(other).hand!.toAct).not.toBe(seat);
+  });
+
+  it("standing up mid-hand folds you and frees the seat after the hand, cashing out", () => {
+    const { h, conns } = table(3);
+    const v = h.view("c0");
+    const actor = conns[v.hand!.toAct!];
+    h.send(actor, { t: "stand" });
+    expect(h.view("c0").hand!.players.find((p) => p.seat === v.hand!.toAct)!.folded).toBe(true);
+    playOut(h, conns);
+    const after = h.view("c0");
+    expect(after.seats.filter(Boolean)).toHaveLength(2);
+    expect(after.ledger!.entries.some((e) => e.kind === "cashout")).toBe(true);
+  });
+});
+
+describe("spectators", () => {
+  function withSpectator(cards: "none" | "after" | "live") {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.join("s", "Spec");
+    h.send("a", { t: "settings", patch: { spectatorCards: cards } });
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    return h;
+  }
+  it("see no hole cards by default", () => {
+    const h = withSpectator("none");
+    expect(h.view("s").hand!.players.every((p) => p.hole === null)).toBe(true);
+  });
+  it("see all hole cards live when the host allows it", () => {
+    const h = withSpectator("live");
+    expect(h.view("s").hand!.players.every((p) => p.hole?.length === 2)).toBe(true);
+    // but players still only see their own
+    expect(h.view("a").hand!.players.find((p) => p.seat === 1)!.hole).toBeNull();
+  });
+});
+
+describe("host powers", () => {
+  it("pause freezes the clock and resume restores it", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const seat = h.view("a").hand!.toAct;
+    h.send("a", { t: "host", op: "pause" });
+    h.advance(120_000);
+    expect(h.view("a").hand!.toAct).toBe(seat);
+    h.send("a", { t: "host", op: "resume" });
+    expect(h.view("a").turn!.endsAt - h.now).toBeGreaterThan(25_000);
+  });
+
+  it("kick removes a player and closes their connection", () => {
+    const h = harness();
+    h.join("a", "A");
+    const b = h.join("b", "B");
+    h.send("a", { t: "host", op: "kick", id: b.you });
+    expect(h.closed).toContain("b");
+    expect(h.view("a").members.some((m) => m.id === b.you)).toBe(false);
+  });
+
+  it("bots fill seats and play hands to completion on their own", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.send("a", { t: "host", op: "addBot" });
+    h.send("a", { t: "host", op: "addBot" });
+    h.send("a", { t: "host", op: "addBot" });
+    h.send("a", { t: "host", op: "start" });
+    for (let i = 0; i < 400; i++) h.advance(2000);
+    const v = h.view("a");
+    expect(v.handNo).toBeGreaterThan(10);
+    const inPot = v.hand && !v.hand.complete ? v.hand.pot.total : 0;
+    const chips = v.members.reduce((a, m) => a + m.stack, 0) + inPot;
+    const bought = v.ledger!.rows.reduce((a, r) => a + r.buyIns - r.cashOuts, 0);
+    expect(chips).toBe(bought);
+  });
+
+  it("chip adjustments go through the ledger", () => {
+    const h = harness();
+    const a = h.join("a", "A");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("a", { t: "host", op: "adjust", id: a.you, amount: 500 });
+    expect(h.view("a").members[0].stack).toBe(1500);
+    expect(h.view("a").ledger!.rows[0].buyIns).toBe(1500);
+  });
+
+  it("last hand ends the session after the current hand", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    h.send("a", { t: "host", op: "endHandsAfterThis" });
+    playOut(h, { 0: "a", 1: "b" });
+    expect(h.view("a").status).toBe("ended");
+  });
+});
+
+describe("ledger settlement", () => {
+  it("debtors pay creditors and every transfer balances", () => {
+    const t = settle([
+      { memberId: "1", name: "A", buyIns: 1000, cashOuts: 2500, onTable: 0, net: 1500 },
+      { memberId: "2", name: "B", buyIns: 1000, cashOuts: 0, onTable: 0, net: -1000 },
+      { memberId: "3", name: "C", buyIns: 1000, cashOuts: 0, onTable: 500, net: -500 },
+    ]);
+    expect(t).toEqual([
+      { from: "B", to: "A", amount: 1000 },
+      { from: "C", to: "A", amount: 500 },
+    ]);
+  });
+});
