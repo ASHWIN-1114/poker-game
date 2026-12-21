@@ -31,7 +31,7 @@ goes at the bottom with a date. A point counts as closed only when its task is d
 
 | # | What you said | Task(s) | Closed |
 |---|---|---|---|
-| F13 | "Like a tabletop game where everything is visible, maybe Game of Life, Monopoly or even Uno, but a unique combination of everything. Don't be biased by this, just a rough idea" | 1.1–1.3 | |
+| F13 | "Like a tabletop game where everything is visible, maybe Game of Life, Monopoly or even Uno, but a unique combination of everything. Don't be biased by this, just a rough idea" | 1.1–1.3 | superseded by F14 |
 
 Claude's reading (a direction, not a copy of any of them):
 - **Tabletop, everything visible:** the table is a game board. Clear view from above at an angle; every
@@ -41,3 +41,18 @@ Claude's reading (a direction, not a copy of any of them):
 - **Bold, graphic clarity** (the Uno lesson): strong shapes, a few confident colours, big symbols.
 - **Playful pieces** (the Game of Life lesson): the players feel like charming game pieces sitting at the board.
 - **Board-game world** (the Monopoly lesson): the room, the menus and the customization items are all part of the same "box".
+
+## 2026-12-21: after seeing the three tabletop looks (A, B, C)
+
+| # | What you said | Task(s) | Closed |
+|---|---|---|---|
+| F14 | "I don't like any of them. Remove the paper cut completely. That style will not work. A realistic casino vibe, a bit cozy, is the one to go for. And pick a style which could actually be modeled and replicated in 3D, which doesn't look like a Roblox game, because this looks like Roblox, the characters. I want it to be stylized. Also want to have a detailed background. It should feel like one completed environment" | art-direction.md v2, plan 1.3–1.7, Phases 4–5 | |
+
+Claude's reading:
+- **Realistic, cozy casino:** real materials (felt, leather, walnut, brass, clay chips) under warm lamplight, in a
+  small private card room rather than a big casino floor.
+- **Modelled, stylized, not Roblox:** sculpted characters with real anatomy and textured materials, adult
+  proportions pushed for appeal, acted animation. Nothing assembled from primitives in code.
+- **One complete environment:** the room is a real place with depth and small moving details, built and lit
+  as one set (baked lighting), not a backdrop.
+

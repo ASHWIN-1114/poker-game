@@ -25,7 +25,7 @@ technical plan. **Not the control file**: progress, the current task and the ord
 | Balatro | Numbers that *feel* big: shake, scale pops and rising pitch as values climb | Pot total counts up with ticking pitch; all-in amounts thump |
 | Hearthstone | Physical objects with weight; big cards get bigger entrances; idle toys on the board | Cards have heft and wobble; premium hands get a legendary-style reveal; poke-able table toys |
 | Overcooked | Readable chaos; bold silhouettes; whose-turn clarity under pressure | Active seat is unmistakable from across the table; timer gets frantic |
-| Fall Guys | Lovable, squishy characters; failure is funny | Bean-ish avatars that flop when they bust; folding is a comedic beat, not a punishment |
+| Fall Guys | Lovable characters; failure is funny | Characters act out busts and folds (a slump, a toss of the cards); folding is a comedic beat, not a punishment |
 | Clash Royale | A tiny emote set that says everything; taunts that are cheeky not toxic | 8 quick emotes plus throwables, one keypress each |
 
 ### Rules of juice
@@ -70,8 +70,9 @@ technical plan. **Not the control file**: progress, the current task and the ord
 
 ## 2. Art direction
 
-Removed from here: the look lives in [art-direction.md](art-direction.md), and the new direction is chosen in
-[plan.md](plan.md) Phase 1. (The early options Toybox / Prime Time / Lantern Tavern were dropped.)
+The look lives in [art-direction.md](art-direction.md): v2 "The Velvet Room, after hours", a cozy casino card
+room with modelled, stylized characters. Earlier options (Toybox / Prime Time / Lantern Tavern, then the
+tabletop A/B/C look test) were dropped.
 
 ---
 

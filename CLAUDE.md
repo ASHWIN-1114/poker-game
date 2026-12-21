@@ -9,9 +9,9 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
     Soft, warm lighting with readable contrast.
   - **Feel:** chunky, tactile shapes; exaggerated but smooth animation; satisfying
     "juice" (squash and stretch, particles, punchy sound, gentle camera moves).
-  - **Exact style not chosen yet.** Propose 2–3 concrete directions, each with palette,
-    materials, lighting, camera and references. Let me pick, then lock it into
-    `docs/art-direction.md` and follow it everywhere.
+  - **Style (chosen):** a realistic, cozy casino card room with stylized, properly modelled
+    characters (never primitive-built or Roblox-like) and a detailed, complete environment.
+    Defined in `docs/art-direction.md` v2; follow it everywhere.
 - **Game feel first:** every action has weight and feedback. Dealing, betting, folding,
   the river reveal, all-ins and the showdown should be moments worth watching.
 - **Social:** friends trash-talking around one table. Personality, reactions, rivalries.
@@ -89,8 +89,8 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
   `shared/`. Layer rules are in `docs/runbook.md` and enforced by `apps/client/test/architecture.test.ts`;
   only the director writes the stage. `director.test.ts` checks animated chips against the server
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
-  `runbook.md` (run/test/code map), `look-directions.md` (looks A/B/C, pick pending),
-  `art-direction.md` (v1 as built, replaced after the pick), `credits.md`, `shots/` (screenshots)
+  `runbook.md` (run/test/code map), `art-direction.md` (v2 look, draft until the plan 1.6 slice),
+  `credits.md`, `shots/` (screenshots)
 - `e2e/multitab.mcp.js`: 3-player browser check; `e2e/shots.mcp.js`: screenshots at laptop sizes (Playwright MCP)
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)
 

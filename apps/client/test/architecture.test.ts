@@ -18,7 +18,6 @@ const ALLOWED: Record<string, string[]> = {
   scene: ["state", "audio", "shared"],
   hud: ["state", "audio", "shared"],
   lobby: ["state", "audio", "shared", "scene"], // the character creator previews scene/Character
-  looktest: ["scene", "shared"], // throwaway art-direction test (plan 1.2), removed at 1.4
 };
 /** Folders that must stay free of React and three.js (pure logic). */
 const PURE = ["director", "shared/format.ts", "shared/nav.ts", "shared/emotes.ts"];

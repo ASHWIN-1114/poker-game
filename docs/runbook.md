@@ -17,8 +17,6 @@ private window (each profile = one player; the same profile in two tabs is the s
 
 Tests: `npm test` (182 unit tests: engine, server, client), `npm run typecheck`.
 
-Other URL flags: `?look` opens the look test (keys 1–3, H hides UI; throwaway, deleted in plan 1.4).
-
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
 request hangs silently (the page shows the table but no top bar). Check with
@@ -85,7 +83,7 @@ apps/client/src
 | `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
 | `scene/Chips.tsx` | One InstancedMesh for every chip; piles, bets, pot, chips in flight |
-| `scene/Character.tsx` | Procedural "Table Folk" from the avatar schema, moods and idle motion |
+| `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by modelled, rigged characters in plan 4.5 |
 | `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
 | `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
 | `scene/Scene.tsx` | Canvas, lights, limited camera (V / double-click resets), post-processing, `?perf` |
@@ -97,7 +95,6 @@ apps/client/src
 | `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room) |
 | `audio/sfx.ts` | Synthesized placeholder sounds, `play(name, size)` |
 | `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
-| `apps/client/src/looktest/` | Throwaway `?look` scene for choosing the art direction (plan 1.2) |
 | `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
 | `e2e/shots.mcp.js` | Screenshot pass at the plan 2.7 sizes; reports badge/strip overlaps and console errors per shot |
 

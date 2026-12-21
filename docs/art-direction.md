@@ -1,110 +1,122 @@
-# Art direction: "The Velvet Room"
+# Art direction v2: "The Velvet Room, after hours"
 
-> **Under review (2026-12-21).** You found this look generic and Roblox-like; plan.md Phase 1 picks a
-> new direction and replaces this page. Until then it still describes what's built.
+> **Draft for your review (2026-12-21).** Built from your brief: a realistic casino vibe, a bit cozy;
+> stylized characters that are properly modelled (not Roblox-like); a detailed background that feels like
+> one complete place. Plan Phase 1 proves it in a vertical slice before anything is rebuilt. Until then the
+> game still shows v1 (procedural characters), which this page replaces.
 
-**v1.** One style for the whole game. Every model, material, UI panel, animation and sound
-follows this page. Other styles may come later as optional themes, not now.
+Every model, material, light, UI panel, animation and sound follows this page.
 
 ## The idea in one line
-A private card room in an old members' club: real casino materials and proportions, lit like
-a film set, with chunky stylized characters that belong in it.
+A private card room upstairs in an old jazz club, late at night: real casino materials and warm lamplight,
+with stylized, well-crafted characters, as in a feature animation film set in a real place.
 
-Think of it as a real place built in miniature. Realistic surfaces (felt, walnut, leather, brass,
-clay chips) on slightly exaggerated shapes (thicker rails, rounder edges, bigger chips and cards),
-so the realism and the cartoon meet in the middle.
+**Stylized realism:** real-world materials and a believable room, with shapes pushed a little (rounder edges,
+slightly bigger cards, chips and hands) so the characters and the room meet in the middle.
 
-## Mood
-- Warm, calm, a bit glamorous. The table is the brightest thing in the room.
-- **Balanced light:** one warm pool of light over the table, the room around it in soft mid-tones.
-  Never neon, never a dark nightclub, never flat daylight.
-- Quiet confidence: drama comes from animation and sound at big moments, not from constant effects.
+## What makes it "not Roblox" (hard rules)
+1. **No characters assembled from primitives** (spheres, capsules, boxes). Characters are sculpted, modelled
+   meshes with real anatomy: necks, shoulders, hands with fingers, clothes with folds and seams.
+2. **No flat single-colour materials.** Every surface has texture: fabric weave, skin tone variation, wood
+   grain, worn brass, printed card stock.
+3. **Grown-up proportions,** pushed for appeal: head about 1:5.5 of body height (not the toddler 1:2.2 of v1),
+   slightly larger hands and eyes, simplified but confident planes.
+4. **Animation is acted,** not wobbled: weight shifts, hands handling chips and cards, glances at the action.
+5. **The room is a place,** not a backdrop: things in it have a reason to be there and some of them move.
+
+## Mood and light
+- Warm, cozy, a little glamorous. The table is the brightest thing in the room; the room sits in soft,
+  readable mid-tones around it. Never neon-loud, never a dark nightclub, never flat daylight.
+- **Key:** a warm pendant lamp over the table (soft-edged spot), the only real-time shadow caster.
+- **Room:** lighting baked into lightmaps in Blender (sconces, back-bar shelf glow, window spill), so the
+  room can be detailed and still run at 60 fps.
+- **Rim:** a cool, dim fill from the window side so characters separate from the background.
+- Tone mapping AgX; gentle bloom only on practical lights and brass glints; light vignette; soft depth of
+  field on the far room only.
 
 ## Palette
 | Role | Colour | Hex |
 |---|---|---|
-| Felt | casino green | `#2F6E57` |
-| Felt (lit centre) | | `#3D8569` |
+| Felt | deep casino green | `#2F6E57` |
 | Rail leather | oxblood | `#6B2E2A` |
 | Wood | walnut | `#5A3A26` |
-| Brass / gold trim | | `#C8A15A` |
-| Cream (cards, UI text) | | `#F1E6D0` |
+| Brass | aged brass | `#C8A15A` |
+| Card stock, UI text | warm cream | `#F1E6D0` |
 | Walls | muted wine | `#4E3036` |
-| Wall panelling | dark walnut | `#3B2519` |
-| Accent: action / your turn | warm amber | `#F2B54B` |
-| Accent: positive / win | soft mint | `#7FD3A8` |
-| Accent: danger / all-in / timer low | coral red | `#E5584F` |
-| UI glass | near-black plum, 80% | `#1C1418` |
+| Window, night | blue slate | `#33415C` |
+| Accent: your turn | amber | `#F2B54B` |
+| Accent: win | soft mint | `#7FD3A8` |
+| Accent: all-in, timer low | coral | `#E5584F` |
 
-## Materials (all PBR, one shared HDR environment for reflections)
-- **Felt:** real fabric texture, high roughness, faint sheen at grazing angles, slightly lighter under the lamp.
-- **Rail:** padded leather, stitched seam, semi-gloss.
-- **Wood:** walnut with clearcoat on the table edge, matte on walls.
-- **Brass:** metallic, roughness ~0.35, catches the lamp.
-- **Chips:** clay-composite look: matte face, slight edge wear, classic edge spots, denomination colours
-  (white 1, red 5, blue 25, green 100, black 500, purple 1k, gold 5k).
-- **Cards:** thick stock with rounded corners, satin sheen, big readable indices; red/black by default,
-  four-colour deck as an option.
-- **Characters:** soft "vinyl and clay" skin (roughness ~0.6, subtle subsurface-like warm fill), fabric
-  clothes with real texture. No hard specular highlights on faces.
+## The room (one complete environment)
+Built in three rings, with detail falling off with distance:
+1. **The table** (sharpest): green felt with a faint printed crest, padded oxblood rail with stitching,
+   walnut edge, brass cup holders, the pendant lamp. Chips, cards and the dealer button live here.
+2. **Around the table:** players' chairs (leather club chairs), side tables with drinks and ashtrays-turned-
+   snack-bowls, a patterned rug, a standing lamp, a coat stand with hats.
+3. **The room:** walnut wainscoting and wine wallpaper with brass sconces; a small bar with a back-lit bottle
+   shelf and a bartender; a tall window with rain and blurred neon city lights; a corner with an upright
+   piano and a record player; framed photos of old card nights; a doorway to the stairs with light spill.
+- **Ambient life (cheap, always on):** rain streaks on the window, a neon sign flickering outside, dust in
+  the lamp cone, a slow ceiling fan, the bartender's idle loop (polishing a glass), a clock.
+- **Asset sources:** Poly Haven (CC0) for realistic props and materials, modelled and assembled in Blender
+  (scripted where possible), everything re-lit by the same bake. Listed in `credits.md`.
 
-## Lighting
-- **Key:** large warm pendant lamp over the table (spot, soft penumbra), casting soft shadows of cards,
-  chips and hands onto the felt.
-- **Fill:** low-intensity HDR environment (indoor) for reflections and soft ambient.
-- **Rim:** a cool, dim light from the back bar so characters separate from the background.
-- **Practical lights:** wall sconces and back-bar shelf glow at low intensity; they make the room feel lived-in.
-- Tone mapping: AgX. Gentle bloom only on practical lights and brass glints. Light vignette.
+## Characters: "The Regulars"
+Stylized adults who'd belong in this room: card-room regulars from a timeless 1950s–60s flavour.
+- **Built as:** one rigged base body (two builds) with swappable parts on the same skeleton: heads/faces,
+  hair, hats, outfits, accessories. Merged into one skinned mesh per player at load (one draw call).
+  **Where the base comes from is decision Y2** (plan.md): a CC0 modular base, an AI-generated cast rigged
+  with Mixamo, or a paid stylized pack. Phase 1 tests the choice in the real room first.
+- **Seated, always:** forearms on the rail, chips and cards within reach. Animations from one shared clip
+  library (Mixamo or the base's own): idle variants, think (tapping fingers, rubbing chin), check (knock),
+  bet (slide chips), fold (toss and sit back), all-in (shove), win (gather the pot), lose (slump), away (doze).
+- **Faces:** expressions by swapping painted eye and mouth textures (cheap, readable), plus blinks and glances.
+- **Customization (F11):** every item belongs in this room: fedora, flat cap, newsboy, beret, no hat;
+  waistcoat, suit jacket, cardigan, dress, rolled shirt sleeves; glasses, round specs, bow tie, pearls,
+  pocket square. A few colours per item. No costumes from other worlds.
+- Each seat keeps the portrait slot above the character for future webcams.
 
-## Camera
-- Default: seated "hero" view from your seat, about 40° down, the whole table in frame.
-- Players can look around a little, but never break the world:
-  - turn left/right at most about ±28°, tilt between about 30° and 62°, zoom 85–115%.
-  - never below the table top, never behind walls, no panning.
-  - double-click or press **V** to return to the default view.
-- The game nudges the camera gently at big moments (all-in, river, showdown) and always returns.
-- Shallow depth of field on the background only, so the room reads as detailed but never competes.
+## Table pieces
+- **Cards:** thick cream stock, rounded corners, satin sheen, **large indices** readable from your seat;
+  red/black (four-colour as an option). Back: wine with a brass crest.
+- **Chips:** clay-composite, matte face, edge spots, slight wear; white 1, red 5, blue 25, green 100,
+  black 500, purple 1k, gold 5k. Stacks always show the exact amount (plan 2.4).
+- **Dealer button:** cream acrylic with a brass ring.
 
-## The room (background)
-A cosy members' card room, detailed but slightly soft-focus:
-- dark walnut wainscoting, wine-coloured patterned wallpaper above, brass sconces;
-- a back bar with lit shelves, bottles and glasses;
-- framed paintings, a grandfather clock, heavy curtains, potted palms, leather armchairs;
-- a second, unlit card table in the distance for depth;
-- a patterned carpet under the table.
-
-## Characters: "Table Folk"
-Chunky, friendly people with stylized proportions (big head, small body, about 1:2.2), seated
-behind the rail with forearms resting on it. Built in code from smooth shapes, so they share
-the room's lighting and materials and never look pasted in.
-
-Every player is unique and customizable:
-- **Body:** slim, regular, broad; skin tone (8 tones).
-- **Head shape:** round, oval, square, pear.
-- **Eyes:** round, sleepy, sharp, happy; eye colour. **Brows:** soft, bold, angry, raised.
-- **Mouth:** smile, smirk, flat, grin. **Extras:** freckles, blush, moustache, beard.
-- **Hair:** bald, buzz, side part, curly, bun, long, mohawk, afro; hair colour.
-- **Hat:** none, fedora, flat cap, beanie, cowboy, top hat, visor.
-- **Outfit:** waistcoat, suit, hoodie, sweater, Hawaiian shirt; main + accent colour.
-- **Accessories:** glasses, sunglasses, earrings, bow tie, necklace.
-- Presets give a one-click start; no two players at a table may look identical.
-- Expressions and gestures react to play: thinking (time running), bet (lean in), fold (sit back),
-  all-in (push), win (cheer), lose (slump), plus emotes.
-- Each seat keeps a portrait slot above the character for future webcams.
-
-## UI
-- Feels like part of the room: dark glass panels with a thin brass edge, cream text, soft shadows.
-- Type: a confident serif for headings and numbers on the table (**Fraunces**), a clean sans for
-  everything else (**Inter**). Self-hosted, no web font requests.
-- Seat badges float above each player: name, stack, timer ring, last action.
-- Your action bar sits at the bottom centre: Fold / Check-Call / Raise with presets and a slider.
-- Motion: everything eases in and out (120–250 ms), with a small overshoot on things that "land".
+## UI: "made from the room's materials"
+The UI should look like objects in the room, not a web page:
+- **Panels:** dark leather with a stitched edge, or cream card stock (menus, dialogs, the ledger).
+- **Action buttons:** chunky plaques with a real press: Fold in oxblood leather, Check/Call in felt green,
+  Raise in brass. The bet slider is a brass rail with a chip handle.
+- **Badges:** brass-rimmed nameplates; the timer is a ring of light around them.
+- **Type:** Fraunces (headings, numbers, nameplates) + Inter (everything else), self-hosted.
+- **Motion:** 120–250 ms, eased, a small overshoot on things that land; numbers count up.
+- Details go in `docs/ui-kit.md` (plan 1.6).
 
 ## Sound
-Real recorded card and chip sounds (CC0), soft room ambience (quiet murmur, clock tick), gentle
-UI clicks. Escalates with the pot: bigger pots, heavier chips, a low swell on all-ins.
-Never shrill. Volume sliders for effects, ambience and music.
+Cozy and real: card and chip foley (CC0), a soft jazz trio loop in layers (piano, brush drums, upright bass)
+that builds with the pot, room tone with distant murmur, rain on the window, the odd glass clink from the bar.
+Never shrill. Separate volumes for effects, ambience and music. Details in `docs/audio.md` (plan 1.6).
+
+## Performance budget (60 fps on a mid-range laptop, 15 players)
+- Draw calls ≤ 150; triangles ≤ 1.5 M on screen; GPU textures ≤ 256 MB (KTX2 / WebP, mipmapped).
+- One real-time shadow (the pendant); everything else baked.
+- Characters ≤ 20k triangles and ≤ 2 materials each, one skinned mesh, shared animation clips.
+- Room: merged static meshes per material, LOD on far props, instanced repeats (bottles, books, chairs).
+- No per-frame allocations during animations (GC budget from CLAUDE.md).
+
+## References (lessons, never copied art, characters or layouts)
+| Reference | Lesson |
+|---|---|
+| Feature animation set in jazz clubs and city rooms | Stylized people in a believable, warmly lit real place |
+| Stylized-realistic games with sculpted characters and painted PBR (e.g. Fortnite's later look, It Takes Two) | Appealing proportions, textured materials, acted animation |
+| Poker scenes in open-world westerns and spy games | How a real card room is laid out and lit; what's on the table |
+| Hearthstone's tavern feel | Coziness: wood, warmth, small moving details, physical heft |
+| Balatro | Big, juicy numbers and readable cards |
 
 ## Asset rules
-- Prefer our own procedural models and canvas textures, so everything matches.
-- Downloaded assets must be **CC0**, adapted to this palette, and listed in `docs/credits.md`.
+- Third-party assets must allow use in a shipped web game: CC0 preferred; CC BY with credit; Mixamo is
+  allowed inside the game but raw files are never offered for download. Every asset is listed in `credits.md`.
+- Everything is re-lit by our bake and re-textured to this palette, so nothing looks pasted in.
+- Models go through `gltf-transform` (meshopt + KTX2) before they ship.
