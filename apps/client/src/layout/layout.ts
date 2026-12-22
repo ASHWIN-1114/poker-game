@@ -74,7 +74,6 @@ export interface SeatSpot {
   stack: THREE.Vector3;
   button: THREE.Vector3;
   badge: THREE.Vector3;
-  marker: THREE.Vector3;
 }
 
 /** Seat spots for a table with `count` seats, rotated so `anchor` is at the bottom. */
@@ -104,7 +103,6 @@ export function seatSpots(count: number, anchor: number): SeatSpot[] {
       // Near-side seats (facing the camera) show their badge below the character, so it never
       // covers the felt; far-side seats show it above the head.
       badge: n.z > 0.35 ? at(TABLE.rail + 0.62, 0, 0.0) : at(TABLE.rail + 0.3, 0, 0.6),
-      marker: at(-0.2, 0, 0.001),
     });
   }
   return out;

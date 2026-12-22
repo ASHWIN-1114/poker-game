@@ -51,11 +51,6 @@ export const PALETTE = {
 
 export type PaletteKey = keyof typeof PALETTE;
 
-/** HDR colours (above 1, not tone mapped) for things that should bloom. */
-export const GLOW = {
-  turnRing: [2.2, 1.5, 0.6] as [number, number, number],
-};
-
 /** Chip colour per value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 export const CHIP_COLORS = [PALETTE.gold, PALETTE.chipPurple, PALETTE.ink, PALETTE.mintLo, PALETTE.chipBlue, PALETTE.coral, PALETTE.ivory];
 /**

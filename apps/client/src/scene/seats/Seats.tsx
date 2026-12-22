@@ -1,5 +1,6 @@
-// Everything that belongs to a seat: the floating nameplate badge (timer ring, stack, status) and
-// the bet label, plus the shared turn marker, dealer button and pot label. No 3D bodies (decision 52).
+// Everything that belongs to a seat: the nameplate pod (monogram disc + timer ring, name, stack,
+// status; turn glow, folded/won/away states) and the bet label, plus the dealer button and pot label.
+// No 3D bodies (decision 52); the turn is shown by the pod itself, not a ring on the felt.
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Label } from "../Label";
@@ -11,10 +12,15 @@ import { CountUp } from "../../shared/CountUp";
 import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
-import { fmt } from "../../shared/format";
-import { FONT, GLOW, PALETTE } from "../theme";
+import { darkTextOn, fmt, monogram } from "../../shared/format";
+import { FONT, PALETTE } from "../theme";
 import { PUCK, puckGeometry } from "../table/chipFeel";
 
+/** Radius of the timer ring in its 40 × 40 viewBox; the ring wraps the monogram disc. */
+const RING_R = 18;
+const RING_C = 2 * Math.PI * RING_R;
+
+/** Conic timer ring round the disc: gold, coral under 5 s, mint on the time bank. */
 function TimerRing({ seat }: { seat: number }) {
   const ring = useRef<SVGCircleElement>(null);
   const turn = useApp((s) => (s.view?.turn?.seat === seat ? s.view.turn : null));
@@ -22,12 +28,11 @@ function TimerRing({ seat }: { seat: number }) {
   useEffect(() => {
     if (!turn) return;
     let raf = 0;
-    const C = 2 * Math.PI * 21;
     const tick = () => {
       const left = Math.max(0, turn.endsAt - serverNow());
       const k = Math.min(1, left / (turn.total || 1));
       if (ring.current) {
-        ring.current.style.strokeDashoffset = String(C * (1 - k));
+        ring.current.style.strokeDashoffset = String(RING_C * (1 - k));
         ring.current.style.stroke = left < 5000 ? PALETTE.coral : turn.usingTimeBank ? PALETTE.mint : PALETTE.gold;
       }
       if (!paused) raf = requestAnimationFrame(tick);
@@ -37,10 +42,21 @@ function TimerRing({ seat }: { seat: number }) {
   }, [turn, paused]);
   if (!turn) return null;
   return (
-    <svg className="timer" viewBox="0 0 48 48">
-      <circle cx="24" cy="24" r="21" className="timer-bg" />
-      <circle ref={ring} cx="24" cy="24" r="21" className="timer-fg" strokeDasharray={2 * Math.PI * 21} />
+    <svg className="timer" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r={RING_R} className="timer-bg" />
+      <circle ref={ring} cx="20" cy="20" r={RING_R} className="timer-fg" strokeDasharray={RING_C} />
     </svg>
+  );
+}
+
+/** Accent disc with the player's initials: the portrait slot (video goes here later). */
+function Disc({ seat, name, accent, bot }: { seat: number; name: string; accent: string; bot: boolean }) {
+  return (
+    <div className={`pod-disc${darkTextOn(accent) ? " dark" : ""}`}>
+      <span className="pod-mono">{monogram(name)}</span>
+      <TimerRing seat={seat} />
+      {bot && <span className="bot" title="Bot">bot</span>}
+    </div>
   );
 }
 
@@ -59,7 +75,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
     if (!near) return spot.badge;
     return spot.cards.clone().addScaledVector(spot.normal, 0.16).setY(0.1);
   }, [spot, near]);
-  // Your own badge is a nameplate pinned across the bottom of your hero cards (screen pixels).
+  // Your own pod is a nameplate pinned across the bottom of your hero cards (screen pixels).
   const pinned = useMemo(
     () => (mine ? (_el: object, _cam: object, size: { width: number; height: number }) => [size.width / 2, heroLayout(size.width, size.height).plateY] : undefined),
     [mine],
@@ -70,33 +86,35 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
     return (
       <Label position={pos} center zIndexRange={[10, 0]}>
         <button className="sit-btn" onClick={() => useUi.getState().set({ buyInSeat: seat })}>
-          Sit here
+          <span className="sit-plus">+</span> Sit here
         </button>
       </Label>
     );
   }
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
+  const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine"].filter(Boolean).join(" ");
   return (
     <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
-      <div className={`badge${toAct ? " acting" : ""}${st.folded && st.inHand ? " folded" : ""}${won ? " won" : ""}${mine ? " mine" : ""}`} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
-        <TimerRing seat={seat} />
-        <div className="badge-name">
-          {member.isHost && <span className="crown" title="Host">♛</span>}
-          <span className="badge-name-text" title={member.name}>{member.name}</span>
-          {member.isBot && <span className="bot">bot</span>}
+      <div className={cls} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
+        <Disc seat={seat} name={member.name} accent={member.avatar.accentColor} bot={member.isBot} />
+        <div className="pod-body">
+          <div className="badge-name">
+            {member.isHost && <span className="crown" title="Host">♛</span>}
+            <span className="badge-name-text" title={member.name}>{member.name}</span>
+          </div>
+          <div className="badge-stack">
+            <CountUp value={st.stack} />
+          </div>
+          {/* One line under the stack, so the pod stays a fixed, small size (BADGE_HALF in framing.ts). */}
+          {status ? (
+            <div className="badge-status">{status}</div>
+          ) : st.handName && st.inHand && !st.folded ? (
+            <div className="badge-hand">{st.handName}</div>
+          ) : (
+            action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
+          )}
         </div>
-        <div className="badge-stack">
-          <CountUp value={st.stack} />
-        </div>
-        {/* One line under the stack, so the badge stays a fixed, small size (BADGE_HALF in framing.ts). */}
-        {status ? (
-          <div className="badge-status">{status}</div>
-        ) : st.handName && st.inHand && !st.folded ? (
-          <div className="badge-hand">{st.handName}</div>
-        ) : (
-          action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
-        )}
       </div>
     </Label>
   );
@@ -150,27 +168,6 @@ function PotLabel() {
           ) : null,
         )}
     </>
-  );
-}
-
-function TurnMarker({ spots }: { spots: SeatSpot[] }) {
-  const mesh = useRef<THREE.Mesh>(null!);
-  const turnSeat = useApp((s) => s.view?.turn?.seat ?? null);
-  useFrame(({ clock }, dt) => {
-    const m = mesh.current;
-    const spot = turnSeat !== null ? spots[turnSeat] : null;
-    m.visible = !!spot;
-    if (!spot) return;
-    m.position.lerp(spot.marker, Math.min(1, dt * 10));
-    const s = 1 + Math.sin(clock.elapsedTime * 5) * 0.06;
-    m.scale.set(s, s, 1);
-    (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(clock.elapsedTime * 5) * 0.2;
-  });
-  return (
-    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
-      <ringGeometry args={[0.15, 0.172, 48]} />
-      <meshBasicMaterial color={GLOW.turnRing} transparent opacity={0.6} toneMapped={false} depthWrite={false} />
-    </mesh>
   );
 }
 
@@ -254,7 +251,6 @@ export function Seats({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | n
         </group>
       ))}
       <PotLabel />
-      <TurnMarker spots={spots} />
       <DealerButton spots={spots} />
     </group>
   );

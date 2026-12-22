@@ -110,3 +110,20 @@ describe("heroLayout", () => {
       expect(h - L.zone.height).toBeLessThanOrEqual(L.cy - L.cardH / 2 - L.lift);
     });
 });
+
+describe("seat pod helpers", () => {
+  it("monogram takes the first letters of two words", async () => {
+    const { monogram } = await import("../src/shared/format");
+    expect(monogram("Ada Lovelace")).toBe("AL");
+    expect(monogram("  bob ")).toBe("B");
+    expect(monogram("Jean Luc Picard")).toBe("JL");
+    expect(monogram("")).toBe("?");
+  });
+  it("darkTextOn picks dark ink on light accents only", async () => {
+    const { darkTextOn } = await import("../src/shared/format");
+    expect(darkTextOn("#f5c04a")).toBe(true);
+    expect(darkTextOn("#ffffff")).toBe(true);
+    expect(darkTextOn("#1d2b53")).toBe(false);
+    expect(darkTextOn("not a colour")).toBe(false);
+  });
+});

@@ -69,7 +69,7 @@ export function bottomZones(width: number, height: number) {
 }
 
 /** Half the size of a seat badge on screen, so the whole badge (not just its centre) is on screen. */
-export const BADGE_HALF = { w: 56, h: 32 };
+export const BADGE_HALF = { w: 60, h: 32 };
 
 export const FRAMING = {
   /** Vertical field of view, degrees. */

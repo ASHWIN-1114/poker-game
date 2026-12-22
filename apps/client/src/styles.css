@@ -746,42 +746,81 @@ kbd {
   width: 100px;
 }
 
-/* seat badges (drei Html) */
+/* Seat pods (drei Html, art-direction §6): accent monogram disc + name, stack, status line.
+   At most 120 × 64 px (BADGE_HALF in layout/framing.ts). */
 .badge {
   position: relative;
-  min-width: 96px;
-  max-width: 112px;
-  padding: 4px 9px;
-  text-align: center;
-  background: var(--glass);
-  border: 1px solid var(--edge);
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgb(var(--shade-rgb) / 0.4);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 120px;
+  padding: 4px 8px 4px 4px;
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.86), rgb(var(--ink-rgb) / 0.94));
+  border: 1px solid rgb(var(--brass-rgb) / 0.35);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.08), 0 6px 16px rgb(var(--shade-rgb) / 0.45);
   white-space: nowrap;
-  transition: transform 0.2s var(--pop), border-color 0.2s, opacity 0.2s;
+  transition: transform 0.25s var(--pop), border-color 0.2s, opacity 0.3s, filter 0.3s;
   user-select: none;
 }
 .badge.acting {
   border-color: var(--gold);
-  transform: scale(1.08);
-  box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.35), 0 8px 22px rgb(var(--shade-rgb) / 0.45);
+  transform: scale(1.06);
+  animation: turn-glow 1.4s ease-in-out infinite;
 }
 .badge.folded {
-  opacity: 0.55;
+  opacity: 0.5;
+  filter: saturate(0.35);
+  transform: translateY(6px) scale(0.94);
+}
+.badge.away .pod-disc {
+  filter: grayscale(0.85) brightness(0.7);
+}
+.badge.away .badge-stack {
+  color: rgb(var(--gold-rgb) / 0.55);
 }
 .badge.won {
-  border-color: var(--mint);
-  animation: win-pop 0.6s var(--pop);
-  box-shadow: 0 0 0 2px rgb(var(--mint-rgb) / 0.4), 0 0 26px rgb(var(--mint-rgb) / 0.35);
+  border-color: var(--gold);
+  animation: win-flash 1.2s var(--pop);
+}
+.pod-disc {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(var(--white-rgb) / 0.35), transparent 55%), var(--accent, var(--brass));
+  box-shadow: inset 0 -2px 3px rgb(var(--shade-rgb) / 0.35), 0 0 0 2px rgb(var(--ink-rgb) / 0.9);
+  color: var(--ivory);
+  transition: filter 0.3s;
+}
+.pod-disc.dark {
+  color: var(--ink);
+}
+.pod-mono {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 0 rgb(var(--shade-rgb) / 0.25);
+}
+.pod-disc.dark .pod-mono {
+  text-shadow: 0 1px 0 rgb(var(--white-rgb) / 0.3);
+}
+.pod-body {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
 }
 .badge-name {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.3;
-  max-width: 94px;
   display: flex;
-  justify-content: center;
   align-items: center;
+  min-width: 0;
 }
 .badge-name-text {
   min-width: 0;
@@ -789,34 +828,43 @@ kbd {
   text-overflow: ellipsis;
 }
 .crown {
-  color: var(--brass);
-  margin-right: 4px;
-}
-.bot {
   flex: none;
-  font-size: 9px;
+  color: var(--brass);
+  margin-right: 3px;
+}
+/* Bot tag: a small tab on the bottom of the disc, so the name keeps its room. */
+.bot {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-left: 5px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  background: rgb(var(--white-rgb) / 0.1);
+  letter-spacing: 0.06em;
+  padding: 1px 3px;
+  border-radius: 3px;
+  color: rgb(var(--ivory-rgb) / 0.85);
+  background: var(--ink);
+  border: 1px solid rgb(var(--brass-rgb) / 0.4);
 }
 .badge-stack {
   font-family: var(--display);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--gold);
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .badge-action,
 .badge-status,
 .badge-hand {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  line-height: 1.25;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -829,7 +877,7 @@ kbd {
   color: var(--mint);
   text-transform: none;
   letter-spacing: 0;
-  font-size: 12px;
+  font-size: 11px;
 }
 .k-fold {
   color: rgb(var(--ivory-rgb) / 0.5);
@@ -849,17 +897,24 @@ kbd {
 .k-timeout {
   color: rgb(var(--ivory-rgb) / 0.6);
 }
-/* Your own badge: a one-line nameplate across the bottom of your hero cards (plan 2.2). */
+/* Your own pod: a one-line nameplate across the bottom of your hero cards (plan 2.2). */
 .badge.mine {
+  gap: 8px;
+  width: auto;
+  padding: 3px 14px 3px 3px;
+  border-color: var(--brass);
+}
+.badge.mine .pod-disc {
+  width: 28px;
+  height: 28px;
+}
+.badge.mine .pod-mono {
+  font-size: 12px;
+}
+.badge.mine .pod-body {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: none;
-  min-width: 0;
-  padding: 4px 12px 4px 18px;
-  border-radius: 999px;
-  border-color: var(--brass);
-  background: rgb(var(--ink-rgb) / 0.9);
 }
 .badge.mine .badge-name {
   max-width: 90px;
@@ -872,8 +927,8 @@ kbd {
 .badge.mine .badge-hand {
   max-width: 120px;
 }
-.badge.mine.acting {
-  transform: scale(1.06);
+.badge.mine.folded {
+  transform: translateY(3px);
 }
 .side-pot-pill {
   padding: 1px 7px;
@@ -894,38 +949,59 @@ kbd {
   color: rgb(var(--ivory-rgb) / 0.7);
   margin-right: 3px;
 }
+/* Timer ring hugging the monogram disc. */
 .timer {
   position: absolute;
-  left: -20px;
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  transform: translateY(-50%) rotate(-90deg);
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  transform: rotate(-90deg);
+  pointer-events: none;
 }
 .timer-bg {
-  fill: var(--glass-solid);
-  stroke: rgb(var(--white-rgb) / 0.12);
-  stroke-width: 5;
+  fill: none;
+  stroke: rgb(var(--ink-rgb) / 0.85);
+  stroke-width: 3.5;
 }
 .timer-fg {
   fill: none;
   stroke: var(--gold);
-  stroke-width: 5;
+  stroke-width: 3.5;
   stroke-linecap: round;
+  filter: drop-shadow(0 0 2px currentColor);
 }
 .sit-btn {
-  background: rgb(var(--ink-rgb) / 0.7);
-  border: 1px dashed var(--brass);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgb(var(--ink-rgb) / 0.72);
+  border: 1.5px dashed rgb(var(--brass-rgb) / 0.8);
   color: var(--brass);
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 4px 14px 4px 4px;
   font-weight: 600;
   white-space: nowrap;
-  transition: transform 0.12s var(--pop);
+  transition: transform 0.15s var(--pop), background 0.15s, border-color 0.15s;
+}
+.sit-plus {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px dashed rgb(var(--brass-rgb) / 0.8);
+  font-family: var(--display);
+  font-size: 16px;
+  line-height: 1;
 }
 .sit-btn:hover {
   transform: scale(1.08);
   background: rgb(var(--brass-rgb) / 0.2);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.sit-btn:active {
+  transform: scale(0.96);
 }
 .bet-pill {
   font-family: var(--display);
@@ -1258,9 +1334,27 @@ kbd {
     opacity: 1;
   }
 }
-@keyframes win-pop {
-  40% {
-    transform: scale(1.18);
+@keyframes turn-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.3), 0 0 14px rgb(var(--gold-rgb) / 0.25), 0 8px 22px rgb(var(--shade-rgb) / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.55), 0 0 26px rgb(var(--gold-rgb) / 0.5), 0 8px 22px rgb(var(--shade-rgb) / 0.45);
+  }
+}
+@keyframes win-flash {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(var(--gold-rgb) / 0);
+  }
+  25% {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px rgb(var(--gold-rgb) / 0.7), 0 0 36px rgb(var(--gold-rgb) / 0.7);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgb(var(--gold-rgb) / 0.35), 0 0 18px rgb(var(--gold-rgb) / 0.3);
   }
 }
 @keyframes num-pop {
