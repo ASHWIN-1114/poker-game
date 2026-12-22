@@ -11,7 +11,8 @@ import { Cards } from "./table/Cards";
 import { Chips } from "./table/Chips";
 import { Fx } from "./fx/Fx";
 import { HeroHand } from "./table/HeroHand";
-import { fitTable, FRAMING, type Framing } from "../layout/framing";
+import { bannerBottom, fitTable, FRAMING, type Framing } from "../layout/framing";
+import { useUi } from "../state/ui";
 import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
 import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
@@ -69,10 +70,16 @@ function Studio() {
 function useHome(spots: SeatSpot[]): Framing {
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
-  return useMemo(() => fitTable(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+  const home = useMemo(() => fitTable(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+  // The HUD's result banner sits just above the board, under every seat badge.
+  useEffect(() => useUi.getState().set({ bannerY: Math.round(bannerBottom(home, Math.max(1, width), Math.max(1, height))) }), [home, width, height]);
+  return home;
 }
 
-function CameraRig({ home }: { home: Framing }) {
+const sway = new THREE.Vector3();
+
+/** In the lobby the camera drifts slowly round the empty table; at the table it is the user's. */
+function CameraRig({ home, idle }: { home: Framing; idle: boolean }) {
   const controls = useRef<OrbitControlsImpl>(null!);
   const { camera, gl } = useThree();
   const homeRef = useRef(home);
@@ -106,7 +113,22 @@ function CameraRig({ home }: { home: Framing }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, gl]);
-  useFrame((_, dt) => {
+  const wasIdle = useRef(idle);
+  useFrame(({ clock }, dt) => {
+    if (idle) {
+      const h = homeRef.current;
+      const a = Math.sin(clock.elapsedTime * 0.12) * 16 * DEG;
+      sway.subVectors(h.position, h.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, a);
+      camera.position.copy(h.target).add(sway).addScaledVector(THREE.Object3D.DEFAULT_UP, Math.sin(clock.elapsedTime * 0.09) * 0.25);
+      controls.current.target.copy(h.target);
+      controls.current.update();
+      wasIdle.current = true;
+      return;
+    }
+    if (wasIdle.current) {
+      wasIdle.current = false;
+      go(); // lobby to table: glide home
+    }
     const r = reset.current;
     if (!r) return;
     const h = homeRef.current;
@@ -120,6 +142,7 @@ function CameraRig({ home }: { home: Framing }) {
   return (
     <OrbitControls
       ref={controls}
+      enabled={!idle}
       enablePan={false}
       enableDamping
       dampingFactor={0.08}
@@ -166,21 +189,25 @@ function PerfMeter() {
   return null;
 }
 
-function TablePieces() {
+function TablePieces({ idle }: { idle: boolean }) {
   const maxSeats = useApp((s) => s.view?.settings.maxSeats ?? 9);
   const mySeat = useApp((s) => s.view?.members.find((m) => m.id === s.you)?.seat ?? null);
   const spots = useMemo(() => seatSpots(maxSeats, mySeat ?? 0), [maxSeats, mySeat]);
   const home = useHome(spots);
   return (
     <>
-      <CameraRig home={home} />
+      <CameraRig home={home} idle={idle} />
       <Post />
-      <BlobShadows spots={spots} />
-      <Cards spots={spots} mySeat={mySeat} />
-      <Chips spots={spots} />
-      <Seats spots={spots} mySeat={mySeat} />
-      <Fx spots={spots} mySeat={mySeat} />
-      <HeroHand mySeat={mySeat} />
+      {!idle && (
+        <>
+          <BlobShadows spots={spots} />
+          <Cards spots={spots} mySeat={mySeat} />
+          <Chips spots={spots} />
+          <Seats spots={spots} mySeat={mySeat} />
+          <Fx spots={spots} mySeat={mySeat} />
+          <HeroHand mySeat={mySeat} />
+        </>
+      )}
     </>
   );
 }
@@ -198,7 +225,8 @@ function Post() {
 
 // Memoised: app state outside the scene (room status, dialogs) must never re-render the Canvas,
 // or R3F commits the whole 3D tree inside React DOM's commit (plan 2.5 console error).
-export const TableScene = memo(function TableScene() {
+// `idle`: the lobby (home, profile): the empty table drifts behind the lobby card, no seats or pieces.
+export const TableScene = memo(function TableScene({ idle = false }: { idle?: boolean }) {
   const perf = useMemo(() => new URLSearchParams(location.search).has("perf"), []);
   return (
     <Canvas
@@ -216,7 +244,7 @@ export const TableScene = memo(function TableScene() {
         <Table />
       </Suspense>
       <Lights />
-      <TablePieces />
+      <TablePieces idle={idle} />
       {perf && <PerfMeter />}
     </Canvas>
   );

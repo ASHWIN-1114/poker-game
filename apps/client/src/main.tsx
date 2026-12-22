@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fredoka";
@@ -38,8 +38,10 @@ function App() {
     if (!room && code) useApp.getState().leaveRoom();
   }, [room, profile, code]);
 
-  if (!profile || profileOpen || joinError) {
-    return (
+  // One scene for the whole app: in the lobby it idles behind the card, then becomes the table.
+  let lobby: ReactNode = null;
+  if (!profile || profileOpen || joinError)
+    lobby = (
       <Profile
         initial={profile}
         error={joinError}
@@ -51,15 +53,14 @@ function App() {
         onCancel={profile && !joinError ? () => useUi.getState().set({ profileOpen: false }) : undefined}
       />
     );
-  }
-  if (!room) return <Home />;
-  if (status === "kicked")
-    return (
+  else if (!room) lobby = <Home />;
+  else if (status === "kicked")
+    lobby = (
       <div className="home">
         <div className="home-card panel">
           <h1>Removed</h1>
           <p className="tagline">The host removed you from this table.</p>
-          <button className="btn primary" onClick={goHome}>
+          <button className="btn primary big" onClick={goHome}>
             Back home
           </button>
         </div>
@@ -67,8 +68,8 @@ function App() {
     );
   return (
     <>
-      <TableScene />
-      <Hud />
+      <TableScene idle={!!lobby} />
+      {lobby ?? <Hud />}
     </>
   );
 }

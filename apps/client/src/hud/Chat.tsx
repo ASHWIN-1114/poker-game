@@ -10,6 +10,7 @@ export function Chat() {
   const chat = useApp((s) => s.chat);
   const you = useApp((s) => s.you);
   const send = useApp((s) => s.send);
+  const members = useApp((s) => s.view?.members);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
@@ -57,8 +58,8 @@ export function Chat() {
           <div className="chat-log" ref={log}>
             {chat.length === 0 && <div className="chat-empty">Trash talk goes here.</div>}
             {chat.map((c) => (
-              <div key={c.id} className="chat-line">
-                <b>{c.name}</b> {c.text}
+              <div key={c.id} className={`chat-line${c.from === you ? " me" : ""}`}>
+                <b style={{ color: members?.find((m) => m.id === c.from)?.avatar.accentColor }}>{c.name}</b> {c.text}
               </div>
             ))}
           </div>

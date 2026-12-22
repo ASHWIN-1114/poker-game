@@ -1,9 +1,9 @@
 // Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
 // screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
 import { describe, expect, it } from "vitest";
-import { BADGE_HALF, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/layout/framing";
+import { BADGE_HALF, BANNER, bannerBottom, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/layout/framing";
 import * as THREE from "three";
-import { BOARD_SCALE, CARD, seatSpots, TABLE } from "../src/layout/layout";
+import { BOARD_SCALE, boardSpot, CARD, seatSpots, TABLE } from "../src/layout/layout";
 
 const SIZES: [number, number][] = [
   [1280, 720],
@@ -95,6 +95,27 @@ describe("fitCamera", () => {
         expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 44 : 40);
       }
   });
+});
+
+describe("bannerBottom", () => {
+  // The result banner (plan S9): under the top bar, over no seat badge, above the board.
+  for (const [w, h] of SIZES)
+    for (const n of TABLES)
+      it(`${n} seats at ${w}×${h}: clear of the top bar, every badge and the board`, () => {
+        const spots = seatSpots(n, 0);
+        const f = fitTable(spots, w, h);
+        const bottom = bannerBottom(f, w, h);
+        const box = { left: w / 2 - BANNER.w / 2, right: w / 2 + BANNER.w / 2, top: bottom - BANNER.h, bottom };
+        expect(box.top).toBeGreaterThanOrEqual(SAFE.top);
+        for (const s of spots) {
+          if (s.t === 0) continue; // near pods sit below the board
+          const p = project(f, s.badge, w, h);
+          const hit = box.left < p.x + BADGE_HALF.w && p.x - BADGE_HALF.w < box.right && box.top < p.y + BADGE_HALF.h && p.y - BADGE_HALF.h < box.bottom;
+          expect(hit, `seat ${s.seat} badge at ${p.x.toFixed(0)},${p.y.toFixed(0)}`).toBe(false);
+        }
+        const boardTop = project(f, new THREE.Vector3(0, 0, boardSpot(0).z - (CARD.h * BOARD_SCALE) / 2), w, h).y;
+        expect(bottom).toBeLessThanOrEqual(boardTop);
+      });
 });
 
 describe("heroLayout", () => {

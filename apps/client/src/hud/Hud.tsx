@@ -1,7 +1,7 @@
 // Everything drawn over the 3D table: top bar, waiting/start panel, your seat controls,
 // buy-in and rebuy dialogs, the hand result banner, toasts, chat and emotes.
 import { T } from "@poker/protocol";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { getMix, onMix, play, setMix, type Bus, type Mix } from "../audio/sfx";
 import { useApp } from "../state/store";
 import { useStage } from "../state/stage";
@@ -133,7 +133,16 @@ function BuyInDialog() {
         <p className="muted">
           Buy in between {fmt(s.minBuyIn)} and {fmt(s.maxBuyIn)} chips.
         </p>
-        <input className="slider" type="range" min={s.minBuyIn} max={s.maxBuyIn} step={Math.max(1, s.bigBlind)} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
+        <input
+          className="slider"
+          type="range"
+          min={s.minBuyIn}
+          max={s.maxBuyIn}
+          step={Math.max(1, s.bigBlind)}
+          value={amount}
+          style={{ "--fill": `${s.maxBuyIn > s.minBuyIn ? ((amount - s.minBuyIn) / (s.maxBuyIn - s.minBuyIn)) * 100 : 100}%` } as CSSProperties}
+          onChange={(e) => setAmount(Number(e.target.value))}
+        />
         <div className="big-num">{fmt(amount)}</div>
         <div className="btn-row center">
           <button className="btn ghost" onClick={close}>
@@ -328,9 +337,11 @@ function ResultBanner() {
     const t = setTimeout(() => setShown(null), T.banner);
     return () => clearTimeout(t);
   }, [banner]);
+  // Lower edge just above the board, so it never sits on a far seat (scene publishes bannerY).
+  const y = useUi((s) => s.bannerY);
   if (!shown) return null;
   return (
-    <div key={shown.id} className={`banner tier-${Math.min(shown.tier, 9)}`}>
+    <div key={shown.id} className={`banner tier-${Math.min(shown.tier, 9)}`} style={y ? { top: y } : undefined}>
       <div className="banner-title">{shown.title}</div>
       {shown.sub && <div className="banner-sub">{shown.sub}</div>}
     </div>

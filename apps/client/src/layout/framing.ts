@@ -5,7 +5,9 @@
 //
 // Pure maths (three.js vectors only, no React), unit-tested in test/framing.test.ts.
 import * as THREE from "three";
-import { CARD, TABLE, stadium, type SeatSpot } from "./layout";
+import { BOARD_SCALE, boardSpot, CARD, TABLE, stadium, type SeatSpot } from "./layout";
+
+const BOARD_Z = boardSpot(0).z;
 
 /** Pixels kept clear on each side of a point (HUD panels plus the point's own on-screen size). */
 export interface Pad {
@@ -161,6 +163,19 @@ export function project(f: Framing, p: THREE.Vector3, width: number, height: num
   cam.updateMatrixWorld();
   const v = p.clone().project(cam);
   return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
+}
+
+/** The result banner's largest size on screen (styles.css `.banner`: max-width, tier-7 height). */
+export const BANNER = { w: 460, h: 100, gap: 10 };
+
+/**
+ * Where the result banner's lower edge goes: just above the board, on the far felt. Badges sit
+ * outside the rail, so this never covers a seat (the old fixed 17% sat on far-top badges at 8+
+ * seats), and it leaves the board itself readable. Never higher than the top bar allows.
+ */
+export function bannerBottom(f: Framing, width: number, height: number, fov = FRAMING.fov) {
+  const boardTop = project(f, new THREE.Vector3(0, 0, BOARD_Z - (CARD.h * BOARD_SCALE) / 2), width, height, fov).y;
+  return Math.max(SAFE.top + BANNER.h + BANNER.gap, boardTop - BANNER.gap);
 }
 
 const pad = (top: number, bottom: number, side: number): Pad => ({ top, bottom, left: side, right: side });

@@ -92,7 +92,7 @@ export function HostPanel() {
     <div className="drawer panel" role="dialog" aria-label="Host controls">
       <div className="drawer-head">
         <h2>Host controls</h2>
-        <button className="icon-btn" onClick={close} aria-label="Close">
+        <button className="close-btn" onClick={close} aria-label="Close">
           ✕
         </button>
       </div>
@@ -135,43 +135,50 @@ export function HostPanel() {
           {view.members
             .filter((m) => !m.isBot || m.seat !== null)
             .map((m) => (
+              // Two lines, never wrapping at 1280: name + seat/stack on the left, compact tools on the right.
               <div key={m.id} className="player-row">
-                <span className={`dot${m.connected ? " on" : ""}`} />
+                <span className={`dot${m.connected ? " on" : ""}`} title={m.connected ? "Online" : "Away"} />
                 <span className="pname">
-                  {m.name}
-                  {m.isHost && " ♛"}
-                  {m.seat !== null && <span className="muted"> · seat {m.seat + 1} · {fmt(m.stack)}</span>}
-                </span>
-                {m.seat !== null && (
-                  <span className="adjust">
-                    <input
-                      type="number"
-                      placeholder="±chips"
-                      value={adjust[m.id] ?? ""}
-                      onChange={(e) => setAdjust((a) => ({ ...a, [m.id]: e.target.value }))}
-                    />
-                    <button
-                      className="btn small"
-                      onClick={() => {
-                        const n = Math.trunc(Number(adjust[m.id]));
-                        if (n) host("adjust", m.id, n);
-                        setAdjust((a) => ({ ...a, [m.id]: "" }));
-                      }}
-                    >
-                      Adjust
-                    </button>
+                  <span className="pname-name">
+                    {m.name}
+                    {m.isHost && <span className="crown"> ♛</span>}
                   </span>
-                )}
-                {!m.isHost && !m.isBot && (
-                  <button className="btn small" onClick={() => host("transfer", m.id)}>
-                    Make host
-                  </button>
-                )}
-                {!m.isHost && (
-                  <button className="btn small danger" onClick={() => confirm(`Kick ${m.name}?`) && host("kick", m.id)}>
-                    Kick
-                  </button>
-                )}
+                  <span className="pname-meta">{m.seat !== null ? `Seat ${m.seat + 1} · ${fmt(m.stack)}` : m.isBot ? "Bot" : "Watching"}</span>
+                </span>
+                <span className="row-tools">
+                  {m.seat !== null && (
+                    <span className="adjust">
+                      <input
+                        type="number"
+                        placeholder="± chips"
+                        aria-label={`Adjust ${m.name}'s chips`}
+                        value={adjust[m.id] ?? ""}
+                        onChange={(e) => setAdjust((a) => ({ ...a, [m.id]: e.target.value }))}
+                      />
+                      <button
+                        className="btn small"
+                        title="Add or remove chips"
+                        onClick={() => {
+                          const n = Math.trunc(Number(adjust[m.id]));
+                          if (n) host("adjust", m.id, n);
+                          setAdjust((a) => ({ ...a, [m.id]: "" }));
+                        }}
+                      >
+                        Adjust
+                      </button>
+                    </span>
+                  )}
+                  {!m.isHost && !m.isBot && (
+                    <button className="btn small" title="Make host" aria-label="Make host" onClick={() => host("transfer", m.id)}>
+                      ♛
+                    </button>
+                  )}
+                  {!m.isHost && (
+                    <button className="btn small danger" onClick={() => confirm(`Kick ${m.name}?`) && host("kick", m.id)}>
+                      Kick
+                    </button>
+                  )}
+                </span>
               </div>
             ))}
         </section>
@@ -222,7 +229,7 @@ export function LedgerPanel() {
     <div className="drawer panel ledger" role="dialog" aria-label="Ledger">
       <div className="drawer-head">
         <h2>Ledger</h2>
-        <button className="icon-btn" onClick={() => useUi.getState().set({ ledgerOpen: false })} aria-label="Close">
+        <button className="close-btn" onClick={() => useUi.getState().set({ ledgerOpen: false })} aria-label="Close">
           ✕
         </button>
       </div>
@@ -245,7 +252,12 @@ export function LedgerPanel() {
                 <td>{fmt(r.buyIns)}</td>
                 <td>{fmt(r.cashOuts)}</td>
                 <td>{fmt(r.onTable)}</td>
-                <td className={r.net > 0 ? "pos" : r.net < 0 ? "neg" : ""}>{r.net > 0 ? "+" : ""}{fmt(r.net)}</td>
+                <td>
+                  <span className={`net${r.net > 0 ? " pos" : r.net < 0 ? " neg" : ""}`}>
+                    {r.net > 0 ? "+" : ""}
+                    {fmt(r.net)}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -256,7 +268,12 @@ export function LedgerPanel() {
         ) : (
           transfers.map((t, i) => (
             <div key={i} className="transfer">
-              <b>{t.from}</b> pays <b>{t.to}</b> <span className="amt">{fmt(t.amount)}</span>
+              <b>{t.from}</b>
+              <span className="arrow" aria-label="pays">
+                →
+              </span>
+              <b>{t.to}</b>
+              <span className="amt">{fmt(t.amount)}</span>
             </div>
           ))
         )}
