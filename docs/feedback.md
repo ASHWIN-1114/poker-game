@@ -61,3 +61,7 @@ Claude's reading:
 | # | Your words | Plan | Closed |
 |---|---|---|---|
 | F15 | "I need it to be [like the] reference photos. I need [it] to [have] that vibe and that level of polish, because this is very Roblox like... I want the animation polish level of Fall Guys kind of thing, and the lighting, all the things should be smooth, and the color should seamlessly match... first change the art style and then complete it. Do the research, download whatever you want. If pre-made models are there, please use. Otherwise, create proper [models]." Palette: Jackpot Night (first board) | art-direction v4, decision 47, plan 1.6a–1.6f | |
+
+**F15 progress (2026-12-22):** 1.6a sources and 1.6b mascot done (smooth bean, outfits, springs; previews in
+`docs/shots/slice/v4-wip/`); 1.6d room script written and previewed, not baked; 1.6c table/chair, 1.6e light, 1.6f
+slice still to do. F15 closes when you approve the v4 slice (Y9).

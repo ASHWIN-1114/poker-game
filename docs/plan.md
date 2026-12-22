@@ -26,6 +26,17 @@
 | **Waiting on you** | Nothing until 1.6f (then Y9 on the v4 slice) |
 | **Last updated** | 2026-12-22, session 13 (stopped at your request mid 1.6d) |
 
+
+**Handoff (read with the marker):**
+- Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` (never commit it).
+- Ports: two stray Vite servers may hold 5173/5174 (not ours; don't kill them); a new `npm run dev` then lands on 5175.
+- `?slice` today shows the **v4 mascots in the v3 room on v3 stools** (room bake and table/chair are next). Not yet
+  checked in a browser: do one 1280×720 run of `e2e/slice.mcp.js` once the room is baked (port in the script).
+- Blender previews: render and read them before exporting (runbook "Scripted models"). Full room bake ≈ several minutes.
+
+**How far along (2026-12-22, rough):** rules, server, play, host panel, ledger, HUD, sound: done (steps 1–2). Step 3
+about 40% (tools, mascot done; room half; table, chair, light, slice to do). Steps 4–7 not started. About 45% of the
+way to M1 (the first public version) and about a quarter of the way to v1.
 ---
 
 ## Roadmap: 7 steps (you name the step, Claude does only that step)

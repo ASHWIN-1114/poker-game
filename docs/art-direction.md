@@ -102,7 +102,8 @@ plus `squint` and `wide`. Eye darts and blinks every 2–5 s; the pupils follow 
 One custom material (MeshPhysical + `onBeforeCompile`, or a small shader) shared by all mascots:
 wrap-around diffuse (0.3), broad soft specular (roughness 0.45), a faint fresnel rim in teal, a touch of
 warm subsurface (sheen) on the body; body and accent colours come from one vertex-colour mask + two tints,
-so a mascot is **≤ 3 draw calls** (body+face, outfit, hat/accessory).
+and body, outfit, hat and accessory are merged at runtime into one skinned mesh: a mascot is **2 draw calls + 1
+shadow** (decision 48).
 
 ### 6.5 Animation polish (the bar is a top party game; this is the biggest change from v3)
 - **Base clips** retargeted from the CC0 **Quaternius Universal Animation Library 1 + 2** (already
@@ -147,7 +148,7 @@ each action sounds like itself; effects and music sliders plus mute, per device.
      fabric, wood and brass textures for subtle detail (downloads/tex has some).
    - poly.pizza "House Plants set" by Isa Lousberg (CC0): plants for the room (to download in 1.6a).
    - No free CC0 stylized slot machines, casino chairs or poker tables were found (all paid/licensed), so
-     those are **modelled by script** (`casino_room.py`, `casino_chair.py`, `table.py`).
+     those are **modelled by script** (`casino_room.py`, `casino_chair.py`; the table in code, `scene/TableV4.tsx`, decision 49).
    Every source is logged in `docs/credits.md`; only CC0 (CC-BY with credit).
 2. **Everything else is a script** in `tools/blender/`; Claude renders previews (front, 3/4, close face,
    and the room from the game camera) and reads the images against the reference before export.
@@ -162,7 +163,7 @@ each action sounds like itself; effects and music sliders plus mute, per device.
 | Triangles on screen | ≤ 1.5 M |
 | GPU textures | ≤ 256 MB (WebP or KTX2, mipmapped) |
 | Real-time shadows | 1 soft key (the chandelier) + screen-space AO |
-| Per mascot | ≤ 30k tris after subdivision with every layer, ≤ 3 draw calls, shared clips |
+| Per mascot | ≤ 30k tris with every layer (built: ~11k body + ~1.6k face + ≤ 11k outfit + ≤ 2.3k hat + ≤ 3k accessory), 2 draw calls + 1 shadow, shared clips |
 | Room | baked into ≤ 3 textures + neon + bulbs + slot screens |
 | Frame allocations | zero per-frame GC allocations during animations (`useFrame`, springs) |
 

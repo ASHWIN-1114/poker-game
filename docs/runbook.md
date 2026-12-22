@@ -45,15 +45,28 @@ flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → b
 - **Names:** lower_snake_case, what it is (`wine_bottles`, `casino_stool`), never the source's id.
 - **In the game:** `<Prop name="…" size={[w, h, d]} />` (`scene/Prop.tsx`): meshopt decoder, a placeholder block of
   that size while loading or if it fails. Keep props outside `<StaticMerge>` (it merges once, at mount).
-- **Scripted models (look v3):** `mascot` (`tools/blender/mascot.py`: body, face shape keys, 7 hats, 4 accessories,
-  rig and clips, `"skinned": true`), `casino_room` (`tools/blender/casino_room.py [px] [samples]`: models and bakes the
-  room into two textures; neon and bulbs stay separate), `casino_stool`. `--reuse` re-optimises the last Blender build
-  without rebaking (budget tuning). A quick room look: run the script directly with `512 8` (about 25 s; full 2048/64
-  takes a few minutes). To look at the mascot, render it: `MASCOT_BLEND=<file.blend>` saves the scene for previews.
-- **In the game:** `scene/Mascot.tsx` (tints Body/Accent, shape scale, hat/accessory by mesh name, blink and clip faces
-  from the shape keys) and `scene/CasinoRoom.tsx` (neon boosted for bloom, bulb chase shader on UV.x).
+- **Scripted models (look v4):**
+  - `mascot` (`tools/blender/mascot.py -- <out> [UAL1 glb] [UAL2 glb]`, `"skinned": true`): a metaball body (one smooth
+    skin), the face and chip badge projected onto it as decals, face shape keys, 7 hats, 4 outfits (shells cut by planes,
+    each with its own badge), 5 accessories, a hand-written skin, 13 clips. With the two Quaternius UAL glbs (manifest
+    args, `${DOWNLOADS}/x_ual1/...`, `x_ual2/...`) idle/talk/nod/no are retargeted; without them they are keyed.
+    `MASCOT_DECIMATE` (default 0.32) sets the body density. Every mesh carries COLOR_0 + a `_MASK` (x body, y accent)
+    attribute; skinned builds run `prune({ keepAttributes: true })` so `_MASK` survives.
+  - `casino_room` (`tools/blender/casino_room.py -- <out> [px] [samples] [plants dir]`): the v4 lounge, baked into two
+    textures; neon, sconce shades, slot screens and bulbs stay separate. `ROOM_BLEND=<file> ROOM_STOP=1` saves the
+    pre-bake scene and stops (seconds) so it can be rendered from the game camera before a full bake. **Not yet rebuilt
+    with the v4 script:** its manifest args still need `"${DOWNLOADS}/plants"` and a plants credit line (plan 1.6d).
+  - `casino_stool` (v3; replaced by a pod chair in plan 1.6c). `--reuse` re-optimises the last Blender build without
+    rebaking (budget tuning).
+  - **Previews:** Claude renders Cycles previews and reads them; scratch helpers (not in the repo): a mascot look script
+    (hat/outfit/accessory/clip/frame/shape keys/view/colours), a room camera script (game/close/wide) and a PNG tiler.
+- **In the game:** `scene/Mascot.tsx` (one soft-vinyl material per mascot that mixes body/accent by `_mask`; body +
+  outfit + hat + accessory merged into one skinned draw, the face separate for its morphs; eased cross-fades; springs from
+  `scene/mascotMotion.ts`, pure and tested in `test/mascotMotion.test.ts`; contact kicks per clip in `CONTACTS`, which must
+  match the frames in `mascot.py`) and `scene/CasinoRoom.tsx` (neon boosted for bloom, bulb chase shader on UV.x).
 - **Downloads:** copies of every source download are kept in `%LOCALAPPDATA%/poker_game/downloads/` (audio packs:
-  `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir; textures in `tex/`).
+  `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir; textures in `tex/`; Quaternius UAL in `x_ual1/`,
+  `x_ual2/`; poly.pizza plants (CC0, Isa Lousberg) in `plants/`; Poly Haven HDRI `studio_small_09` in `hdri/`).
 - **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
   is the default (decision 44). `BLENDER=` overrides the Blender path.
 
@@ -124,7 +137,9 @@ apps/client/src
 | `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
 | `scene/Chips.tsx` | One InstancedMesh for every chip; piles (exact, from `shared/chips.ts`), bets, pot and side-pot piles, chips in flight |
-| `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by modelled, rigged characters in plan 4.5 |
+| `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by `Mascot.tsx` in plan 4.5 |
+| `scene/Mascot.tsx`, `mascotMotion.ts` | The v4 mascot (tint by mask, merged draw, faces, clips) and its springs (pure, tested) |
+| `scene/Slice.tsx`, `CasinoRoom.tsx` | The `?slice` vertical slice (plan 1.6, removed in 1.7) and the baked room with live neon and bulbs |
 | `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`, avoids its remount race; enforced by `architecture.test.ts`) |
 | `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
