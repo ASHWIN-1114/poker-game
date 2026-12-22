@@ -125,7 +125,7 @@ async function build(name, entry, ktx2) {
   const size = b.textureSize ?? 1024;
   // Skinned characters keep their node tree (flatten/join would break the skeleton binding).
   const keepTree = !!entry.skinned;
-  await doc.transform(dedup(), prune(), weld(), ...(keepTree ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
+  await doc.transform(dedup(), prune({ keepAttributes: keepTree }), weld(), ...(keepTree ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
   mkdirSync(OUT, { recursive: true });
   const out = pjoin(OUT, `${name}.glb`);
   if (ktx2) {

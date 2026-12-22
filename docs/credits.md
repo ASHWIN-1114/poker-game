@@ -14,7 +14,7 @@ All third-party assets are CC0 (public domain) or OFL, and adapted to the Velvet
 | `assets/sfx/sfx.*` (knock, flip) | Kenney, "RPG Audio" (opengameart.org/content/50-rpg-sound-effects) | CC0 | the check double knock (wood hits, muffled), the paper flick in card flips |
 | `assets/sfx/sfx.*` (music cues) | Kenney, "Music Jingles" (opengameart.org/content/85-short-music-jingles) | CC0 | the win (sax, plus pizzicato for big pots), new-hand, river and all-in cues |
 | `assets/models/wine_bottles.glb` | Poly Haven, "Wine Bottles 01" (Rico Cilliers, Jurita Burger; polyhaven.com/a/wine_bottles_01) | CC0 | bottles on the back-bar shelf |
-| `assets/models/mascot.glb` | Modelled, rigged and animated by `tools/blender/mascot.py` (original design for this game; no sources) | CC0 | the table mascot, its hats, accessories, faces and clips |
+| `assets/models/mascot.glb` | Modelled and rigged by `tools/blender/mascot.py`; seated idle, talk, nod and head-shake retargeted from the Quaternius Universal Animation Library 1 + 2 (quaternius.com, CC0; other clips keyed by the script) | CC0 | the table mascot v4: body, face, hats, outfits, accessories and clips |
 | `assets/models/casino_room.glb` | Built and light-baked by `tools/blender/casino_room.py` (no sources; the neon lettering is Blender's built-in font, DejaVu Sans, Bitstream Vera licence) | CC0 | the casino card room |
 | `assets/models/casino_stool.glb` | Made by `tools/blender/casino_stool.py` (no sources) | CC0 | the mascots' stools |
 | Inter, Fraunces fonts | Fontsource (npm), Google Fonts | OFL 1.1 | UI and table typography |

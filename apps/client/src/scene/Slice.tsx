@@ -22,11 +22,11 @@ import { Table } from "./Table";
 
 /** One look per seat, to show what players can change. */
 const LOOKS: MascotLook[] = [
-  { body: "#E8483B", accent: "#F2C14E", shape: "bean", hat: "tophat", accessory: "bowtie" },
-  { body: "#3E7BE0", accent: "#F28C28", shape: "round", hat: "cowboy", accessory: "sunglasses" },
-  { body: "#8E4FD6", accent: "#3FD0B5", shape: "tall", hat: "crown", accessory: "chain" },
-  { body: "#2FB36B", accent: "#F5E6C8", shape: "short", hat: "visor", accessory: "glasses" },
-  { body: "#F59E2E", accent: "#E8483B", shape: "bean", hat: "beanie", accessory: "none" },
+  { body: "#F59E0B", accent: "#2A2466", shape: "bean", hat: "tophat", outfit: "vest", accessory: "bowtie" },
+  { body: "#8B5CF6", accent: "#06B6D4", shape: "round", hat: "crown", outfit: "hawaiian", accessory: "sunglasses" },
+  { body: "#06B6D4", accent: "#F59E0B", shape: "tall", hat: "cap", outfit: "hoodie", accessory: "chain" },
+  { body: "#F43F5E", accent: "#2A2466", shape: "short", hat: "visor", outfit: "cardigan", accessory: "glasses" },
+  { body: "#FFF1D6", accent: "#06B6D4", shape: "bean", hat: "beanie", outfit: "none", accessory: "none" },
 ];
 const SIZE = 1.05;
 const SEAT_Y = -0.36; // the mascot's bottom, below the table top (y 0)

@@ -20,15 +20,19 @@
   },
   "mascot": {
     "source": {
-      "script": "mascot.py"
+      "script": "mascot.py",
+      "args": [
+        "${DOWNLOADS}/x_ual1/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+        "${DOWNLOADS}/x_ual2/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb"
+      ]
     },
     "skinned": true,
     "license": "CC0",
-    "credit": "Modelled, rigged and animated by `tools/blender/mascot.py`",
-    "use": "the table mascot: one body for everyone, tinted, shaped, hats and accessories by name",
+    "credit": "Modelled and rigged by `tools/blender/mascot.py`; seated idle, talk, nod and head-shake retargeted from the Quaternius Universal Animation Library 1 + 2",
+    "use": "the table mascot v4: one smooth bean for everyone, tinted by mask, shapes, hats, outfits and accessories by name",
     "budget": {
-      "tris": 22000,
-      "materials": 10,
+      "tris": 72000,
+      "materials": 2,
       "textureSize": 256
     }
   },
