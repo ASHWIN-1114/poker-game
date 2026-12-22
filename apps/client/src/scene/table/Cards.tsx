@@ -3,51 +3,78 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
 import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
+import { PALETTE } from "../theme";
+import { cardGeometry, SWEEP_TIME } from "./cardFeel";
+
+export { cardGeometry };
 
 const SLOTS = MAX_SEATS * 2 + 5;
 const boardSlot = (i: number) => MAX_SEATS * 2 + i;
 
-export function cardGeometry() {
-  const front = new THREE.PlaneGeometry(CARD.w, CARD.h);
-  front.translate(0, 0, 0.0009);
-  const back = new THREE.PlaneGeometry(CARD.w, CARD.h);
-  back.rotateY(Math.PI);
-  back.translate(0, 0, -0.0009);
-  const side = (g: THREE.BufferGeometry, v: number) =>
-    g.setAttribute("aSide", new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(v), 1));
-  side(front, 1);
-  side(back, 0);
-  return mergeGeometries([front, back])!;
+/** Per-instance attributes every card mesh carries (see cardMaterial). */
+export function addCardAttributes(g: THREE.BufferGeometry, count: number) {
+  for (const [name, fill] of [["aCell", BACK_CELL], ["aGlow", 0], ["aSweep", -100], ["aSheen", 0]] as const)
+    g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(count).fill(fill), 1).setUsage(THREE.DynamicDrawUsage));
+  return g;
 }
 
-export function cardMaterial(map: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.48, metalness: 0, alphaTest: 0.5 });
+const EDGE = new THREE.Color(PALETTE.ivoryEdge);
+const glsl = (c: THREE.Color, k = 1) => `vec3(${(c.r * k).toFixed(4)}, ${(c.g * k).toFixed(4)}, ${(c.b * k).toFixed(4)})`;
+
+/**
+ * The card material. `gain` scales the printed art: under the table's key spot full-strength ivory
+ * goes past white and AgX + bloom wash it out, so table cards print a little darker than hero cards.
+ * Shader extras, all per instance: the atlas cell, the showdown glow, a one-shot gloss sweep that
+ * starts at `aSweep` (seconds, the material's `uTime` clock) and a hover sheen (`aSheen`, 0–1) that
+ * slides with the card's tilt.
+ */
+export function cardMaterial(map: THREE.Texture, gain = 1) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 });
+  const uTime = { value: 0 };
+  m.userData.uTime = uTime;
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = uTime;
     sh.vertexShader = sh.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aSide;\nattribute float aCell;\nattribute float aGlow;\nvarying float vGlow;\nvarying vec2 vCardUv;",
+        `#include <common>
+        attribute float aSide; attribute float aCell; attribute float aGlow; attribute float aSweep; attribute float aSheen;
+        uniform float uTime;
+        varying float vGlow; varying float vSide; varying float vSweep; varying float vSheen; varying vec2 vCardUv; varying vec3 vViewN;`,
       )
       .replace(
         "#include <uv_vertex>",
         `#include <uv_vertex>
         {
-          float cell = aSide > 0.5 ? aCell : ${BACK_CELL.toFixed(1)};
+          float cell = aSide > 0.5 && aSide < 1.5 ? aCell : ${BACK_CELL.toFixed(1)};
           float col = mod(cell, ${ATLAS_COLS.toFixed(1)});
           float row = floor(cell / ${ATLAS_COLS.toFixed(1)});
           vMapUv = vec2((col + uv.x) / ${ATLAS_COLS.toFixed(1)}, 1.0 - (row + 1.0 - uv.y) / ${ATLAS_ROWS.toFixed(1)});
         }
         vGlow = aGlow;
+        vSide = aSide;
+        vSweep = (uTime - aSweep) / ${SWEEP_TIME.toFixed(3)};
+        vSheen = aSheen;
         vCardUv = uv;`,
-      );
+      )
+      .replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\nvViewN = normalize(transformedNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying vec2 vCardUv;")
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying float vGlow; varying float vSide; varying float vSweep; varying float vSheen; varying vec2 vCardUv; varying vec3 vViewN;",
+      )
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        // The edge band is plain card stock, a shade darker than the face.
+        if (vSide > 1.5) diffuseColor.rgb = ${glsl(EDGE, 0.82)};
+        else diffuseColor.rgb *= ${gain.toFixed(3)};`,
+      )
       // aGlow > 0: part of the winning hand, a warm rim of light around the card edge.
       // aGlow < 0: a card that didn't play at showdown, dimmed a little so the winners stand out.
       .replace(
@@ -59,9 +86,20 @@ export function cardMaterial(map: THREE.Texture) {
         `#include <emissivemap_fragment>
         {
           vec2 d = abs(vCardUv - 0.5) * 2.0;
-          float edge = max(d.x * 1.0, d.y * 1.0);
+          float edge = max(d.x, d.y);
           float rim = smoothstep(0.80, 0.97, edge);
           totalEmissiveRadiance += vec3(1.0, 0.72, 0.32) * max(vGlow, 0.0) * (rim * 1.6 + 0.06);
+          if (vSide < 1.5) {
+            // Diagonal across the card, 0 at the top-left corner to 1 at the bottom-right.
+            float p = vCardUv.x * 0.55 + (1.0 - vCardUv.y) * 0.45;
+            // One-shot sweep: a bright bar crosses the card once (a reveal, a hover).
+            float head = vSweep * 1.5 - 0.25;
+            float sweep = exp(-pow((p - head) * 9.0, 2.0)) * step(0.0, vSweep) * step(vSweep, 1.0);
+            // Hover sheen: a wide soft bar that slides as the card tilts under the pointer.
+            float at = 0.5 - vViewN.x * 2.2 + vViewN.y * 1.6;
+            float sheen = exp(-pow((p - at) * 3.2, 2.0)) * vSheen;
+            totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * (sweep * 0.6 + sheen * 0.24);
+          }
         }`,
       );
   };
@@ -95,12 +133,10 @@ export function Cards({ spots, mySeat }: Props) {
 function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
   const mesh = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(() => {
-    const g = cardGeometry();
-    g.setAttribute("aCell", new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute("aGlow", new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1).setUsage(THREE.DynamicDrawUsage));
-    return g;
+    return addCardAttributes(cardGeometry(), SLOTS);
   }, []);
-  const material = useMemo(() => cardMaterial(map), [map]);
+  // Printed a little darker than the hero cards: see cardMaterial.
+  const material = useMemo(() => cardMaterial(map, 0.8), [map]);
   const movers = useMemo(() => Array.from({ length: SLOTS }, () => new Mover()), []);
   const glow = useMemo(() => ({ cur: new Float32Array(SLOTS), target: new Float32Array(SLOTS) }), []);
   const dirty = useRef(true);
@@ -116,6 +152,13 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     const apply = (st: Stage, first: boolean) => {
       const now = performance.now() / 1000;
       const cells = geometry.attributes.aCell as THREE.InstancedBufferAttribute;
+      const sweeps = geometry.attributes.aSweep as THREE.InstancedBufferAttribute;
+      // A card that turns face up (or joins the winning hand) gets one gloss sweep as it lands.
+      const reveal = (slot: number, cell: number, wins: boolean, dur: number) => {
+        const was = cells.getX(slot);
+        if (!first && cell !== BACK_CELL && (was !== cell || (wins && glow.target[slot] <= 0))) sweeps.setX(slot, now + dur * 0.8);
+        cells.setX(slot, cell);
+      };
       const hl = new Set(st.highlight);
       const place = (slot: number, pos: THREE.Vector3, quat: THREE.Quaternion, scale: number, o: Parameters<Mover["moveTo"]>[4]) => {
         if (first) movers[slot].snap(pos, quat, scale);
@@ -128,8 +171,9 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         for (let k = 0; k < 2; k++) {
           const slot = seat * 2 + k;
           const card = s.hole?.[k] ?? null;
-          cells.setX(slot, card ? cardCell(card) : BACK_CELL);
-          glow.target[slot] = card && hl.size ? (hl.has(card) ? 1 : -1) : 0;
+          const cardWins = !!card && hl.has(card);
+          reveal(slot, card ? cardCell(card) : BACK_CELL, cardWins, 0.4);
+          glow.target[slot] = card && hl.size ? (cardWins ? 1 : -1) : 0;
           if (!spot || !s.inHand || s.dealt <= k) {
             place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
             continue;
@@ -158,8 +202,8 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
       for (let i = 0; i < 5; i++) {
         const slot = boardSlot(i);
         const card = st.board[i];
-        cells.setX(slot, card ? cardCell(card) : BACK_CELL);
         const wins = !!card && hl.has(card);
+        reveal(slot, card ? cardCell(card) : BACK_CELL, wins, i === 4 ? 0.62 : 0.48);
         glow.target[slot] = card && hl.size ? (wins ? 1 : -1) : 0;
         if (!card) {
           place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
@@ -171,6 +215,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), { dur: i === 4 ? 0.62 : 0.48, arc: wins ? 0.04 : 0.14, overshoot: 1.6 });
       }
       cells.needsUpdate = true;
+      sweeps.needsUpdate = true;
       dirty.current = true;
     };
     apply(useStage.getState(), true);
@@ -181,6 +226,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
 
   useFrame((_, dt) => {
     const now = performance.now() / 1000;
+    material.userData.uTime.value = now;
     let changed = dirty.current;
     for (let i = 0; i < SLOTS; i++) {
       if (movers[i].update(now)) changed = true;
