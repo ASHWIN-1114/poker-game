@@ -102,7 +102,8 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
-| `scene/Scene.tsx` | Canvas, lights, pendant, limited camera (V / double-click resets), post-processing, `?perf` |
+| `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
+| `scene/backdrop/` | `Backdrop.tsx` (screen gradient, floor shadow pool, light cone, dust motes; blob shadows under piles) + `backdropMath.ts` (pure, tested) |
 | `scene/theme.ts` | Look v5 palette, glow colours, chip/suit colours, fonts, `rgba()`; CSS `:root` mirrors it (`theme.test.ts` enforces it, no literals elsewhere) |
 | `scene/StaticMerge.tsx` | Merge static meshes per material (fewer draw calls) |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |

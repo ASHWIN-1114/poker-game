@@ -1,8 +1,8 @@
-// The 3D table scene: renderer, lights, limited camera, post-processing, and all table pieces.
+// The 3D table scene: renderer, lights, generated environment, backdrop, limited camera, post-processing, and all table pieces.
 import { memo, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, OrbitControls } from "@react-three/drei";
-import { Bloom, DepthOfField, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -15,7 +15,8 @@ import { fitTable, FRAMING, type Framing } from "../layout/framing";
 import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
 import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
-import { GLOW, PALETTE } from "./theme";
+import { PALETTE } from "./theme";
+import { Backdrop, BlobShadows } from "./backdrop/Backdrop";
 
 const DEG = Math.PI / 180;
 
@@ -27,7 +28,7 @@ function Lights() {
   }, []);
   return (
     <>
-      {/* Pendant key light: warm, soft-edged pool over the felt */}
+      {/* Warm key light from above: soft-edged pool over the felt, the one shadow caster */}
       <spotLight
         ref={spot}
         position={[0, 2.5, 0.15]}
@@ -47,35 +48,20 @@ function Lights() {
       <hemisphereLight args={[PALETTE.fillSky, PALETTE.fillGround, 0.35]} />
       {/* Cool rim from behind to separate the table from the background */}
       <directionalLight position={[0, 2.2, -4]} intensity={0.5} color={PALETTE.rimLight} />
-      <Pendant />
     </>
   );
 }
 
-function Pendant() {
+/** Generated environment for brass and chip reflections: Lightformers rendered once into a cube map. */
+function Studio() {
   return (
-    <group position={[0, 2.25, 0.1]}>
-      <mesh position={[0, 0.6, 0]}>
-        <cylinderGeometry args={[0.006, 0.006, 1.2, 6]} />
-        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
-      </mesh>
-      <mesh>
-        <cylinderGeometry args={[0.16, 0.55, 0.26, 40, 1, true]} />
-        <meshStandardMaterial color={PALETTE.ink2} metalness={0.3} roughness={0.45} side={THREE.FrontSide} />
-      </mesh>
-      <mesh>
-        <cylinderGeometry args={[0.158, 0.548, 0.258, 40, 1, true]} />
-        <meshStandardMaterial color={PALETTE.ivory} emissive={PALETTE.goldHi} emissiveIntensity={1.4} side={THREE.BackSide} />
-      </mesh>
-      <mesh position={[0, -0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.55, 0.012, 8, 64]} />
-        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.3} />
-      </mesh>
-      <mesh position={[0, -0.06, 0]}>
-        <sphereGeometry args={[0.07, 16, 12]} />
-        <meshBasicMaterial color={GLOW.bulb} toneMapped={false} />
-      </mesh>
-    </group>
+    <Environment frames={1} resolution={256} environmentIntensity={0.45}>
+      <Lightformer form="rect" intensity={2.2} color={PALETTE.keyLight} position={[0, 4, 0]} scale={[3.5, 3.5, 1]} />
+      <Lightformer form="rect" intensity={1.2} color={PALETTE.rimLight} position={[0, 1.2, -5]} scale={[9, 1.2, 1]} />
+      <Lightformer form="rect" intensity={0.7} color={PALETTE.fillSky} position={[-5, 1, 1]} scale={[6, 1, 1]} />
+      <Lightformer form="rect" intensity={0.7} color={PALETTE.fillSky} position={[5, 1, 1]} scale={[6, 1, 1]} />
+      <Lightformer form="ring" intensity={1.5} color={PALETTE.brassHi} position={[0, 3, 4]} scale={2} />
+    </Environment>
   );
 }
 
@@ -188,7 +174,8 @@ function TablePieces() {
   return (
     <>
       <CameraRig home={home} />
-      <Post focus={home.distance} />
+      <Post />
+      <BlobShadows spots={spots} />
       <Cards spots={spots} mySeat={mySeat} />
       <Chips spots={spots} />
       <Seats spots={spots} mySeat={mySeat} />
@@ -198,11 +185,10 @@ function TablePieces() {
   );
 }
 
-/** Post-processing, AgX tone mapping. */
-function Post({ focus }: { focus: number }) {
+/** Post-processing: bloom on emissives only (threshold 1), vignette, AgX. No depth of field (it blurred far seats). */
+function Post() {
   return (
     <EffectComposer multisampling={4}>
-      <DepthOfField focusDistance={focus} focusRange={3.4} bokehScale={2.2} />
       <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.55} mipmapBlur />
       <Vignette offset={0.32} darkness={0.5} />
       <ToneMapping mode={ToneMappingMode.AGX} />
@@ -224,8 +210,9 @@ export const TableScene = memo(function TableScene() {
       camera={{ fov: FRAMING.fov, near: 0.05, far: 30, position: CAMERA_HOME.position.toArray() }}
     >
       <color attach="background" args={[PALETTE.void]} />
+      <Studio />
+      <Backdrop />
       <Suspense fallback={null}>
-        <Environment files="/assets/env/billiard_hall_1k.hdr" environmentIntensity={0.32} />
         <Table />
       </Suspense>
       <Lights />
