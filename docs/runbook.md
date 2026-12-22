@@ -106,7 +106,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/theme.ts` | Look v5 palette, glow colours, chip/suit colours, fonts, `rgba()`; CSS `:root` mirrors it (`theme.test.ts` enforces it, no literals elsewhere) |
 | `scene/StaticMerge.tsx` | Merge static meshes per material (fewer draw calls) |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |
-| `scene/table/` | `Table.tsx`, `Cards.tsx` + `cardAtlas.ts` (one InstancedMesh, canvas atlas), `Chips.tsx` (one InstancedMesh: piles, bets, pots, flights), `HeroHand.tsx` (your cards in their own pass) |
+| `scene/table/` | `Table.tsx` + `tableGeometry.ts` (swept profiles, 4 draws), `Cards.tsx` + `cardAtlas.ts` (one InstancedMesh, canvas atlas), `Chips.tsx` (one InstancedMesh: piles, bets, pots, flights), `HeroHand.tsx` (your cards in their own pass) |
 | `scene/seats/Seats.tsx` | Nameplate badges (accent colour, timer ring, status), bet and pot labels, turn marker, dealer button. No bodies |
 | `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |

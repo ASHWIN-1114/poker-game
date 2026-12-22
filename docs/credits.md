@@ -5,9 +5,6 @@ All third-party assets are CC0 (public domain) or OFL, and adapted to the Velvet
 | Asset | Source | Licence | Used for |
 |---|---|---|---|
 | `assets/env/billiard_hall_1k.hdr` | Poly Haven, "Billiard Hall" | CC0 | reflections and soft ambient light |
-| `assets/tex/velour_velvet_*` | Poly Haven, "Velour Velvet" | CC0 | felt surface detail (normal, roughness) |
-| `assets/tex/leather_red_02_*` | Poly Haven, "Leather Red 02" | CC0 | table rail (normal, roughness) |
-| `assets/tex/american_walnut_veneer_*` | Poly Haven, "American Walnut Veneer" | CC0 | table wood |
 | `assets/sfx/sfx.*` (cards, chips) | Kenney, "Casino Audio" 1.1 (kenney.nl, via opengameart.org/content/54-casino-sound-effects-cards-dice-chips) | CC0 | dealing, board cards, folds, shuffle, bets, pots |
 | `assets/sfx/sfx.*` (UI) | Kenney, "Interface Sounds" 1.0 (opengameart.org/content/interface-sounds) | CC0 | clicks, timer tick, your-turn bong, emote pop |
 | `assets/sfx/sfx.*` (knock, flip) | Kenney, "RPG Audio" (opengameart.org/content/50-rpg-sound-effects) | CC0 | the check double knock (wood hits, muffled), the paper flick in card flips |

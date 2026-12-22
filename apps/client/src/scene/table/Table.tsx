@@ -1,182 +1,200 @@
-// The card table: textured felt with a lit centre and printed betting line, a puffy leather rail,
-// brass trim, a clear-coated walnut edge and a pedestal base.
-import { useMemo } from "react";
-import { useTexture } from "@react-three/drei";
+// The card table (art-direction v5 §4), built from code with no texture files: a procedural felt
+// shader (grain, lit centre, brass betting line, embossed wordmark), a padded leather tube rail with
+// a stitch line, a brushed-brass inner edge, and a dark base. Four meshes = four draw calls.
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { TABLE } from "../../layout/layout";
-import { FONT, PALETTE, rgba } from "../theme";
+import { FONT, PALETTE } from "../theme";
+import { RAIL_PERIMETER, tableGeometries } from "./tableGeometry";
 
-export function stadiumShape(r: number, half = TABLE.half) {
-  const s = new THREE.Shape();
-  s.moveTo(-half, -r);
-  s.lineTo(half, -r);
-  s.absarc(half, 0, r, -Math.PI / 2, Math.PI / 2, false);
-  s.lineTo(-half, r);
-  s.absarc(-half, 0, r, Math.PI / 2, (3 * Math.PI) / 2, false);
-  return s;
+/** Felt-edge distance of the printed betting line (inside the rail, between cards and bets). */
+const BET_LINE = -0.31;
+/** Embossed wordmark between the board and the near seats' bets: centre z and size in world units. */
+const LOGO = { z: 0.37, w: 0.72, h: 0.085, text: "THE  VELVET  ROOM" };
+
+const NOISE = /* glsl */ `
+float tHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float tNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tHash(i), tHash(i + vec2(1, 0)), u.x), mix(tHash(i + vec2(0, 1)), tHash(i + vec2(1, 1)), u.x), u.y);
+}
+// Bump from a procedural height h (any units), using screen derivatives (no tangents needed).
+vec3 tBump(vec3 pos, vec3 nrm, float h) {
+  vec3 sx = dFdx(pos), sy = dFdy(pos);
+  vec3 r1 = cross(sy, nrm), r2 = cross(nrm, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(det) * nrm - grad);
+}
+`;
+
+/** Adds a `vTab` varying (table-local position) and the shared noise helpers. */
+function patch(shader: THREE.WebGLProgramParametersWithUniforms, fragHead: string, after: Record<string, string>) {
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec3 vTab;\nvarying vec2 vTabUv;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvTab = position;\nvTabUv = uv;");
+  let frag = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vTab;\nvarying vec2 vTabUv;\n${NOISE}\n${fragHead}`);
+  for (const [chunk, code] of Object.entries(after)) frag = frag.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`);
+  shader.fragmentShader = frag;
 }
 
-function ringShape(outer: number, inner: number, half = TABLE.half) {
-  const s = stadiumShape(outer, half);
-  const hole = new THREE.Path(stadiumShape(inner, half).getPoints(64).reverse());
-  s.holes.push(hole);
-  return s;
-}
+const col = (hex: string) => ({ value: new THREE.Color(hex) });
 
-/** Ring extruded upward (rotated so the shape lies in XZ and depth goes +y). */
-function ringGeometry(outer: number, inner: number, depth: number, bevel: number, half = TABLE.half) {
-  const g = new THREE.ExtrudeGeometry(ringShape(outer, inner, half), {
-    depth,
-    bevelEnabled: bevel > 0,
-    bevelThickness: bevel,
-    bevelSize: bevel * 0.9,
-    bevelSegments: 6,
-    curveSegments: 48,
-  });
-  g.rotateX(-Math.PI / 2);
-  return g;
+function feltMaterial(logo: THREE.Texture) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      uHi: col(PALETTE.feltHi),
+      uMid: col(PALETTE.felt),
+      uLo: col(PALETTE.feltLo),
+      uBrass: col(PALETTE.brass),
+      uLogo: { value: logo },
+    });
+    patch(
+      shader,
+      /* glsl */ `
+uniform vec3 uHi, uMid, uLo, uBrass;
+uniform sampler2D uLogo;
+float tLogo(vec2 xz) {
+  vec2 q = (xz - vec2(0.0, ${LOGO.z.toFixed(3)})) / vec2(${LOGO.w.toFixed(3)}, ${LOGO.h.toFixed(3)}) + 0.5;
+  if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) return 0.0;
+  return texture2D(uLogo, vec2(q.x, 1.0 - q.y)).r;
 }
-
-function feltTexture() {
-  const W = 2048;
-  const H = Math.round((W * TABLE.radius * 2) / (2 * (TABLE.half + TABLE.radius)));
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d")!;
-  const grad = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.55);
-  grad.addColorStop(0, PALETTE.feltHi);
-  grad.addColorStop(0.55, PALETTE.felt);
-  grad.addColorStop(1, PALETTE.feltLo);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, H);
-  const scale = W / (2 * (TABLE.half + TABLE.radius));
-  // Betting line: a thin stadium inside the rail.
-  const line = (r: number, width: number, color: string) => {
-    const L = TABLE.half * scale;
-    const R = r * scale;
-    g.beginPath();
-    g.moveTo(W / 2 - L, H / 2 - R);
-    g.lineTo(W / 2 + L, H / 2 - R);
-    g.arc(W / 2 + L, H / 2, R, -Math.PI / 2, Math.PI / 2);
-    g.lineTo(W / 2 - L, H / 2 + R);
-    g.arc(W / 2 - L, H / 2, R, Math.PI / 2, (3 * Math.PI) / 2);
-    g.closePath();
-    g.lineWidth = width;
-    g.strokeStyle = color;
-    g.stroke();
+float tFeltH(vec2 xz) {
+  return (tNoise(xz * 260.0) - 0.5) * 0.00035 + (tNoise(xz * 90.0) - 0.5) * 0.0004 + tLogo(xz) * 0.002;
+}
+`,
+      {
+        color_fragment: /* glsl */ `
+{
+  vec2 xz = vTab.xz;
+  // Soft pool of light in the middle, darker towards the rail.
+  float k = length(vec2(xz.x / ${(TABLE.half + TABLE.radius).toFixed(3)}, xz.y / ${TABLE.radius.toFixed(3)}));
+  vec3 felt = mix(uHi, uMid, smoothstep(0.0, 0.65, k));
+  felt = mix(felt, uLo, smoothstep(0.55, 1.05, k));
+  // Fibre grain: two octaves, faded where a pixel covers many fibres (no shimmer).
+  float fw = fwidth(xz.x) * 260.0;
+  float grain = (tNoise(xz * 260.0) - 0.5) * (1.0 - smoothstep(0.4, 1.2, fw)) + (tNoise(xz * 70.0) - 0.5) * 0.6;
+  felt *= 1.0 + grain * 0.09;
+  // Embossed wordmark: just a shade lighter than the felt.
+  felt = mix(felt, uHi * 1.15, tLogo(xz) * 0.45);
+  // Printed brass betting line, anti-aliased on the stadium distance field.
+  float d = length(vec2(max(abs(xz.x) - ${TABLE.half.toFixed(3)}, 0.0), xz.y)) - ${TABLE.radius.toFixed(3)};
+  float aa = fwidth(d);
+  float line = 1.0 - smoothstep(0.004, 0.004 + aa, abs(d - (${BET_LINE.toFixed(3)})));
+  diffuseColor.rgb = mix(felt, uBrass * 0.85, line * 0.8);
+}
+`,
+        normal_fragment_maps: `normal = tBump(-vViewPosition, normal, tFeltH(vTab.xz));`,
+      },
+    );
   };
-  line(TABLE.radius - 0.31, 5, rgba(PALETTE.brass, 0.55));
-  line(TABLE.radius - 0.33, 2, rgba(PALETTE.brass, 0.35));
-  // Room name printed faintly on the far side of the felt.
-  g.fillStyle = rgba(PALETTE.ivory, 0.12);
-  g.textAlign = "center";
-  g.font = `600 ${Math.round(scale * 0.085)}px ${FONT.display}`;
-  g.fillText("THE  VELVET  ROOM", W / 2, H / 2 - scale * 0.42);
-  // Fine fabric noise so the felt never looks like flat paint.
-  const img = g.getImageData(0, 0, W, H);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 7;
-    img.data[i] += n;
-    img.data[i + 1] += n;
-    img.data[i + 2] += n;
-  }
-  g.putImageData(img, 0, 0);
+  m.customProgramCacheKey = () => "table-felt";
+  return m;
+}
+
+function railMaterial() {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: PALETTE.rail,
+    roughness: 0.85,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 0.25,
+  });
+  const stitches = Math.round(RAIL_PERIMETER / 0.034);
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uThread: col(PALETTE.brassLo) });
+    patch(
+      shader,
+      /* glsl */ `
+uniform vec3 uThread;
+const float STITCH_V = 0.42;
+float tStitch(vec2 uv) {
+  float across = abs(uv.y - STITCH_V);
+  float w = fwidth(uv.y);
+  float band = 1.0 - smoothstep(0.011, 0.011 + w, across);
+  float dash = fract(uv.x * ${(stitches / RAIL_PERIMETER).toFixed(4)});
+  return band * smoothstep(0.12, 0.2, dash) * (1.0 - smoothstep(0.7, 0.78, dash));
+}
+float tRailH() {
+  vec3 p = vTab * 140.0;
+  float pebble = tNoise(p.xz + p.y * 1.7) * 0.6 + tNoise(p.xz * 2.3 - p.y) * 0.4;
+  float groove = 1.0 - smoothstep(0.0, 0.03, abs(vTabUv.y - STITCH_V));
+  return pebble * 0.00025 - groove * 0.0012 + tStitch(vTabUv) * 0.0006;
+}
+`,
+      {
+        color_fragment: /* glsl */ `
+// Fake occlusion: the padded crown catches the light, the feet tuck into shadow.
+diffuseColor.rgb *= (0.6 + tNoise(vTab.xz * 140.0) * 0.14) * mix(0.35, 1.0, pow(sin(vTabUv.y * 3.14159), 0.7));
+diffuseColor.rgb = mix(diffuseColor.rgb, uThread, tStitch(vTabUv) * 0.9);
+`,
+        roughnessmap_fragment: `roughnessFactor = mix(roughnessFactor, 0.45, tStitch(vTabUv));`,
+        normal_fragment_maps: `normal = tBump(-vViewPosition, normal, tRailH());`,
+      },
+    );
+  };
+  m.customProgramCacheKey = () => "table-rail";
+  return m;
+}
+
+function brassMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: PALETTE.brass, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.6 });
+  m.onBeforeCompile = (shader) => {
+    patch(shader, "", {
+      // Brushed along the rail: fine streaks across it, long along it.
+      roughnessmap_fragment: `roughnessFactor *= 0.75 + tNoise(vec2(vTabUv.x * 30.0, vTabUv.y * 90.0)) * 0.5;`,
+      color_fragment: `diffuseColor.rgb *= 0.92 + tNoise(vec2(vTabUv.x * 20.0, vTabUv.y * 140.0)) * 0.16;`,
+    });
+  };
+  m.customProgramCacheKey = () => "table-brass";
+  return m;
+}
+
+/** The wordmark as a soft single-channel mask (blurred, so the emboss has rounded edges). */
+function logoTexture() {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = Math.round((1024 * LOGO.h) / LOGO.w);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  const draw = () => {
+    const g = c.getContext("2d")!;
+    g.fillStyle = "black";
+    g.fillRect(0, 0, c.width, c.height);
+    g.filter = "blur(2px)";
+    g.fillStyle = "white";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = `600 ${Math.round(c.height * 0.72)}px ${FONT.display}`;
+    g.fillText(LOGO.text, c.width / 2, c.height / 2, c.width * 0.98);
+    t.needsUpdate = true;
+  };
+  draw();
+  document.fonts?.load(`600 40px "${FONT.displayFamily}"`).then(draw, () => {});
   return t;
 }
 
 export function Table() {
-  const [feltNor, feltRough, leatherNor, leatherRough, walnut, walnutNor, walnutRough] = useTexture([
-    "/assets/tex/velour_velvet_nor.jpg",
-    "/assets/tex/velour_velvet_rough.jpg",
-    "/assets/tex/leather_red_02_nor.jpg",
-    "/assets/tex/leather_red_02_rough.jpg",
-    "/assets/tex/american_walnut_veneer_diffuse.jpg",
-    "/assets/tex/american_walnut_veneer_nor.jpg",
-    "/assets/tex/american_walnut_veneer_rough.jpg",
-  ]);
-
   const parts = useMemo(() => {
-    for (const t of [feltNor, feltRough]) {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(5, 3);
-    }
-    for (const t of [leatherNor, leatherRough]) {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(1.6, 1.6);
-    }
-    for (const t of [walnut, walnutNor, walnutRough]) {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(0.7, 0.7);
-    }
-    walnut.colorSpace = THREE.SRGBColorSpace;
-
-    // Felt: shape geometry with UVs normalised to the table's bounding box.
-    const felt = new THREE.ShapeGeometry(stadiumShape(TABLE.radius + 0.01), 64);
-    const pos = felt.attributes.position;
-    const uv = felt.attributes.uv;
-    const W = 2 * (TABLE.half + TABLE.radius + 0.01);
-    const D = 2 * (TABLE.radius + 0.01);
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / W + 0.5, pos.getY(i) / D + 0.5);
-    felt.rotateX(-Math.PI / 2);
-
-    const R = TABLE.radius;
-    return {
-      felt,
-      feltMap: feltTexture(),
-      rail: ringGeometry(R + TABLE.rail - 0.03, R + 0.03, TABLE.railHeight - 0.04, 0.035),
-      trim: ringGeometry(R + 0.03, R - 0.002, 0.012, 0.004),
-      edge: ringGeometry(R + TABLE.rail + 0.03, R + TABLE.rail - 0.06, 0.06, 0.012),
-      apron: ringGeometry(R + TABLE.rail + 0.02, R - 0.2, 0.22, 0.01),
-    };
-  }, [feltNor, feltRough, leatherNor, leatherRough, walnut, walnutNor, walnutRough]);
+    const logo = logoTexture();
+    return { geo: tableGeometries(), logo, felt: feltMaterial(logo), rail: railMaterial(), brass: brassMaterial(), base: new THREE.MeshStandardMaterial({ color: PALETTE.ink, roughness: 0.55 }) };
+  }, []);
+  useEffect(
+    () => () => {
+      for (const g of Object.values(parts.geo)) g.dispose();
+      for (const m of [parts.felt, parts.rail, parts.brass, parts.base]) m.dispose();
+      parts.logo.dispose();
+    },
+    [parts],
+  );
 
   return (
     <group>
-      <mesh geometry={parts.felt} receiveShadow position={[0, -0.001, 0]}>
-        <meshStandardMaterial map={parts.feltMap} normalMap={feltNor} normalScale={new THREE.Vector2(0.35, 0.35)} roughnessMap={feltRough} roughness={1} />
-      </mesh>
-      <mesh geometry={parts.rail} castShadow receiveShadow position={[0, 0.02, 0]}>
-        <meshPhysicalMaterial
-          color={PALETTE.rail}
-          normalMap={leatherNor}
-          roughnessMap={leatherRough}
-          roughness={0.75}
-          clearcoat={0.25}
-          clearcoatRoughness={0.5}
-          sheen={0.4}
-          sheenColor={PALETTE.railHi}
-        />
-      </mesh>
-      <mesh geometry={parts.trim} receiveShadow position={[0, -0.002, 0]}>
-        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
-      </mesh>
-      <mesh geometry={parts.edge} castShadow receiveShadow position={[0, -0.05, 0]}>
-        <meshPhysicalMaterial map={walnut} normalMap={walnutNor} roughnessMap={walnutRough} clearcoat={0.8} clearcoatRoughness={0.15} color={PALETTE.railHi} />
-      </mesh>
-      <mesh geometry={parts.apron} castShadow position={[0, -0.28, 0]}>
-        <meshStandardMaterial map={walnut} color={PALETTE.rail} roughness={0.7} />
-      </mesh>
-      {/* Pedestal base */}
-      {[-0.55, 0.55].map((x) => (
-        <group key={x} position={[x, -0.52, 0]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.09, 0.14, 0.48, 24]} />
-            <meshStandardMaterial map={walnut} color={PALETTE.ink2} roughness={0.6} />
-          </mesh>
-          <mesh position={[0, -0.235, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.34, 0.38, 0.05, 32]} />
-            <meshStandardMaterial map={walnut} color={PALETTE.ink} roughness={0.6} />
-          </mesh>
-          <mesh position={[0, -0.2, 0]}>
-            <torusGeometry args={[0.34, 0.012, 8, 48]} />
-            <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={parts.geo.felt} material={parts.felt} receiveShadow position={[0, -0.001, 0]} />
+      <mesh geometry={parts.geo.rail} material={parts.rail} castShadow receiveShadow />
+      <mesh geometry={parts.geo.brass} material={parts.brass} receiveShadow />
+      <mesh geometry={parts.geo.base} material={parts.base} />
     </group>
   );
 }
