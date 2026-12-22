@@ -1,9 +1,9 @@
 // Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
 // screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
 import { describe, expect, it } from "vitest";
-import { BADGE_HALF, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/scene/framing";
+import { BADGE_HALF, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/layout/framing";
 import * as THREE from "three";
-import { BOARD_SCALE, CARD, seatSpots, TABLE } from "../src/scene/layout";
+import { BOARD_SCALE, CARD, seatSpots, TABLE } from "../src/layout/layout";
 
 const SIZES: [number, number][] = [
   [1280, 720],

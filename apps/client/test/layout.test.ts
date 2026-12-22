@@ -1,6 +1,6 @@
 // Plan 2.6: bet pills never sit on the pot label, at any table size.
 import { describe, expect, it } from "vitest";
-import { betLabelSpot, potLabelClash, potLabelSpot, seatSpots } from "../src/scene/layout";
+import { betLabelSpot, potLabelClash, potLabelSpot, seatSpots } from "../src/layout/layout";
 
 describe("betLabelSpot", () => {
   it("never lands on the pot label (2–12 seats, every rotation)", () => {

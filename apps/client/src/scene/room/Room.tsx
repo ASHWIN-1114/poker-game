@@ -7,7 +7,7 @@ import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { Prop } from "./Prop";
 import { StaticMerge } from "./StaticMerge";
-import { stadiumShape } from "./Table";
+import { stadiumShape } from "../table/Table";
 
 export const FLOOR_Y = -0.78;
 const ROOM = { x: 5.2, back: -4.4, front: 4.2, height: 3.3 };

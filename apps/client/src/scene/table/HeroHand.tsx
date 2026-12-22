@@ -7,11 +7,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Hud, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
-import { useStage } from "../state/stage";
+import { useStage } from "../../state/stage";
 import { cardAtlas, cardCell, BACK_CELL } from "./cardAtlas";
 import { cardGeometry, cardMaterial } from "./Cards";
-import { heroLayout } from "./framing";
-import { CARD } from "./layout";
+import { heroLayout } from "../../layout/framing";
+import { CARD } from "../../layout/layout";
 
 const FOV = 30;
 const DIST = 10;

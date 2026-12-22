@@ -13,14 +13,18 @@ const ALLOWED: Record<string, string[]> = {
   shared: [],
   audio: [],
   net: [],
+  anim: [], // pure motion maths (springs, tweens)
+  layout: [], // pure table geometry + camera fit
   state: ["net", "shared"],
   director: ["state", "audio", "shared"],
-  scene: ["state", "audio", "shared"],
-  hud: ["state", "audio", "shared"],
-  lobby: ["state", "audio", "shared", "scene"], // the character creator previews scene/Character
+  scene: ["state", "audio", "shared", "anim", "layout"],
+  hud: ["state", "audio", "shared", "layout"],
+  lobby: ["state", "audio", "shared", "scene"], // the character creator previews scene/characters/Character
 };
 /** Folders that must stay free of React and three.js (pure logic). */
 const PURE = ["director", "shared/format.ts", "shared/nav.ts", "shared/emotes.ts", "shared/chips.ts", "audio/mixer.ts"];
+/** Folders that may use three.js maths but never React or R3F (no rendering, no components). */
+const NO_REACT = ["anim", "layout"];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -67,6 +71,16 @@ describe("client layers", () => {
       if (!PURE.some((p) => rel.startsWith(p))) continue;
       if (rel === "director/director.ts") continue; // the runner is the one place that touches the store
       for (const spec of importsOf(f)) if (/^(react|three|@react-three)/.test(spec) || /state\/store/.test(spec)) bad.push(`${rel} -> ${spec}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("anim and layout stay free of React and R3F (maths only)", () => {
+    const bad: string[] = [];
+    for (const f of all) {
+      const rel = relative(CLIENT, f).replace(/\\/g, "/");
+      if (!NO_REACT.includes(folderOf(rel))) continue;
+      for (const spec of importsOf(f)) if (/^(react|@react-three)/.test(spec) || f.endsWith(".tsx")) bad.push(`${rel} -> ${spec}`);
     }
     expect(bad).toEqual([]);
   });

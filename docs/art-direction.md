@@ -111,7 +111,7 @@ shadow** (decision 48).
   rig in `mascot.py`, plus keyed poker clips: `check` (double knock), `bet` (slide chips), `raise` (push +
   lean), `all_in` (two-arm shove, bounce), `fold` (flick and slump), `win` (hops, arms up, spin on the
   chair), `lose` (deflate), `think`, `away` (doze, Zzz).
-- **Runtime secondary motion** (`scene/mascotMotion.ts`, pure and unit-tested): damped springs on the
+- **Runtime secondary motion** (`anim/mascotMotion.ts`, pure and unit-tested): damped springs on the
   body (squash and stretch keeps volume), head, hat, cheeks/belly jiggle and hands; every clip contact
   (knock, chip push, landing a hop) kicks the springs; breathing and a slow sway on idle; the chair
   swivels with the body.

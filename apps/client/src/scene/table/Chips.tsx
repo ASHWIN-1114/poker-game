@@ -6,11 +6,11 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { useApp } from "../state/store";
-import { useStage, type Stage } from "../state/stage";
-import { chipBreakdown, splitPot } from "../shared/chips";
-import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "./layout";
-import { Mover } from "./motion";
+import { useApp } from "../../state/store";
+import { useStage, type Stage } from "../../state/stage";
+import { chipBreakdown, splitPot } from "../../shared/chips";
+import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
+import { Mover } from "../../anim/motion";
 
 /** Colour per chip value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 const CHIP_COLORS = ["#C8A15A", "#6A3E8C", "#2A2628", "#2F7A4E", "#2F5C9A", "#B8322C", "#E8E0CE"];

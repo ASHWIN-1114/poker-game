@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
-import { TABLE } from "./layout";
+import { TABLE } from "../../layout/layout";
 
 export function stadiumShape(r: number, half = TABLE.half) {
   const s = new THREE.Shape();

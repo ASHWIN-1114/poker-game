@@ -381,7 +381,7 @@ export function Hud() {
       <CenterNotice />
       <ResultBanner />
       <Toasts />
-      {/* One strip at the bottom centre: the HUD-safe rectangle SAFE.actionBar in scene/framing.ts. */}
+      {/* One strip at the bottom centre: the HUD-safe rectangle SAFE.actionBar in layout/framing.ts. */}
       <div className="bottom-center">
         <Chat />
         <div className="bottom-mid">

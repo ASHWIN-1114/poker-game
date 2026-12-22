@@ -8,17 +8,17 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import * as THREE from "three";
 import { ToneMappingMode } from "postprocessing";
-import { SLICE } from "../shared/slice";
-import { Cards } from "./Cards";
-import { Chips } from "./Chips";
-import { fitTable, FRAMING } from "./framing";
-import { seatSpots } from "./layout";
-import { CasinoRoom } from "./CasinoRoom";
-import { Mascot, type MascotLook } from "./Mascot";
-import { Prop } from "./Prop";
-import { FLOOR_Y } from "./Room";
-import { Lights, Post } from "./Scene";
-import { Table } from "./Table";
+import { SLICE } from "../../shared/slice";
+import { Cards } from "../table/Cards";
+import { Chips } from "../table/Chips";
+import { fitTable, FRAMING } from "../../layout/framing";
+import { seatSpots } from "../../layout/layout";
+import { CasinoRoom } from "../room/CasinoRoom";
+import { Mascot, type MascotLook } from "../characters/Mascot";
+import { Prop } from "../room/Prop";
+import { FLOOR_Y } from "../room/Room";
+import { Lights, Post } from "../Scene";
+import { Table } from "../table/Table";
 
 /** One look per seat, to show what players can change. */
 const LOOKS: MascotLook[] = [

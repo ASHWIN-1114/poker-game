@@ -7,15 +7,15 @@ import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useApp } from "../state/store";
-import { Cards } from "./Cards";
-import { Chips } from "./Chips";
-import { Fx } from "./Fx";
-import { HeroHand } from "./HeroHand";
-import { fitTable, FRAMING, type Framing } from "./framing";
-import { CAMERA_HOME, seatSpots, type SeatSpot } from "./layout";
-import { Room } from "./Room";
-import { Seats } from "./Seats";
-import { Table } from "./Table";
+import { Cards } from "./table/Cards";
+import { Chips } from "./table/Chips";
+import { Fx } from "./fx/Fx";
+import { HeroHand } from "./table/HeroHand";
+import { fitTable, FRAMING, type Framing } from "../layout/framing";
+import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
+import { Room } from "./room/Room";
+import { Seats } from "./characters/Seats";
+import { Table } from "./table/Table";
 
 const DEG = Math.PI / 180;
 
@@ -79,7 +79,7 @@ function Pendant() {
   );
 }
 
-/** The camera's home is fitted to the screen size and the table (plan 2.1, scene/framing.ts). */
+/** The camera's home is fitted to the screen size and the table (plan 2.1, layout/framing.ts). */
 function useHome(spots: SeatSpot[]): Framing {
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);

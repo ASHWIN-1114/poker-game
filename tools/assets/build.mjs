@@ -14,7 +14,7 @@
 //      re-encoded (WebP, or KTX2 with --ktx2), meshopt geometry compression
 //   5. check the budget (tris, materials, texture size) and write
 //      apps/client/public/assets/models/<name>.glb
-// The game loads it with scene/Prop.tsx (meshopt decoder, styled placeholder if it fails).
+// The game loads it with scene/room/Prop.tsx (meshopt decoder, styled placeholder if it fails).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join as pjoin, resolve } from "node:path";

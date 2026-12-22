@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blendWeight, contactsCrossed, kick, mascotSprings, spring, squashScale, stepSpring, updateSprings } from "../src/scene/mascotMotion";
+import { blendWeight, contactsCrossed, kick, mascotSprings, spring, squashScale, stepSpring, updateSprings } from "../src/anim/mascotMotion";
 
 describe("mascot secondary motion", () => {
   it("a spring settles on its target", () => {

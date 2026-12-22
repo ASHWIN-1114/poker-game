@@ -24,7 +24,7 @@ import {
   SKIN_TONES,
   type Avatar,
 } from "@poker/protocol";
-import { Character } from "../scene/Character";
+import { Character } from "../scene/characters/Character";
 import type { Mood } from "../state/stage";
 
 function Turntable({ avatar }: { avatar: Avatar }) {

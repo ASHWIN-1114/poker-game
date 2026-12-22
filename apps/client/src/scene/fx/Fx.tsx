@@ -1,12 +1,12 @@
 // Chat bubbles and emotes over seats, and throwables that arc from one seat to another.
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Label } from "./Label";
+import { Label } from "../Label";
 import * as THREE from "three";
-import { play } from "../audio/sfx";
-import { onFx, type FxEvent } from "../state/store";
-import { EMOTE_ICON, THROW_ICON } from "../shared/emotes";
-import { CAMERA_HOME, type SeatSpot } from "./layout";
+import { play } from "../../audio/sfx";
+import { onFx, type FxEvent } from "../../state/store";
+import { EMOTE_ICON, THROW_ICON } from "../../shared/emotes";
+import { CAMERA_HOME, type SeatSpot } from "../../layout/layout";
 
 interface Live extends FxEvent {
   until: number;

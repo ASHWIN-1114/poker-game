@@ -2,18 +2,18 @@
 // the bet label, plus the shared turn marker, dealer button and pot label.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Label } from "./Label";
+import { Label } from "../Label";
 import * as THREE from "three";
 import { avatarKey, type MemberView } from "@poker/protocol";
-import { serverNow, useApp } from "../state/store";
-import { useStage, type Mood } from "../state/stage";
-import { useUi } from "../state/ui";
-import { CountUp } from "../shared/CountUp";
+import { serverNow, useApp } from "../../state/store";
+import { useStage, type Mood } from "../../state/stage";
+import { useUi } from "../../state/ui";
+import { CountUp } from "../../shared/CountUp";
 import { Character } from "./Character";
-import { heroLayout } from "./framing";
-import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "./layout";
-import { splitPot } from "../shared/chips";
-import { fmt } from "../shared/format";
+import { heroLayout } from "../../layout/framing";
+import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
+import { splitPot } from "../../shared/chips";
+import { fmt } from "../../shared/format";
 
 interface MoodState {
   mood: Mood;

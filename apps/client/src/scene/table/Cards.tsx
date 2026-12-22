@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { MAX_SEATS, useStage, type Stage } from "../state/stage";
+import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
-import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "./layout";
-import { Mover } from "./motion";
+import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
+import { Mover } from "../../anim/motion";
 
 const SLOTS = MAX_SEATS * 2 + 5;
 const boardSlot = (i: number) => MAX_SEATS * 2 + i;

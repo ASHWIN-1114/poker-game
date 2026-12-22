@@ -14,7 +14,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { blendWeight, contactsCrossed, kick, mascotSprings, squashScale, updateSprings } from "./mascotMotion";
+import { blendWeight, contactsCrossed, kick, mascotSprings, squashScale, updateSprings } from "../../anim/mascotMotion";
 
 export const MASCOT_HATS = ["none", "tophat", "fedora", "cowboy", "cap", "beanie", "crown", "visor"] as const;
 export const MASCOT_OUTFITS = ["none", "vest", "hoodie", "cardigan", "hawaiian"] as const;

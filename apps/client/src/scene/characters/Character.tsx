@@ -5,8 +5,8 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { SKIN_TONES, type Avatar } from "@poker/protocol";
-import type { Mood } from "../state/stage";
-import { StaticMerge } from "./StaticMerge";
+import type { Mood } from "../../state/stage";
+import { StaticMerge } from "../room/StaticMerge";
 
 // --- shared geometry and materials ---------------------------------------------------------
 

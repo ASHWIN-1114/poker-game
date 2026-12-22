@@ -75,7 +75,7 @@ function App() {
 }
 
 // The vertical slice (plan 1.6): a fixed table moment for judging the look, no room or server.
-const SliceScene = lazy(() => import("./scene/Slice"));
+const SliceScene = lazy(() => import("./scene/slice/Slice"));
 const slice = new URLSearchParams(location.search).has("slice");
 if (slice) stageSlice();
 

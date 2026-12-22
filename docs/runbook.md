@@ -1,7 +1,20 @@
 # Runbook
 
-How to run, test and find your way around the code. **Progress and the current task live in
-[plan.md](plan.md)**; read that first in a new session.
+How to run, test and find your way around. **Progress lives in [plan.md](plan.md)** (read its MARKER first).
+
+## Docs: which one for which job (open only what the task needs)
+
+| Doc | Open it when |
+|---|---|
+| `plan.md` | Always first: MARKER, current step, test levels |
+| `runbook.md` (this) | Running, testing, browser checks, finding code |
+| `assets.md` | Blender, `npm run asset`, mascot/room scripts, downloads |
+| `art-direction.md` | Visual work (look v4: palette, light, mascot, perf budget) |
+| `design.md` | Game-feel rules, feature ideas, host settings, stack (rarely) |
+| `decisions.md` | Before changing something that was decided; log new decisions |
+| `feedback.md` | Closing a step (what got built), or reading your notes |
+| `credits.md` | Adding any third-party asset |
+| `archive/history.md` | Background on finished tasks and old sessions (rarely) |
 
 ## How to run it
 
@@ -15,7 +28,7 @@ Open http://localhost:5173, make a character, **Create a room**, then **Sit here
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (about 200 unit tests: engine, server, client; ~1 s), `npm run typecheck`.
+Tests: `npm test` (about 226 unit tests: engine, server, client; ~2 s), `npm run typecheck`.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -27,48 +40,6 @@ cd apps/server && npx wrangler dev --port 8788 --inspector-port 9240
 cd apps/client && POKER_SERVER=http://127.0.0.1:8788 npx vite --port 5180 --strictPort
 ```
 
-### Blender (asset tooling, plan 1.5)
-Blender 5.3.1 is installed at `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. Run scripts headless:
-`"<path>\blender.exe" -b -P tools/blender/<script>.py -- <args>`.
-- **Audio:** `tools/blender/audio_prep.py -- <downloads dir> <repo root>` rebuilds `public/assets/sfx/` and
-  `src/audio/sprite.ts` from the CC0 sources (its header lists the folder layout; `docs/credits.md` the URLs).
-  Uses Blender's `aud`, so no ffmpeg is needed. Add `--factory-startup`.
-
-### Assets (3D models, plan 1.5)
-`npm run asset -- <name>` (no name: all) builds one model from `tools/assets/assets.json` into
-`apps/client/public/assets/models/<name>.glb`: fetch (Poly Haven API, or a local `file`) into `tools/assets/.cache/`
-(gitignored) → licence + `docs/credits.md` check (it stops if the credit line is missing) → Blender
-`tools/blender/prep_prop.py` (bake transforms, stand on the floor, centre, scale) → gltf-transform (dedup, prune, weld,
-flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → budget check (tris, materials, texture px).
-- **Add an asset:** a credits line first, then an entry: `source`, `license` (CC0 or CC-BY-4.0), `credit` (text that
-  appears in the credits line), `use`, `prep` (`ground`, `center`, `scale`, `keep`), `budget`.
-- **Names:** lower_snake_case, what it is (`wine_bottles`, `casino_stool`), never the source's id.
-- **In the game:** `<Prop name="…" size={[w, h, d]} />` (`scene/Prop.tsx`): meshopt decoder, a placeholder block of
-  that size while loading or if it fails. Keep props outside `<StaticMerge>` (it merges once, at mount).
-- **Scripted models (look v4):**
-  - `mascot` (`tools/blender/mascot.py -- <out> [UAL1 glb] [UAL2 glb]`, `"skinned": true`): a metaball body (one smooth
-    skin), the face and chip badge projected onto it as decals, face shape keys, 7 hats, 4 outfits (shells cut by planes,
-    each with its own badge), 5 accessories, a hand-written skin, 13 clips. With the two Quaternius UAL glbs (manifest
-    args, `${DOWNLOADS}/x_ual1/...`, `x_ual2/...`) idle/talk/nod/no are retargeted; without them they are keyed.
-    `MASCOT_DECIMATE` (default 0.32) sets the body density. Every mesh carries COLOR_0 + a `_MASK` (x body, y accent)
-    attribute; skinned builds run `prune({ keepAttributes: true })` so `_MASK` survives.
-  - `casino_room` (`tools/blender/casino_room.py -- <out> [px] [samples] [plants dir]`): the v4 lounge, baked into two
-    textures; neon, sconce shades, slot screens and bulbs stay separate. `ROOM_BLEND=<file> ROOM_STOP=1` saves the
-    pre-bake scene and stops (seconds) so it can be rendered from the game camera before a full bake. **Not yet rebuilt
-    with the v4 script:** its manifest args still need `"${DOWNLOADS}/plants"` and a plants credit line (plan 1.6d).
-  - `casino_stool` (v3; replaced by a pod chair in plan 1.6c). `--reuse` re-optimises the last Blender build without
-    rebaking (budget tuning).
-  - **Previews:** Claude renders Cycles previews and reads them; scratch helpers (not in the repo): a mascot look script
-    (hat/outfit/accessory/clip/frame/shape keys/view/colours), a room camera script (game/close/wide) and a PNG tiler.
-- **In the game:** `scene/Mascot.tsx` (one soft-vinyl material per mascot that mixes body/accent by `_mask`; body +
-  outfit + hat + accessory merged into one skinned draw, the face separate for its morphs; eased cross-fades; springs from
-  `scene/mascotMotion.ts`, pure and tested in `test/mascotMotion.test.ts`; contact kicks per clip in `CONTACTS`, which must
-  match the frames in `mascot.py`) and `scene/CasinoRoom.tsx` (neon boosted for bloom, bulb chase shader on UV.x).
-- **Downloads:** copies of every source download are kept in `%LOCALAPPDATA%/poker_game/downloads/` (audio packs:
-  `casino`, `ui`, `rpg`, `jingles`, the `audio_prep.py` source dir; textures in `tex/`; Quaternius UAL in `x_ual1/`,
-  `x_ual2/`; poly.pizza plants (CC0, Isa Lousberg) in `plants/`; Poly Haven HDRI `studio_small_09` in `hdri/`).
-- **KTX2:** `--ktx2` uses GPU-compressed textures but needs `ktx` (KTX-Software 4.4+) on PATH; not on winget, so WebP
-  is the default (decision 44). `BLENDER=` overrides the Blender path.
 
 ### Gotcha: room codes
 Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TEST1` silently shows Home.
@@ -93,70 +64,58 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
 4. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
 
-## How the code is layered (and enforced)
+## Departments (each folder is one job; change one without touching the others)
 
-Changing one layer must not break another. `apps/client/test/architecture.test.ts` fails if a file imports
-across these lines; if it fails, move the shared thing into `shared/` instead of adding the import.
+`apps/client/test/architecture.test.ts` fails if a file imports across these lines; if it fails, move the
+shared thing into `shared/` instead of adding the import. **To work on a department, open only its folder.**
 
-```
-packages/engine     pure rules. Imports nothing.
-packages/protocol   messages, settings, avatars, MAX_SEATS, timing (T, showMs). Imports engine + zod only.
-apps/server         Room (pure, tested) + Durable Object adapter.
-apps/client/src
-  net/       WebSocket only                         may import: (nothing)
-  state/     app store + stage (what the table shows) may import: net, shared
-  director/  server events → stage, with timing      may import: state, audio, shared
-  scene/     3D: reads the stage, never writes it    may import: state, audio, shared
-  hud/       DOM UI: reads the stage, sends actions  may import: state, audio, shared
-  lobby/     home + character creator               may import: state, audio, shared, scene
-  audio/     sounds                                 may import: (nothing)
-  shared/    small helpers used by several layers   may import: (nothing)
-  main.tsx   wires everything together
-```
+| Department | Folder | May import | Tests |
+|---|---|---|---|
+| Rules (pure) | `packages/engine/src` | nothing | `packages/engine/test` |
+| Messages, settings, avatars, timing `T`/`showMs` | `packages/protocol/src` | engine, zod | – |
+| Game server | `apps/server/src` (`room.ts` pure, `index.ts` Durable Object) | engine, protocol | `apps/server/test` |
+| Network | `client/src/net` | nothing | – |
+| State (store + stage) | `client/src/state` | net, shared | – |
+| Choreography (event → timed steps) | `client/src/director` | state, audio, shared | `director.test.ts` |
+| Motion maths (springs, tweens; no React) | `client/src/anim` | nothing | `mascotMotion.test.ts` |
+| Table geometry + camera fit (no React) | `client/src/layout` | nothing | `layout.test.ts`, `framing.test.ts` |
+| 3D visuals (reads the stage) | `client/src/scene` | state, audio, shared, anim, layout | – |
+| HUD (DOM UI, sends actions) | `client/src/hud` | state, audio, shared, layout | – |
+| Lobby (home, creator) | `client/src/lobby` | state, audio, shared, scene | – |
+| Sound | `client/src/audio` | nothing | `audio.test.ts` |
+| Small shared helpers | `client/src/shared` | nothing | `chips.test.ts` |
+| 3D models, sounds from source | `tools/` (see `assets.md`) | – | budget checks in `npm run asset` |
+| Browser checks | `e2e/*.mcp.js` | – | – |
+
 - **Only the director writes the stage.** Scene and HUD read it. The engine never knows about animation;
   the server knows only how long a show takes (`showMs` in `protocol/timing.ts`), so it never deals the
   next hand before clients finish showing the last one.
-- **The director is split so timing can change safely:** `script.ts` (pure: event → steps), the pause
-  table `T` (in `protocol/timing.ts`, re-exported by `director/timing.ts`), `sync.ts` (pure: stage from
-  the server view), `director.ts` (the runner). `director.test.ts` also checks `showMs` ≥ the script's pauses.
-- `apps/client/test/director.test.ts` plays random real hands (2–9 players, all-ins, rebuys) through the
-  script and checks that the stage lands on the server's stacks, bets and pot after every batch. Run it
-  after any change to the director or stage.
+- **Director:** `script.ts` (pure: event → steps), `timing.ts` (re-exports `T`), `sync.ts` (pure: stage from
+  the server view), `handTier.ts`, `director.ts` (the runner, the one place that touches the store).
+  `director.test.ts` plays random real hands through the script and checks the stage lands on the server's
+  stacks, bets and pot, and that `showMs` ≥ the script's pauses. Run it after any director or stage change.
 
-## Code map
+## Code map (client)
 
-| Path | What it does |
+| Path (`apps/client/src/`) | What it does |
 |---|---|
-| `apps/client/src/main.tsx` | App routing: creator → home → table (`?room=CODE`) |
+| `main.tsx` | Wiring and routing: creator → home → table (`?room=CODE`), `?slice` |
 | `net/connection.ts` | WebSocket, token per room in localStorage, rejoin with backoff, ping |
-| `state/store.ts` | App state (profile, view, chat, toasts, clock offset); `onBatch` / `onFx` listeners |
-| `state/stage.ts` | What the table shows right now (stacks, bets, dealt cards, board, pot, moods, banner) |
-| `state/ui.ts` | UI-only state (dialogs, panels) |
-| `director/` | `script.ts`, `timing.ts` (re-export), `sync.ts`, `handTier.ts`, `director.ts` (see above) |
-| `scene/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), camera home |
-| `scene/motion.ts` | Small tween/spring helpers for per-frame motion |
-| `scene/Cards.tsx`, `cardAtlas.ts` | One InstancedMesh for all cards; canvas atlas; per-instance face + glow |
-| `scene/Chips.tsx` | One InstancedMesh for every chip; piles (exact, from `shared/chips.ts`), bets, pot and side-pot piles, chips in flight |
-| `scene/Character.tsx` | v1 procedural "Table Folk" (placeholder): moods and idle motion. Replaced by `Mascot.tsx` in plan 4.5 |
-| `scene/Mascot.tsx`, `mascotMotion.ts` | The v4 mascot (tint by mask, merged draw, faces, clips) and its springs (pure, tested) |
-| `scene/Slice.tsx`, `CasinoRoom.tsx` | The `?slice` vertical slice (plan 1.6, removed in 1.7) and the baked room with live neon and bulbs |
-| `scene/Seats.tsx` | Characters, badges (timer ring), bet/pot labels, turn marker, dealer button |
-| `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`, avoids its remount race; enforced by `architecture.test.ts`) |
-| `scene/Room.tsx`, `Table.tsx`, `StaticMerge.tsx` | Background room and table; static meshes merged per material |
+| `state/store.ts`, `stage.ts`, `ui.ts` | App state + `onBatch`/`onFx`; what the table shows now; dialogs/panels |
+| `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
+| `anim/mascotMotion.ts` | Mascot springs, squash, contact kicks, clip blending (pure, tested) |
+| `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
+| `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, limited camera (V / double-click resets), post-processing, `?perf` |
-| `scene/framing.ts` | Camera fit per screen size and seat count; `SAFE` = the HUD safe zones (contract with the HUD layout). Tested in `test/framing.test.ts` |
-| `scene/HeroHand.tsx` | Your two cards in their own pass (drei `<Hud>`): pop, flip, hover lift, glow, fold drop. Size and place from `heroLayout()` in `framing.ts` |
-| `scene/Fx.tsx` | Chat bubbles, emotes, throwables |
-| `hud/*` | Top bar (with the Seat ▾ menu), action bar, chat + emote dock buttons, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
-| `lobby/*` | Home (create/join) and character creator with live preview |
-| `shared/*` | `format.ts` (numbers), `CountUp.tsx`, `emotes.ts` (icons), `nav.ts` (home ↔ room), `chips.ts` (exact chip breakdown and side-pot split, pure, `test/chips.test.ts`) |
-| `scene/Prop.tsx` | Draws a built model (`/assets/models/<name>.glb`) with a placeholder on load/failure |
-| `audio/sfx.ts` | Sound engine (Howler): `play(name, size)`, `getMix`/`setMix`/`onMix`; one sprite of effects + music cues, loads after the first click |
-| `audio/mixer.ts` | Pure mix rules: recipes per sound, `potWeight`, variants, voice caps, saved mix (`test/audio.test.ts`) |
-| `audio/synth.ts`, `audio/sprite.ts` | Synth all-in thump + fail-safe for every sound; generated sprite offsets (don't edit) |
-| `apps/server/test/harness.ts` | A real Room with fake clock/sockets; used by server and client tests |
-| `e2e/multitab.mcp.js` | 3-player browser check for the Playwright MCP (set `PORT` at the top) |
-| `e2e/shots.mcp.js` | Screenshot pass, quick (2 sizes) or full (5 sizes); reports overlaps and console errors per shot |
-| `e2e/sidepots.mcp.js` | Forces side pots (3 short-stacked bots, raise every turn); checks pill overlap and that pills add up to the pot |
+| `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |
+| `scene/room/` | `Room.tsx` (v1 room), `CasinoRoom.tsx` (baked v4 room, live neon/bulbs), `StaticMerge.tsx` (merge static meshes per material), `Prop.tsx` (built glb + placeholder) |
+| `scene/table/` | `Table.tsx`, `Cards.tsx` + `cardAtlas.ts` (one InstancedMesh, canvas atlas), `Chips.tsx` (one InstancedMesh: piles, bets, pots, flights), `HeroHand.tsx` (your cards in their own pass) |
+| `scene/characters/` | `Character.tsx` (v1 placeholder, replaced in 4.5), `Mascot.tsx` (v4 mascot: mask tint, merged draw, faces, clips), `Seats.tsx` (characters, badges, timer ring, labels, dealer button) |
+| `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
+| `scene/slice/Slice.tsx` | The `?slice` vertical slice (plan 1.6; removed in 1.7) |
+| `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
+| `lobby/` | Home (create/join) and character creator with live preview |
+| `audio/` | `sfx.ts` (Howler engine: `play`, mix), `mixer.ts` (pure mix rules), `synth.ts` (fallbacks), `sprite.ts` (generated, don't edit) |
+| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `slice.ts` |
 
-Tests: `npm test` runs engine, server and client tests.
+Server test harness: `apps/server/test/harness.ts` (a real Room with fake clock/sockets; used by server and client tests).

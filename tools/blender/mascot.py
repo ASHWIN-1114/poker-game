@@ -1,7 +1,7 @@
 # The table mascot (art direction v4 §6): one standard bean every player shares, built, rigged and
 # animated by script. Players change it at runtime, not here:
 #   - colours: every mesh carries a `_MASK` attribute (x = body tint, y = accent tint); the rest of the
-#     colour is the literal vertex colour (COLOR_0). scene/Mascot.tsx mixes the player's two colours in.
+#     colour is the literal vertex colour (COLOR_0). scene/characters/Mascot.tsx mixes the player's two colours in.
 #   - shape:   the root is scaled per player (tall / round / short)
 #   - face:    shape keys on the "Face" mesh (blink, squint, wide, brows, mouths)
 #   - parts:   every hat, outfit and accessory is in the file, hidden by name except the ones chosen

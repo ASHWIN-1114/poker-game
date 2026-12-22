@@ -1,6 +1,6 @@
 ---
 name: threejs-animation
-description: Use ONLY when editing useFrame motion, GSAP sequences, or tweens in apps/client/src/scene/motion.ts or director/. Do NOT use for static layout, HUD, engine, or server work.
+description: Use ONLY when editing useFrame motion, GSAP sequences, or tweens in apps/client/src/anim/, scene/characters/Mascot.tsx or director/. Do NOT use for static layout, HUD, engine, or server work.
 ---
 
 # Three.js Animation
