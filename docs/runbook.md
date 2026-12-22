@@ -61,7 +61,10 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
-4. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
+4. **Also run one shot on the real GPU** (launch Chromium with `--use-angle=d3d11 --enable-gpu
+   --ignore-gpu-blocklist`): SwiftShader hid a GPU-only black screen (NaN from the rail shader under MSAA,
+   smeared by bloom; decision 64). It is much faster too, so timeouts mostly go away.
+5. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
 
 ## Departments (each folder is one job; change one without touching the others)
 

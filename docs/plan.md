@@ -14,7 +14,7 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | **Current task** | **Y11** (you): look at the table, then say "do S11" |
 | **State** | Step 1 closed (details per task in the session log). S10: 12 seats within budget §10: peak 128k tris (was 360k: chips were 800 tris drawn in two passes), 40 calls, 29 tex (~45 MB), no console errors. Chips are 288 tris and cast shadows through a 36-tri prism stand-in sharing their instance matrices (`chipShadowGeometry`, decision 62). Sweep removed `StaticMerge.tsx`, `gsap`, `myMember`, `PaletteKey` (decision 63). `shots.mcp.js` full: 15/15 layouts ok; `multitab.mcp.js`: hole cards private. Check-script timing fixed for slow software rendering (multitab waits 60 s for the table; shots wait for the banner to be opaque). 286 tests, typecheck, build pass |
 | **Next action** | Y11: you look at `docs/shots/framing/` and play a hand (`npm run dev`, add bots). Then "do S11": deal + flip tweens in `anim/` |
-| **Waiting on you** | **Y11** look check |
+| **Waiting on you** | **Y11** look check (black-screen bug from your first local run fixed: decision 64; reload the page) |
 | **Last updated** | 2026-12-23, session 26 (S10, step 1 closed) |
 
 **Handoff (read with the marker):**
@@ -166,3 +166,4 @@ design-changing decisions.
 ## Session log (newest last; moved to the archive when a step closes)
 
 - Step 1 (S1–S10, sessions 16–26) logs are in [archive/history.md](archive/history.md).
+- **S26b, GPU black screen**: your browser showed only the HUD and hero cards. Reproduced on the Intel UHD GPU (headless Chromium with D3D11; SwiftShader never showed it): MSAA + bloom together → black. A float-target scan per object found the leather rail writing NaN (`pow` of a negative `sin` when MSAA shades past the edge; `tBump` `normalize(0)` guarded too). Fixed in `Table.tsx`; real GPU now renders the table at 41 fps (1600×900, headless). Runbook: one real-GPU shot per visual check. 286 tests, typecheck pass.

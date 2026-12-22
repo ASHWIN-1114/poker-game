@@ -25,7 +25,9 @@ vec3 tBump(vec3 pos, vec3 nrm, float h) {
   vec3 r1 = cross(sy, nrm), r2 = cross(nrm, sx);
   float det = dot(sx, r1);
   vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-  return normalize(abs(det) * nrm - grad);
+  vec3 b = abs(det) * nrm - grad;
+  // Edge-on or degenerate pixels (MSAA samples past a triangle's edge): keep the plain normal, never NaN.
+  return dot(b, b) > 1e-30 ? normalize(b) : nrm;
 }
 `;
 
@@ -127,7 +129,8 @@ float tRailH() {
       {
         color_fragment: /* glsl */ `
 // Fake occlusion: the padded crown catches the light, the feet tuck into shadow.
-diffuseColor.rgb *= (0.6 + tNoise(vTab.xz * 140.0) * 0.14) * mix(0.35, 1.0, pow(sin(vTabUv.y * 3.14159), 0.7));
+// pow() of a negative is NaN: MSAA can sample uv.y just outside 0–1, and bloom then smears it over the frame.
+diffuseColor.rgb *= (0.6 + tNoise(vTab.xz * 140.0) * 0.14) * mix(0.35, 1.0, pow(max(sin(clamp(vTabUv.y, 0.0, 1.0) * 3.14159), 0.0), 0.7));
 diffuseColor.rgb = mix(diffuseColor.rgb, uThread, tStitch(vTabUv) * 0.9);
 `,
         roughnessmap_fragment: `roughnessFactor = mix(roughnessFactor, 0.45, tStitch(vTabUv));`,
