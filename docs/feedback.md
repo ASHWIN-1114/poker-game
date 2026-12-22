@@ -56,3 +56,8 @@ Claude's reading:
 - **One complete environment:** the room is a real place with depth and small moving details, built and lit
   as one set (baked lighting), not a backdrop.
 
+## 2026-12-22: after seeing the v3 mascot slice
+
+| # | Your words | Plan | Closed |
+|---|---|---|---|
+| F15 | "I need it to be [like the] reference photos. I need [it] to [have] that vibe and that level of polish, because this is very Roblox like... I want the animation polish level of Fall Guys kind of thing, and the lighting, all the things should be smooth, and the color should seamlessly match... first change the art style and then complete it. Do the research, download whatever you want. If pre-made models are there, please use. Otherwise, create proper [models]." Palette: Jackpot Night (first board) | art-direction v4, decision 47, plan 1.6a–1.6f | |

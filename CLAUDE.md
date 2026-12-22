@@ -9,9 +9,10 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
     Soft, warm lighting with readable contrast.
   - **Feel:** chunky, tactile shapes; exaggerated but smooth animation; satisfying
     "juice" (squash and stretch, particles, punchy sound, gentle camera moves).
-  - **Style (chosen, v3):** a bright, busy casino card room (neon, bulbs, slots) with one original
-    cartoon mascot body for every player, customised by colour, shape, hat and accessory, with an
-    expressive face. Polished, not high-detail. Defined in `docs/art-direction.md` v3; follow it everywhere.
+  - **Style (chosen, v4 "Jackpot Night"):** a smooth, softly lit indigo-and-brass casino lounge (neon,
+    slots, bar) with one original bean mascot for every player, customised by colour, shape, hat, outfit
+    and accessory, with an expressive face and springy party-game animation. One palette, soft light, no
+    facets. Match `docs/refs/v4-jackpot-night.png`; defined in `docs/art-direction.md` v4.
 - **Game feel first:** every action has weight and feedback. Dealing, betting, folding,
   the river reveal, all-ins and the showdown should be moments worth watching.
 - **Social:** friends trash-talking around one table. Personality, reactions, rivalries.
@@ -93,7 +94,7 @@ It must feel like a video game, not a website: bright, juicy, full of personalit
   `shared/`. Layer rules are in `docs/runbook.md` and enforced by `apps/client/test/architecture.test.ts`;
   only the director writes the stage. `director.test.ts` checks animated chips against the server
 - `docs/`: `plan.md` (control file, read first), `feedback.md`, `decisions.md`, `design.md`,
-  `runbook.md` (run/test/code map), `art-direction.md` (v2 look, draft until the plan 1.6 slice),
+  `runbook.md` (run/test/code map), `art-direction.md` (v4 look, draft until 1.7), `refs/` (your reference boards),
   `credits.md`, `shots/` (screenshots)
 - `e2e/`: Playwright MCP scripts: `shots.mcp.js` (laptop sizes, quick/full), `sidepots.mcp.js`, `hud.mcp.js`, `audio.mcp.js`, `slice.mcp.js`, `multitab.mcp.js` (3 tabs)
 - `.agents/skills/`, `.claude/skills/`: installed three.js agent skills (not game code)

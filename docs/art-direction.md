@@ -1,126 +1,159 @@
-# Art direction v3: "The Velvet Room, jackpot night"
+# Art direction v4: "Jackpot Night"
 
-> **Status:** Draft (2026-12-21), proven in the plan 1.6 vertical slice and locked in 1.7 once you approve
-> it (Y9). Replaces v2 (realistic jazz-club room and realistic people), which you rejected after the
-> first slice: realism only works if it is very polished, so the look moves to a polished cartoon.
-> Every 3D asset, material, light, UI token, animation and sound follows this page.
+> **Status:** Draft (2026-12-22), from your two reference boards (`docs/refs/v4-jackpot-night.png`, the one
+> to match; `docs/refs/v4-late-night-lounge.png`, same layout in another palette, kept only as a layout
+> reference). Proven in the plan 1.6 slice (rebuilt for v4) and locked in 1.7 once you approve it (Y9).
+> Replaces v3, which you rejected because it read as **Roblox-like**: faceted shapes, flat plastic, stiff
+> keyed motion, a bright room whose colours fought each other. v4 keeps v3's idea (one customisable
+> cartoon mascot in a busy casino) and raises the **finish**. Every 3D asset, material, light, UI token,
+> animation and sound follows this page.
 
 ## 1. The idea in one line
-A bright, busy casino card room full of colour and light (neon, marquee bulbs, slot machines, a
-glowing bar) where a table of chunky cartoon mascots plays poker. The room is believable and well
-lit; the players are toys with big faces.
+A cosy, glowing indigo-and-brass casino lounge at night where soft, squishy bean mascots play poker
+around a chunky teal table. Everything is smooth, rounded and lit like an animated film still: one
+palette, soft light, no hard edges anywhere.
 
-**Polished cartoon, not high detail:** smooth, rounded, readable shapes with clean colour and soft
-plastic shading. Low triangle counts are fine; what must be high is the finish: no seams, no
-pinches, good silhouettes, lively animation, juicy light.
+**Target polish (what "done" looks like):** the left half of `v4-jackpot-night.png`. Low detail is
+fine. The finish is not negotiable: smooth silhouettes, soft light and shadow, colours that belong to
+one palette, motion as springy and alive as a top party game.
 
-## 2. Hard visual & engineering rules
-1. **One mascot body for everyone:** every player is the same original mascot (§6), made their own by
-   colour, shape, hat and accessory. Never a copy of another game's character (no visor-and-backpack
-   crewmates, no jelly-bean racers); our own silhouette and details.
-2. **Modelled, not assembled at runtime:** the mascot, its parts and the room are modelled, rigged and
-   baked by `tools/blender/` scripts and loaded as `.glb`. The game only tints, scales and toggles them.
-3. **Faces carry the emotion:** big eyes and a mouth with shape keys; every action has a face.
-4. **Squash and stretch:** clips are exaggerated but smooth (wind-ups, hops, deflating), never stiff.
-5. **Single source of truth for colours:** scene and UI colours come from one theme token file
-   (`apps/client/src/scene/theme.ts` and CSS variables). No scattered hex literals (the slice's
-   looks move there in 4.5).
-6. **Fail-safe assets:** a `.glb` that fails to load shows a clean placeholder (a soft bean for a
-   mascot, nothing for the room); the table always plays.
+## 2. What made v3 look "Roblox" (and the v4 rule against each)
+| v3 problem | v4 rule |
+|---|---|
+| Visible facets, flat-shaded rings, hard part seams | Every model is **subdivided and smooth-shaded** (Catmull-Clark level 2 at export, weighted normals); parts overlap and melt into each other; every hard edge gets a **rounded bevel** |
+| Flat glossy plastic | **Soft vinyl** material: wrap diffuse, a faint fresnel rim, a soft broad highlight, a hint of subsurface warmth (§6.4) |
+| Pose-to-pose keyed clips with no follow-through | **Springs everywhere** (§6.5): squash and stretch on every contact, follow-through on head, belly, hat and hands, eased blends, never a pop |
+| Many saturated colours fighting (pink carpet, teal walls, red velvet, gold) | **One palette** (§4); everything is tinted toward it by one colour grade; saturation goes only on neon and accents |
+| Hard lighting, one shadow, baked hot spots | **Soft light:** big soft key, image-based fill, ambient occlusion in every crevice, contact shadows under every object (§3) |
 
 ## 3. Mood & lighting
-- **Colourful, balanced mid-tones:** saturated colours, but never candy-bright or blown out; the
-  felt is still the calmest, most readable surface. Dark corners are not allowed.
-- **Room light is baked** (Cycles, in `casino_room.py`): a soft warm ceiling glow, a pendant pool on
-  the table, coloured washes from the slots, bar and signs, column up-lights.
-- **Live light:** neon signs bloom and hum, marquee bulbs chase; the pendant key light is the only
-  real-time shadow caster (table, chips, mascots).
-- **Post-processing:** Neutral tone mapping (keeps saturated colours; AgX greyed them), bloom on
-  neon, bulbs and brass glints, light vignette, gentle depth of field on the far ring.
+- **Night lounge, balanced mid-tones:** deep indigo surroundings, warm brass glow, the teal felt the
+  brightest calm surface in the frame. Readable contrast, no black corners, nothing blown out.
+- **Light layers:**
+  1. **Baked room GI** (Cycles in `casino_room.py`, high samples + denoise, AO baked in): warm cove light
+     along the ceiling, gold wall sconces, the ring chandelier over the table, coloured spill from slots
+     and neon.
+  2. **Image-based fill** for everything dynamic (mascots, chips, cards): a CC0 studio HDRI (Poly Haven
+     `studio_small_09`, 1k) warmed toward brass, low intensity, so mascots get soft wrap light and
+     reflections.
+  3. **One warm key** from the chandelier: the only real-time shadow, soft (PCSS or VSM, wide penumbra).
+  4. **Contact shadows / AO:** screen-space AO (N8AO) at low intensity so mascots sit *in* their chairs
+     and chips sit *on* the felt.
+  5. **Rim light:** a cool teal back rim on mascots, so the silhouette reads against the indigo room.
+- **Post-processing:** Neutral tone mapping; bloom only on neon, bulbs and brass glints; a **colour-grade
+  LUT** (3D LUT made from the reference, in `public/assets/grade/`) that pulls all colours into the
+  palette; soft vignette; gentle depth of field on the far ring only.
 
-## 4. Palette
+## 4. Palette (from the reference; all colours live in `scene/theme.ts` + CSS variables)
 | Role | Colour | Hex |
 |---|---|---|
-| Felt | casino green | `#2F6E57` |
-| Rail | oxblood leather | `#6B2E2A` |
-| Carpet ground | plum | `#4A1030` |
-| Upper walls | deep teal | `#0A4A55` |
-| Wainscot, velvet | casino red | `#8A1020` |
-| Trim | gold | `#E2B04A` |
-| Neon | pink, cyan, yellow, red | `#FF3399`, `#26D9FF`, `#FFCC26`, `#FF2626` |
-| Card stock / UI text | warm cream | `#F1E6D0` |
-| Accent: your turn | amber | `#F2B54B` |
-| Accent: win | mint | `#7FD3A8` |
-| Accent: all-in / timer low | coral | `#E5584F` |
-| Mascot colours | 12 bright, distinct body colours (one per seat) and accents | in `theme.ts` (4.5) |
+| Base: walls, rail, chairs, UI panels | Midnight indigo | `#1E194B` (lighter steps `#2A2466`, `#3A3380`) |
+| Felt | deep teal | `#1F6F78` (felt pattern lines `#2B8790`) |
+| Accent: cup holders, rim light, neon | Electric teal | `#06B6D4` |
+| Trim: table edge, columns, frames, sconces | Golden brass | `#F59E0B` (metal `#D9A441`) |
+| Accent: losses, all-in, timer low | Soft coral | `#F43F5E` |
+| Accent: carpet, neon, highlights | Rich plum | `#8B5CF6` (carpet ground `#3B1D4A`, pattern `#5A2E6E`) |
+| Cards, UI text, light | Warm ivory | `#FFFBEB` |
+| Your turn | brass | `#F59E0B` |
+| Win | teal | `#06B6D4` |
+| Mascot body colours | 12 colours *inside* the palette family (golden yellow, ivory, indigo, plum, teal, coral, mint, sky, peach, lilac, lime, rose), slightly desaturated so they sit in the room | `theme.ts` |
 
-## 5. Environment & scope split (MVP vs. Polish)
-Three rings, detail falling off with distance:
+**Rule:** a colour that isn't in this table, or a tint of it, does not go into the game.
 
-* **Ring 1, the table (sharpest):** green felt with the room's crest, oxblood padded rail, gold
-  trim, pendant lamp, clay chips, big cards, dealer button.
-* **Ring 2, around the table:** a red velvet casino stool per seat (`casino_stool.py`), the
-  patterned casino carpet (plum, gold lattice, teal/magenta/orange/gold chip rosettes).
-* **Ring 3, the room (`casino_room.py`):** back wall: four slot machines under a bulb-lit SLOTS
-  sign, a red velvet stage with rope posts under the neon "THE VELVET ROOM" sign and card-suit
-  neons, a back-lit bar with glowing bottles and stools. Left: more slots and a roulette table.
-  Right: a bulb-framed JACKPOT marquee, framed giant cards, palms. Gold-trimmed columns, deco walls.
-* **Ambient life (Polish, plan 4.4, behind a quality toggle):** slot screens that spin, a
-  bartender mascot, sparkle particles on wins, confetti on big pots, neon that flickers on cue.
+## 5. Environment (rings; detail falls off with distance)
+Layout from the reference: the table in the middle of a mid-sized lounge, the camera above the near rail.
+* **Ring 1, the table:** a **rounded racetrack table** (two half-circle ends, straight sides) on two
+  chunky brass-ringed pedestals; thick padded **indigo rail** with a brass inner edge; deep-teal felt with
+  thin lighter line art (card boxes in the middle); **teal-lit cup holders** around the rail; a
+  **dealer chip tray** and a **card shoe** at the dealer side. Chunky rounded chips, big cards.
+* **Ring 2, around the table:** a **rounded pod casino chair** per seat (indigo upholstery, brass swivel
+  base; it replaces the v3 stool); a deep plum carpet with a soft swirl/rosette pattern; a round
+  chandelier (brass ring with warm glow) above the table.
+* **Ring 3, the room (`casino_room.py`, rebuilt):** indigo walls with brass-framed deco panels and wall
+  sconces; a neon **POKER** sign (teal outline, ivory text, bulb ring) on the back wall over a curved bar
+  with stools and back-lit shelves; **rows of slot machines** along both sides with lit toppers and glowing
+  screens; brass **lattice room dividers**; plum **booth sofas** in the back; potted palms and plants; a
+  framed picture or two; a ceiling with a warm **cove light** strip.
+* **Ambient life (Polish, plan 4.4, quality toggle):** slot screens spin, bulbs chase, neon flickers on
+  cue, sparkles on wins, confetti on big pots, a bartender mascot.
 
 ## 6. Characters: the mascots
-One original mascot (`tools/blender/mascot.py`), about 0.86 m, drawn at 1.3× at the table.
-- **Body:** a soft pear that sits like a bean bag, stubby arms with white cartoon mitts, short legs
-  with dark round shoes. **Signature:** a poker-chip belt (accent colour, white edge inserts).
-- **Face:** big oval eyes with pupils and highlights, floating brows, a mouth. Shape keys: `blink`,
-  `brow_angry`, `brow_raised`, `brow_sad`, mouths `grin`, `open`, `frown`, `smirk`, `flat` (default
-  smile). It blinks every 2–5 s and chatters while talking.
-- **What players change:** body colour, accent colour (belt, cap, beanie), shape (bean, tall,
-  round, short), hat (none, top hat, fedora, cowboy, cap, beanie, crown, dealer visor), accessory
-  (none, bow tie, sunglasses, glasses, gold chain). Later (4.5): eye and mouth styles, more hats.
-- **Clips and faces:** `idle` (breathing squash), `talk` (gestures, grin), `bet` (lean in and push,
-  smirk + angry brows), `fold` (flick and slump back, flat mouth), `win` (wind-up and hops with arms
-  up, big grin), `lose` (deflate and droop, frown). To add in 4.5: `check` (double knock), `all-in`
-  (shove), `think`, `away` (doze).
-- **Rig contract:** one skeleton (root, hips, spine, head, arms, hands, legs, feet), every part
-  skinned to it, so all mascots share clips. Hats and accessories are meshes in the same file.
-- **Webcam readiness:** the portrait slot above each seat stays free for future live video.
+### 6.1 Body (our own design, not a copy)
+A soft **bean**: one smooth capsule-pear body that is head and torso in one, about 0.9 m, with stubby
+rounded arms and mitten hands (thumb only) and short round legs. Fully smooth (subdivided), no belt seam.
+**It is not a Fall Guys bean or an Among Us crewmate:** ours keeps a **mouth and floating brows**
+(theirs don't), a **lower, wider pear base** that sits like a bean bag, and a **poker-chip belly badge**
+(a small chip shape, accent colour) as the signature. Checked against both games in every preview.
+
+### 6.2 Face
+Big tall-oval eyes (ivory with dark pupils and a highlight), set high and close, floating brows, a small
+expressive mouth. Shape keys as in v3 (`blink`, `brow_angry/raised/sad`, `grin/open/frown/smirk/flat`)
+plus `squint` and `wide`. Eye darts and blinks every 2–5 s; the pupils follow the active player.
+
+### 6.3 Customisation (each layer one mesh, all skinned to one rig)
+- **Body colour** (12, §4), **accent colour** (badge, cap, beanie bands), **shape** (bean, tall, round, short).
+- **Hats:** none, crown, dealer visor, fedora, cowboy, cap (forward/back), top hat, beanie (pom-pom).
+- **Outfits (new in v4):** none, dealer vest + bow tie, hoodie, knit cardigan, Hawaiian shirt (as in the
+  reference's flowered yellow bean). Cloth is a separate smooth shell over the body.
+- **Accessories:** none, sunglasses, glasses, gold chain, bow tie, headband.
+- Later: eye and mouth styles, unlockable items (5.4).
+
+### 6.4 Material: soft vinyl
+One custom material (MeshPhysical + `onBeforeCompile`, or a small shader) shared by all mascots:
+wrap-around diffuse (0.3), broad soft specular (roughness 0.45), a faint fresnel rim in teal, a touch of
+warm subsurface (sheen) on the body; body and accent colours come from one vertex-colour mask + two tints,
+so a mascot is **≤ 3 draw calls** (body+face, outfit, hat/accessory).
+
+### 6.5 Animation polish (the bar is a top party game; this is the biggest change from v3)
+- **Base clips** retargeted from the CC0 **Quaternius Universal Animation Library 1 + 2** (already
+  downloaded: sit idles, talk gestures, cheer, clap, defeated, thinking, wave, shrug), adapted to the bean
+  rig in `mascot.py`, plus keyed poker clips: `check` (double knock), `bet` (slide chips), `raise` (push +
+  lean), `all_in` (two-arm shove, bounce), `fold` (flick and slump), `win` (hops, arms up, spin on the
+  chair), `lose` (deflate), `think`, `away` (doze, Zzz).
+- **Runtime secondary motion** (`scene/mascotMotion.ts`, pure and unit-tested): damped springs on the
+  body (squash and stretch keeps volume), head, hat, cheeks/belly jiggle and hands; every clip contact
+  (knock, chip push, landing a hop) kicks the springs; breathing and a slow sway on idle; the chair
+  swivels with the body.
+- **Blends:** cross-fades 0.2–0.35 s with eased weights; additive look-at toward the active player; no
+  pose ever snaps.
+- **Timing:** anticipation before every big action, overshoot and settle after; holds long enough to read.
 
 ## 7. Table pieces
-- **Cards:** thick cream stock, rounded corners, oversized high-contrast indices readable from the
-  hero seat; red/black default, optional four-colour deck. Back: wine with a gold crest.
-- **Chips:** clay matte face, classic edge spots: white 1, red 5, blue 25, green 100, black 500,
-  purple 1k, gold 5k. Visual stacks always match the exact server amount.
-- **Dealer button:** cream disc with a gold ring.
+- **Cards:** thick ivory stock, rounded corners, big high-contrast indices; back in indigo with a brass
+  crest. Optional four-colour deck.
+- **Chips:** chunky rounded chips with bevelled edges and edge spots in palette colours (ivory 1, coral
+  5, teal 25, golden 100, indigo 500, plum 1k, brass 5k). Stacks always match the server amount exactly.
+- **Dealer button:** ivory disc with a brass ring.
 
 ## 8. UI & typography
-UI reads as part of the casino: glossy, rounded, a little playful.
-- **Panels:** dark plum glass with gold edges; cream card stock for ledgers and dialogs.
-- **Action buttons:** chunky rounded buttons that press down (Fold red, Check/Call green, Raise
-  gold); the bet slider is a gold rail with a chip handle.
-- **Seat badges:** rounded nameplates in the player's mascot colour with a glowing timer ring.
-- **Typography:** `Fraunces` (headings, pot and bet numbers, nameplates) + `Inter` (body and
-  controls), self-hosted.
-- **Motion:** 120–250 ms eased transitions with a slight overshoot, number count-ups.
-- Component specs live in `docs/ui-kit.md` (written in plan 1.7).
+- **Panels:** midnight-indigo glass with a soft brass edge and rounded corners; ivory cards for the ledger
+  and dialogs.
+- **Buttons:** chunky, rounded, press down with squash (Fold coral, Check/Call teal, Raise brass); the
+  bet slider is a brass rail with a chip handle.
+- **Seat badges:** rounded nameplates in the mascot's colour with a glowing teal timer ring.
+- **Type:** a rounded display face (`Baloo 2` or `Fredoka`, self-hosted, OFL) for numbers and names +
+  `Inter` for body text.
+- **Motion:** 120–250 ms eased with a slight overshoot; numbers count up. Specs in `docs/ui-kit.md` (1.7).
 
-## 9. Sound direction
-Clean, non-fatiguing audio (full mix rules in `docs/audio.md`, written in plan 1.7):
-- CC0 card and chip foley with pitch variation and polyphony caps.
-- No background loop (decision 43: players talk over the table). Music is only short cues: new
-  hand, river, all-in, and a rising sax line for the win.
-- Each action sounds like itself: a double knuckle knock to check, chips set down to bet.
-- Separate volume sliders for effects and music cues, plus mute, persisted per device.
+## 9. Sound direction (unchanged from v3; details in `docs/audio.md`, 1.7)
+CC0 foley with pitch variation and voice caps; no background loop (decision 43); short music cues only;
+each action sounds like itself; effects and music sliders plus mute, per device.
 
-## 10. Asset pipeline & Claude Code boundary
-1. **Everything is a script:** the mascot, stool and room are built in Blender by
-   `tools/blender/*.py`; Claude checks each one by rendering previews and reading the images.
-2. **One command:** `npm run asset -- <name>` builds, optimises (meshopt, WebP), checks budgets
-   and credits (`tools/assets/assets.json`).
-3. **In the game:** Claude wires loaders, tints, shape keys, clips, shaders and fallbacks.
-4. **Vertical slice first:** the table, the room and five mascots at `?slice` (plan 1.6) before the
-   full cast and room go into the game (Phase 4).
-5. **Licensing:** third-party assets only CC0 (CC BY with credit), logged in `docs/credits.md`.
+## 10. Sources and pipeline
+1. **Use pre-made CC0 assets where they fit the palette and finish,** recoloured into the palette in
+   Blender; model the rest by script. Found so far:
+   - Quaternius Universal Animation Library 1 + 2 (CC0, downloaded: `ual1.zip`, `ual2.zip`).
+   - Poly Haven HDRI `studio_small_09` (CC0, downloaded: `downloads/hdri/`); Poly Haven / ambientCG CC0
+     fabric, wood and brass textures for subtle detail (downloads/tex has some).
+   - poly.pizza "House Plants set" by Isa Lousberg (CC0): plants for the room (to download in 1.6a).
+   - No free CC0 stylized slot machines, casino chairs or poker tables were found (all paid/licensed), so
+     those are **modelled by script** (`casino_room.py`, `casino_chair.py`, `table.py`).
+   Every source is logged in `docs/credits.md`; only CC0 (CC-BY with credit).
+2. **Everything else is a script** in `tools/blender/`; Claude renders previews (front, 3/4, close face,
+   and the room from the game camera) and reads the images against the reference before export.
+3. **One command:** `npm run asset -- <name>` (meshopt, WebP, budgets, credits).
+4. **Check against the reference:** every slice screenshot is put next to `v4-jackpot-night.png` and
+   compared on shape smoothness, light softness and palette before asking you.
 
 ## 11. Performance budget (60 fps mid-range laptop, 12 seats)
 | Metric | Budget |
@@ -128,15 +161,16 @@ Clean, non-fatiguing audio (full mix rules in `docs/audio.md`, written in plan 1
 | Draw calls | ≤ 150 |
 | Triangles on screen | ≤ 1.5 M |
 | GPU textures | ≤ 256 MB (WebP or KTX2, mipmapped) |
-| Real-time shadows | 1 (the pendant key light; the room is baked) |
-| Per mascot | ≤ 20k tris with every part, 5 body meshes + hat + accessory, shared clips |
-| Room | baked into 2 textures (2 draw calls) + neon + bulbs |
-| Frame allocations | zero per-frame GC allocations during animations (`useFrame`) |
+| Real-time shadows | 1 soft key (the chandelier) + screen-space AO |
+| Per mascot | ≤ 30k tris after subdivision with every layer, ≤ 3 draw calls, shared clips |
+| Room | baked into ≤ 3 textures + neon + bulbs + slot screens |
+| Frame allocations | zero per-frame GC allocations during animations (`useFrame`, springs) |
 
 ## 12. References (lessons only, never copied art, characters or layouts)
 | Reference | Lesson |
 |---|---|
-| Party games with one customisable mascot body (Fall Guys, Among Us) | A single readable silhouette, identity from colour and hats |
-| Animated toy films | Soft plastic shading, squash and stretch, faces that act |
-| Casino floors and Las Vegas marquees | Neon, bulb chases, carpet patterns, slot rows, gold trim |
+| Your boards (`docs/refs/`) | The target: palette, layout, smoothness, soft light, pod chairs, racetrack table |
+| Party games with one customisable bean body (Fall Guys) | Springy secondary motion, squash on every contact, identity from colour and outfits |
+| Animated films | Soft vinyl shading, soft key + fill + rim, faces that act |
+| Casino lounges | Neon signs, slot rows, brass trim, carpet patterns |
 | Balatro | Big, juicy numbers and readable cards |
