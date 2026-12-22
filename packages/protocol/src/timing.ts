@@ -23,6 +23,14 @@ export const T = {
   boardCard: 300,
   streetEnd: 250,
   reveal: 600,
+  /** All-in runout: a held breath before each street nobody can bet on any more, then card by card. */
+  runoutPause: 1100,
+  runoutCard: 600,
+  /** Rest of the board after a hand ended early ("what would have come"), card by card. */
+  rabbitPause: 650,
+  rabbitCard: 450,
+  /** Each hand turned up at the end (showAllHands or a player's Show). */
+  showHand: 550,
   award: 1500,
   /** How long the result banner stays up after an award starts. */
   banner: 3200,
@@ -54,7 +62,14 @@ export function showMs(events: readonly RoomEvent[]): number {
         break;
       case "street":
         ms += T.gather + (ev.street === "turn" ? T.turnPause : ev.street === "river" ? T.riverPause : 0);
-        ms += ev.cards.length * (ev.street === "flop" ? T.flopCard : T.boardCard) + T.streetEnd;
+        ms += ev.runout ? T.runoutPause + ev.cards.length * T.runoutCard : ev.cards.length * (ev.street === "flop" ? T.flopCard : T.boardCard);
+        ms += T.streetEnd;
+        break;
+      case "rabbit":
+        ms += ev.cards.length * (T.rabbitPause + T.rabbitCard);
+        break;
+      case "show":
+        ms += T.showHand;
         break;
       case "showdown":
         ms += T.gatherFinal + ev.reveals.length * T.reveal;

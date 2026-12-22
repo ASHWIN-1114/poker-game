@@ -11,11 +11,11 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | | |
 |---|---|
 | **Current step** | **Step 1: Table & Visual Overhaul done** (S1–S10); **Step 2: Juice & Animations** next, after Y11 |
-| **Current task** | **Y11** (you): look at the table, then say "do S11" |
+| **Current task** | **Y11** answered (F17–F21 built in S10b); say "do S11" to start step 2 |
 | **State** | Step 1 closed (details per task in the session log). S10: 12 seats within budget §10: peak 128k tris (was 360k: chips were 800 tris drawn in two passes), 40 calls, 29 tex (~45 MB), no console errors. Chips are 288 tris and cast shadows through a 36-tri prism stand-in sharing their instance matrices (`chipShadowGeometry`, decision 62). Sweep removed `StaticMerge.tsx`, `gsap`, `myMember`, `PaletteKey` (decision 63). `shots.mcp.js` full: 15/15 layouts ok; `multitab.mcp.js`: hole cards private. Check-script timing fixed for slow software rendering (multitab waits 60 s for the table; shots wait for the banner to be opaque). 286 tests, typecheck, build pass |
-| **Next action** | Y11: you look at `docs/shots/framing/` and play a hand (`npm run dev`, add bots). Then "do S11": deal + flip tweens in `anim/` |
-| **Waiting on you** | **Y11** look check (black-screen bug from your first local run fixed: decision 64; reload the page) |
-| **Last updated** | 2026-12-23, session 26 (S10, step 1 closed) |
+| **Next action** | "do S11": deal + flip tweens in `anim/`. S13 builds on the S10b runout pause (decision 66) |
+| **Waiting on you** | Try S10b (reload, play a hand), then "do S11" |
+| **Last updated** | 2026-12-23, session 26 (S10, step 1 closed; S10b from your Y11 notes) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
@@ -57,7 +57,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
-| Y11 | Look at the overhauled table (screenshots in `docs/shots/framing/`, then play a hand) | Proves the look before juice is layered on | S10 | **open now** |
+| Y11 | Look at the overhauled table (screenshots in `docs/shots/framing/`, then play a hand) | Proves the look before juice is layered on | S10 | **answered 2026-12-23** ("looks good" + F17–F21) |
 | Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | later |
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | later |
@@ -167,3 +167,4 @@ design-changing decisions.
 
 - Step 1 (S1–S10, sessions 16–26) logs are in [archive/history.md](archive/history.md).
 - **S26b, GPU black screen**: your browser showed only the HUD and hero cards. Reproduced on the Intel UHD GPU (headless Chromium with D3D11; SwiftShader never showed it): MSAA + bloom together → black. A float-target scan per object found the leather rail writing NaN (`pow` of a negative `sin` when MSAA shades past the edge; `tBump` `normalize(0)` guarded too). Fixed in `Table.tsx`; real GPU now renders the table at 41 fps (1600×900, headless). Runbook: one real-GPU shot per visual check. 286 tests, typecheck pass.
+- **S26c, S10b (your Y11 notes F17–F21)**: raise box (text input, − / +, Enter raises; decision 67); even seat spacing (`seatTs` + 5 tests, camera frames seated seats only; decision 65); end of hand: automatic rest of the board + every hand turned up with its name (`showAllHands` host switch, default on; `runout` street flag + slow flips; folded hands back face up; `shortHand` pod names + test; decision 66). New engine, server (fold-out reveal, switch off) tests. Real-GPU checks: 6p scenario (spacing, typing 150, fold → board + all hands), `shots.mcp.js` quick 4/4 ok. 295 tests, typecheck pass.

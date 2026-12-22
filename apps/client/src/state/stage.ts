@@ -19,6 +19,8 @@ export interface StageSeat {
   action: { label: string; kind: string; at: number } | null;
   won: number;
   handName: string | null;
+  /** Turned up after the hand (showAllHands or Show): folded cards come back from the muck face up. */
+  shown: boolean;
   mood: Mood;
   moodAt: number;
 }
@@ -61,6 +63,7 @@ export const emptySeat = (seat: number): StageSeat => ({
   action: null,
   won: 0,
   handName: null,
+  shown: false,
   mood: "idle",
   moodAt: 0,
 });

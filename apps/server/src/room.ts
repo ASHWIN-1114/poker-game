@@ -84,7 +84,7 @@ export interface RoomState {
   pausedTurnLeft: number | null;
   nextHandAt: number | null;
   botAt: number | null;
-  shown: { seat: number; hole: string[] }[];
+  shown: { seat: number; hole: string[]; handName: string | null }[];
   rabbit: string[] | null;
   lastWinners: RoomView["lastWinners"];
   ledger: LedgerEntry[];
@@ -303,25 +303,14 @@ export class Room {
         if (!h || !h.complete || m.seat === null) throw new UserError("Nothing to show");
         const p = h.players.find((x) => x.seat === m.seat);
         if (!p || s.shown.some((x) => x.seat === m.seat) || h.result?.reveals.some((r) => r.seat === m.seat)) return;
-        s.shown.push({ seat: p.seat, hole: [...p.hole] });
-        this.pending.push({ type: "show", seat: p.seat, hole: [...p.hole] });
+        this.showHole(p.seat, p.hole);
         return;
       }
       case "rabbit": {
         if (!s.settings.rabbitHunt) throw new UserError("Rabbit hunting is off");
         const h = s.hand;
-        if (!h || !h.complete || s.rabbit || h.board.length >= 5) return;
-        const deck = [...h.deck];
-        const cards: string[] = [];
-        let board = h.board.length;
-        while (board < 5) {
-          deck.shift(); // burn
-          const n = board === 0 ? 3 : 1;
-          cards.push(...deck.splice(0, n));
-          board += n;
-        }
-        s.rabbit = cards;
-        this.pending.push({ type: "rabbit", cards });
+        if (!h || !h.complete) return;
+        this.dealRabbit();
         return;
       }
       case "chat": {
@@ -667,10 +656,52 @@ export class Room {
     this.afterHand(events);
   }
 
+  /** Deals the rest of the board after a hand that ended early, burns included (once per hand). */
+  private dealRabbit() {
+    const s = this.state;
+    const h = s.hand!;
+    if (s.rabbit || h.board.length >= 5) return;
+    const deck = [...h.deck];
+    const cards: string[] = [];
+    let board = h.board.length;
+    while (board < 5) {
+      deck.shift(); // burn
+      const n = board === 0 ? 3 : 1;
+      cards.push(...deck.splice(0, n));
+      board += n;
+    }
+    s.rabbit = cards;
+    this.pending.push({ type: "rabbit", cards });
+  }
+
+  /** Turns up one seat's hole cards after the hand, named against the board (plus the rabbit cards). */
+  private showHole(seat: number, hole: readonly string[]) {
+    const s = this.state;
+    const board = [...s.hand!.board, ...(s.rabbit ?? [])];
+    const handName = board.length >= 3 ? evaluate([...hole, ...board]).name : null;
+    s.shown.push({ seat, hole: [...hole], handName });
+    this.pending.push({ type: "show", seat, hole: [...hole], handName });
+  }
+
+  /**
+   * After the award: the rest of the board (rabbit hunt), then every hand nobody has seen yet, folded
+   * ones too (showAllHands), in seat order from the button. Only ever after the hand is complete.
+   */
+  private endOfHandReveals() {
+    const s = this.state;
+    const h = s.hand!;
+    if (s.settings.rabbitHunt) this.dealRabbit();
+    if (!s.settings.showAllHands) return;
+    const seen = new Set([...h.result!.reveals.map((r) => r.seat), ...s.shown.map((x) => x.seat)]);
+    const order = [...h.players].sort((a, b) => ((a.seat - h.button + MAX_SEATS - 1) % MAX_SEATS) - ((b.seat - h.button + MAX_SEATS - 1) % MAX_SEATS));
+    for (const p of order) if (!seen.has(p.seat) && p.hole.length === 2) this.showHole(p.seat, p.hole);
+  }
+
   private finishHand() {
     const s = this.state;
     const hand = s.hand!;
     const res = hand.result!;
+    this.endOfHandReveals();
     s.turn = null;
     s.botAt = null;
     const winners = new Map<number, { amount: number; handName: string | null }>();

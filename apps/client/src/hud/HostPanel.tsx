@@ -58,7 +58,8 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
     title: "House rules",
     fields: [
       { key: "allowShowCards", label: "Players may show cards", kind: "bool" },
-      { key: "rabbitHunt", label: "Rabbit hunting", kind: "bool" },
+      { key: "showAllHands", label: "Show every hand at the end", kind: "bool" },
+      { key: "rabbitHunt", label: "Finish the board when all fold", kind: "bool" },
       { key: "throwables", label: "Throwables", kind: "bool" },
       { key: "profanityFilter", label: "Profanity filter", kind: "bool" },
     ],

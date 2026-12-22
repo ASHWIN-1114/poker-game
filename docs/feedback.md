@@ -80,3 +80,16 @@ Built for F3 (generic UI) and F16 in S1–S10: v5 "Midnight Felt" palette and fo
 backdrop, new card faces and card feel, clay chips and brass puck, seat pods, action bar, panel kit and lobby;
 12 seats within the perf budget. **Waiting for you to see it (Y11)**: screenshots in `docs/shots/framing/`,
 then play a hand.
+
+## 2026-12-23: after playing the overhauled table (Y11)
+
+"Not bad, the game looks good." Points, and what answers them:
+
+| # | What you said | Task | Closed |
+|---|---|---|---|
+| F17 | Raising/betting should be more polished: the field for entering how much to raise should be bigger and easier to use | S10b: bigger amount box with − / + (one big blind), type freely (clamped on Enter/blur), Enter raises | built 2026-12-23, waiting for you to see it |
+| F18 | With 6–7 players they all sit on one side; seats should be spread uniformly round the table | S10b: seated players spread evenly (`seatTs`), camera frames seated players only | built 2026-12-23, waiting for you to see it |
+| F19 | After a hand, all cards should open and show what each player had (e.g. pair); the host can turn this on/off | S10b: host switch "Show every hand at the end" (`showAllHands`, on by default): every dealt hand, folded ones too, turns up after the award with its name | built 2026-12-23, waiting for you to see it |
+| F20 | Suspense when nobody can act and cards are left: turn them slowly, one by one | S10b: runout streets pause, then flip card by card (`T.runoutPause/runoutCard`); more drama (camera push, squeeze) stays in S13 | built 2026-12-23 (basic), S13 adds more |
+| F21 | If everyone folds before the board is out, still flip the rest of the board one by one | S10b: rabbit hunt is automatic (host switch "Finish the board when all fold") | built 2026-12-23, waiting for you to see it |
+

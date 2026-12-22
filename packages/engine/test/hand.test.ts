@@ -327,6 +327,18 @@ describe("hand flow", () => {
     expect(r.state.result!.wentToShowdown).toBe(true);
   });
 
+  it("flags runout streets: only when nobody can bet any more", () => {
+    const runouts = (r: ReturnType<typeof play>) =>
+      r.events.filter((e) => e.type === "street").map((e) => (e as { runout: boolean }).runout);
+    const allIn = play(deal([{ seat: 0, stack: 500 }, { seat: 1, stack: 500 }], 0), [[0, R(500)], [1, C]]);
+    expect(runouts(allIn)).toEqual([true, true, true]);
+    const checked = play(deal([{ seat: 0, stack: 500 }, { seat: 1, stack: 500 }], 0), [[0, C], [1, X], [1, X], [0, X], [1, X], [0, X]]);
+    expect(runouts(checked)).toEqual([false, false, false]);
+    // One short stack all-in, two players still able to bet: not a runout.
+    const short = play(deal([{ seat: 0, stack: 100 }, { seat: 1, stack: 1000 }, { seat: 2, stack: 1000 }], 0), [[0, R(100)], [1, C], [2, C]]);
+    expect(runouts(short)[0]).toBe(false);
+  });
+
   it("uses three burns and five board cards from one deck", () => {
     const h = deal([{ seat: 0, stack: 500 }, { seat: 1, stack: 500 }], 0);
     const r = play(h, [[0, C], [1, X], [1, X], [0, X], [1, X], [0, X], [1, X], [0, X]]);

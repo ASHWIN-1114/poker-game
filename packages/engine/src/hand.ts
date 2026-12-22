@@ -93,7 +93,8 @@ export type HandEvent =
   | { type: "deal"; seats: number[] }
   | { type: "action"; seat: number; action: "fold" | "check" | "call" | "bet" | "raise"; amount: number; to: number; allIn: boolean }
   | { type: "return"; seat: number; amount: number }
-  | { type: "street"; street: Street; cards: Card[] }
+  /** `runout`: nobody can bet any more (all-in), so the rest of the board just falls: worth a pause. */
+  | { type: "street"; street: Street; cards: Card[]; runout: boolean }
   | { type: "showdown"; reveals: { seat: number; hole: Card[]; handName: string; cards: Card[] }[] }
   | { type: "award"; pot: number; amount: number; winners: { seat: number; amount: number }[]; handName: string | null }
   | { type: "end" };
@@ -414,7 +415,8 @@ function advanceStreet(s: HandState, events: HandEvent[]) {
     const cards = s.deck.splice(0, n);
     if (cards.length < n) throw new RuleError("deck ran out");
     s.board.push(...cards);
-    events.push({ type: "street", street: next, cards });
+    const canBet = s.players.filter((p) => !p.folded && !p.allIn).length;
+    events.push({ type: "street", street: next, cards, runout: canBet <= 1 });
 
     const first = after(s, s.button).find((p) => needsToAct(s, p));
     if (first) {

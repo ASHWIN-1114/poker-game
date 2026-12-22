@@ -76,11 +76,46 @@ export interface SeatSpot {
   badge: THREE.Vector3;
 }
 
-/** Seat spots for a table with `count` seats, rotated so `anchor` is at the bottom. */
-export function seatSpots(count: number, anchor: number): SeatSpot[] {
+/**
+ * Where each seat sits round the rail (0–1, 0 = bottom centre), going round from `anchor`. Seated
+ * players (`occupied`) are spread evenly, however many there are, so six players at a nine-seat table
+ * fill it instead of bunching on one side; empty seats keep their order and share the gaps between
+ * their neighbours. Without `occupied` (or nobody seated) every seat is evenly spaced. The anchor sits
+ * at 0 when it's taken; otherwise the seated players straddle the bottom.
+ */
+export function seatTs(count: number, anchor: number, occupied?: readonly boolean[]): number[] {
+  const ring = Array.from({ length: count }, (_, k) => (anchor + k) % count);
+  const taken = occupied ? ring.filter((seat) => occupied[seat]) : [];
+  const ts = new Array<number>(count).fill(0);
+  if (taken.length === 0) {
+    ring.forEach((seat, k) => (ts[seat] = k / count));
+    return ts;
+  }
+  const n = taken.length;
+  const start = occupied![anchor] ? 0 : 0.5 / n;
+  const pos = new Map(taken.map((seat, j) => [seat, start + j / n]));
+  // Walk the ring from each taken seat to the next one, placing the empty seats in between.
+  const ringIdx = new Map(ring.map((seat, k) => [seat, k]));
+  for (let j = 0; j < n; j++) {
+    const a = taken[j];
+    const b = taken[(j + 1) % n];
+    const ta = pos.get(a)!;
+    const tb = j + 1 < n ? pos.get(b)! : pos.get(b)! + 1;
+    const ia = ringIdx.get(a)!;
+    const ib = j + 1 < n ? ringIdx.get(b)! : ringIdx.get(b)! + count;
+    ts[a] = ta % 1;
+    for (let i = ia + 1; i < ib; i++) ts[ring[i % count]] = (ta + ((tb - ta) * (i - ia)) / (ib - ia)) % 1;
+  }
+  // Empty seats before the first taken one in ring order were placed by the wrap-around segment.
+  return ts;
+}
+
+/** Seat spots for a table with `count` seats, rotated so `anchor` is at the bottom (see seatTs). */
+export function seatSpots(count: number, anchor: number, occupied?: readonly boolean[]): SeatSpot[] {
   const out: SeatSpot[] = [];
+  const ts = seatTs(count, anchor, occupied);
   for (let seat = 0; seat < count; seat++) {
-    const t = (((seat - anchor) % count) + count) % count / count;
+    const t = ts[seat];
     const at = (offset: number, side = 0, y = 0) => {
       const { p, n } = stadium(t, offset);
       // Right hand of a player facing the centre: (n.z, 0, −n.x).

@@ -12,7 +12,7 @@ import { CountUp } from "../../shared/CountUp";
 import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
-import { darkTextOn, fmt, monogram } from "../../shared/format";
+import { darkTextOn, fmt, monogram, shortHand } from "../../shared/format";
 import { FONT, PALETTE } from "../theme";
 import { PUCK, puckGeometry } from "../table/chipFeel";
 
@@ -109,8 +109,9 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
           {/* One line under the stack, so the pod stays a fixed, small size (BADGE_HALF in framing.ts). */}
           {status ? (
             <div className="badge-status">{status}</div>
-          ) : st.handName && st.inHand && !st.folded ? (
-            <div className="badge-hand">{st.handName}</div>
+          ) : st.handName && st.inHand && (!st.folded || st.shown) ? (
+            // Folded hands turned up after the hand show what they'd have had, too.
+            <div className="badge-hand" title={st.handName}>{shortHand(st.handName)}</div>
           ) : (
             action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
           )}

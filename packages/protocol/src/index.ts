@@ -71,6 +71,8 @@ export const SettingsSchema = z.object({
   throwables: z.boolean(),
   allowShowCards: z.boolean(),
   rabbitHunt: z.boolean(),
+  /** At the end of every hand, turn up every hand that was dealt (folded ones too) with its name. */
+  showAllHands: z.boolean(),
 });
 export type Settings = z.infer<typeof SettingsSchema>;
 
@@ -100,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   throwables: true,
   allowShowCards: true,
   rabbitHunt: true,
+  showAllHands: true,
 };
 
 // --- client → server ------------------------------------------------------------------------
@@ -207,8 +210,8 @@ export interface RoomView {
   /** Current turn deadline. */
   turn: { seat: number; endsAt: number; total: number; usingTimeBank: boolean } | null;
   nextHandAt: number | null;
-  /** Cards voluntarily shown after a hand, and rabbit-hunt board. */
-  shown: { seat: number; hole: string[] }[];
+  /** Cards shown after a hand (by the player, or all of them with `showAllHands`), and the rabbit-hunt board. */
+  shown: { seat: number; hole: string[]; handName: string | null }[];
   rabbit: string[] | null;
   lastWinners: { seat: number; amount: number; handName: string | null }[];
   ledger: { rows: LedgerRow[]; transfers: Transfer[]; entries: LedgerEntry[] } | null;
@@ -225,7 +228,7 @@ export type RoomEvent =
   | { type: "sat"; id: string; seat: number }
   | { type: "stood"; id: string; seat: number }
   | { type: "timeout"; seat: number }
-  | { type: "show"; seat: number; hole: string[] }
+  | { type: "show"; seat: number; hole: string[]; handName: string | null }
   | { type: "rabbit"; cards: string[] };
 
 export type ServerMsg =

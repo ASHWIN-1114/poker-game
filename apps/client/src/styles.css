@@ -944,7 +944,7 @@ kbd {
 }
 
 .raise-row {
-  height: 28px;
+  height: 30px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -956,11 +956,13 @@ kbd {
 }
 .presets {
   display: flex;
+  flex-shrink: 0;
   gap: 3px;
 }
 .preset {
-  height: 20px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 8px;
+  white-space: nowrap;
   border-radius: 999px;
   font-family: var(--display);
   font-size: 12px;
@@ -989,7 +991,9 @@ kbd {
   --fill: 0%;
   -webkit-appearance: none;
   appearance: none;
-  width: 120px;
+  width: 96px;
+  min-width: 56px;
+  flex: 1 1 96px;
   height: 22px;
   padding: 0;
   border: none;
@@ -1041,17 +1045,53 @@ kbd {
 .slider:focus-visible::-webkit-slider-thumb {
   box-shadow: 0 2px 0 var(--brass-lo), 0 0 0 3px rgb(var(--gold-rgb) / 0.45);
 }
-.raise-input {
-  width: 70px;
-  height: 22px;
-  padding: 0 8px;
+/* Amount box with − / + steppers: big enough to click into and type. */
+.raise-amount {
+  display: flex;
+  align-items: center;
+  height: 28px;
   border-radius: 999px;
+  background: rgb(var(--shade-rgb) / 0.5);
+  box-shadow: inset 0 1px 3px rgb(var(--shade-rgb) / 0.6), 0 0 0 1px rgb(var(--brass-rgb) / 0.35);
+}
+.raise-amount:focus-within {
+  box-shadow: inset 0 1px 3px rgb(var(--shade-rgb) / 0.6), 0 0 0 2px var(--gold);
+}
+.raise-amount .step {
+  width: 26px;
+  height: 28px;
   font-family: var(--display);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
   color: var(--gold-hi);
-  text-align: right;
-  background: rgb(var(--shade-rgb) / 0.45);
+  background: none;
+  border: none;
+  border-radius: 999px;
+  transition: transform 0.12s var(--pop), color 0.12s;
+}
+.raise-amount .step:hover:not(:disabled) {
+  transform: scale(1.15);
+}
+.raise-amount .step:disabled {
+  opacity: 0.3;
+}
+.raise-input {
+  width: 84px;
+  height: 28px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gold-hi);
+  text-align: center;
+  cursor: text;
+}
+.raise-input:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .main-row {

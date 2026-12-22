@@ -18,3 +18,18 @@ export function darkTextOn(hex: string) {
   const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
   return L > 0.35;
 }
+
+const RANK_SHORT: Record<string, string> = {
+  Aces: "As", Kings: "Ks", Queens: "Qs", Jacks: "Js", Tens: "10s", Nines: "9s", Eights: "8s",
+  Sevens: "7s", Sixes: "6s", Fives: "5s", Fours: "4s", Threes: "3s", Twos: "2s",
+};
+/** A hand name short enough for a seat pod: "Pair of Jacks" → "Pair of Js", "Two Pair, …" → "Two Pair". */
+export function shortHand(name: string): string {
+  const [head, rest = ""] = name.split(", ");
+  const rank = (w: string) => RANK_SHORT[w] ?? w;
+  if (head.startsWith("Pair of ")) return `Pair of ${rank(head.slice(8))}`;
+  if (head === "Three of a Kind") return `Trips ${rank(rest)}`;
+  if (head === "Four of a Kind") return `Quads ${rank(rest)}`;
+  if (head === "Straight Flush") return "Str. Flush";
+  return head;
+}

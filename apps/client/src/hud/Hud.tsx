@@ -301,19 +301,13 @@ function SeatControls() {
   const hand = view.hand;
   const inHand = hand?.players.some((p) => p.seat === me.seat);
   const canShow = s.allowShowCards && hand?.complete && inHand && !hand.revealed.some((r) => r.seat === me.seat) && !view.shown.some((x) => x.seat === me.seat);
-  const canRabbit = s.rabbitHunt && hand?.complete && hand.board.length < 5 && !view.rabbit;
   const sittingOut = me.sittingOut && !me.busted;
-  if (!canShow && !canRabbit && !me.busted && !sittingOut) return null;
+  if (!canShow && !me.busted && !sittingOut) return null;
   return (
     <div className="seat-controls">
       {canShow && (
         <button className="btn" onClick={() => send({ t: "show" })}>
           Show cards
-        </button>
-      )}
-      {canRabbit && (
-        <button className="btn" onClick={() => send({ t: "rabbit" })}>
-          Rabbit hunt
         </button>
       )}
       {me.busted && <span className="busted-note">You're out of chips.</span>}

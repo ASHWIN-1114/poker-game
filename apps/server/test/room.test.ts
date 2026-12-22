@@ -303,6 +303,7 @@ describe("time between hands", () => {
     const h = harness();
     h.join("a", "A");
     h.join("b", "B");
+    h.send("a", { t: "settings", patch: { rabbitHunt: false, showAllHands: false } });
     h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
     h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
     h.send("a", { t: "host", op: "start" });
@@ -315,6 +316,47 @@ describe("time between hands", () => {
     // The fold, one award and its banner fit inside the host's delay (give or take a frame).
     expect(v.nextHandAt! - h.now).toBeGreaterThanOrEqual(v.settings.nextHandDelay * 1000);
     expect(v.nextHandAt! - h.now).toBeLessThan(v.settings.nextHandDelay * 1000 + 500);
+  });
+
+  it("after a fold-out it deals the rest of the board, turns up every hand with its name, and waits for it", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    const c = v0.hand!.toAct === 0 ? "a" : "b";
+    // Before the hand ends nobody sees the other hand.
+    expect(h.view("a").hand!.players.find((p) => p.seat === 1)!.hole).toBeNull();
+    h.send(c, { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    const v = h.view("a");
+    expect(v.hand?.complete).toBe(true);
+    expect(v.rabbit).toHaveLength(5);
+    expect(v.shown.map((x) => x.seat).sort()).toEqual([0, 1]);
+    for (const x of v.shown) expect(x.handName).toBeTruthy();
+    const all = [...v.shown.flatMap((x) => x.hole), ...v.rabbit!];
+    expect(new Set(all).size).toBe(all.length);
+    // The next deal waits for five slow board cards and two reveals.
+    expect(v.nextHandAt! - h.now).toBeGreaterThan(v.settings.nextHandDelay * 1000 + 3000);
+  });
+
+  it("with showAllHands off, folded hands stay hidden", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "settings", patch: { showAllHands: false } });
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    const folder = v0.hand!.toAct!;
+    h.send(folder === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    const v = h.view(folder === 0 ? "b" : "a");
+    expect(v.shown).toEqual([]);
+    expect(v.hand!.players.find((p) => p.seat === folder)!.hole).toBeNull();
   });
 
   it("an all-in runout waits for the whole show, not just the host's delay", () => {

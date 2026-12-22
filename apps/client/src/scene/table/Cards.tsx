@@ -178,13 +178,14 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
             place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
             continue;
           }
-          if (s.folded) {
+          // Folded cards go to the muck, unless they're turned up after the hand (then they sit face up at the seat).
+          if (s.folded && !(s.shown && card)) {
             const muck = MUCK_SPOT.clone().add(new THREE.Vector3((k - 0.5) * 0.04, 0.001 * k, 0));
             place(slot, muck, q(FACE_DOWN, spot.yaw + k * 0.6), 0, { dur: 0.45, arc: 0.08 });
             continue;
           }
           const side = k === 0 ? -1 : 1;
-          if (seat === mySeat) {
+          if (seat === mySeat && !(s.folded && s.shown)) {
             // Your own cards live in the hero layer (HeroHand). Here they wait, hidden, at your rail
             // spot, so a fold still tosses them from there into the muck.
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);

@@ -192,8 +192,12 @@ function PerfMeter() {
 function TablePieces({ idle }: { idle: boolean }) {
   const maxSeats = useApp((s) => s.view?.settings.maxSeats ?? 9);
   const mySeat = useApp((s) => s.view?.members.find((m) => m.id === s.you)?.seat ?? null);
-  const spots = useMemo(() => seatSpots(maxSeats, mySeat ?? 0), [maxSeats, mySeat]);
-  const home = useHome(spots);
+  // Who's seated, as a string so the spots only change when someone sits down or stands up.
+  const taken = useApp((s) => (s.view?.seats ?? []).map((id) => (id ? "1" : "0")).join(""));
+  const spots = useMemo(() => seatSpots(maxSeats, mySeat ?? 0, [...taken].map((c) => c === "1")), [maxSeats, mySeat, taken]);
+  // Frame the seated players only: empty seats squeezed between them must not push the camera back.
+  const framed = useMemo(() => (taken.includes("1") ? spots.filter((sp) => taken[sp.seat] === "1") : spots), [spots, taken]);
+  const home = useHome(framed);
   return (
     <>
       <CameraRig home={home} idle={idle} />

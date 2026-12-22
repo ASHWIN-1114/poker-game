@@ -157,10 +157,12 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         yield sfx("river");
         yield wait(T.riverPause);
       }
+      // A runout (nobody can bet): hold the breath, then turn the cards one at a time.
+      if (ev.runout) yield wait(T.runoutPause);
       for (const c of ev.cards) {
         yield set((st) => ({ board: [...st.board, c] }));
         yield sfx("flip");
-        yield wait(ev.street === "flop" ? T.flopCard : T.boardCard);
+        yield wait(ev.runout ? T.runoutCard : ev.street === "flop" ? T.flopCard : T.boardCard);
       }
       yield wait(T.streetEnd);
       return;
@@ -207,11 +209,18 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
       return;
     }
     case "show":
-      yield seatPatch(ev.seat, { hole: ev.hole });
+      yield seatPatch(ev.seat, { hole: ev.hole, handName: ev.handName, shown: true });
       yield sfx("flip");
+      yield wait(T.showHand);
       return;
     case "rabbit":
-      yield { kind: "toast", text: `Rabbit hunt: ${ev.cards.join(" ")}` };
+      // The rest of the board, "what would have come", one card at a time.
+      for (const c of ev.cards) {
+        yield wait(T.rabbitPause);
+        yield set((st) => ({ board: [...st.board, c] }));
+        yield sfx("flip");
+        yield wait(T.rabbitCard);
+      }
       return;
     case "timeout":
       yield seatPatch(ev.seat, { action: { label: "Time", kind: "timeout", at: now } });

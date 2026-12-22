@@ -24,6 +24,8 @@ export function ActionBar() {
   const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete && shownHand === view?.handNo && myCardsShown;
   const meInHand = hand?.players.find((p) => p.seat === me?.seat) ?? null;
   const [raiseTo, setRaiseTo] = useState(0);
+  // What's typed in the amount box; only clamped to min/max on Enter or blur, so "150" can be typed past a min of 20.
+  const [draft, setDraft] = useState<string | null>(null);
 
   const presets = useMemo(() => {
     if (!legal || !hand || !meInHand) return [];
@@ -112,7 +114,17 @@ export function ActionBar() {
   const fill = fixed ? 100 : ((raiseTo - l.minTo) / (l.maxTo - l.minTo)) * 100;
   const pick = (to: number) => {
     if (to !== raiseTo) play("tick");
+    setDraft(null);
     setRaiseTo(to);
+  };
+  const step = Math.max(1, view.settings.bigBlind);
+  const clampTo = (v: number) => Math.max(l.minTo, Math.min(l.maxTo, Math.round(v)));
+  /** Applies the typed amount (clamped); returns it. */
+  const commitDraft = () => {
+    const typed = draft === null ? raiseTo : clampTo(Number(draft.replace(/[^0-9]/g, "")) || l.minTo);
+    setDraft(null);
+    setRaiseTo(typed);
+    return typed;
   };
   return (
     <div className="action-bar mine">
@@ -136,15 +148,38 @@ export function ActionBar() {
             aria-label="Raise size (arrow keys)"
             onChange={(e) => setRaiseTo(Number(e.target.value))}
           />
-          <input
-            className="raise-input"
-            type="number"
-            min={l.minTo}
-            max={l.maxTo}
-            value={raiseTo}
-            aria-label="Raise to"
-            onChange={(e) => setRaiseTo(Math.max(l.minTo, Math.min(l.maxTo, Number(e.target.value) || l.minTo)))}
-          />
+          <div className="raise-amount">
+            <button className="step" aria-label="Less" disabled={raiseTo <= l.minTo} onClick={() => pick(clampTo(raiseTo - step))}>
+              −
+            </button>
+            <input
+              className="raise-input"
+              type="text"
+              inputMode="numeric"
+              value={draft ?? String(raiseTo)}
+              aria-label="Raise to (type an amount, Enter to raise)"
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const text = e.target.value.replace(/[^0-9]/g, "").slice(0, 9);
+                setDraft(text);
+                const n = Number(text);
+                if (text && n >= l.minTo && n <= l.maxTo) setRaiseTo(n);
+              }}
+              onBlur={commitDraft}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  act({ type: "raise", to: commitDraft() });
+                } else if (e.key === "Escape") {
+                  setDraft(null);
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+            />
+            <button className="step" aria-label="More" disabled={raiseTo >= l.maxTo} onClick={() => pick(clampTo(raiseTo + step))}>
+              +
+            </button>
+          </div>
         </div>
       )}
       <div className="main-row">
