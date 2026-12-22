@@ -8,6 +8,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Hud, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 import { useStage } from "../../state/stage";
+import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, BACK_CELL } from "./cardAtlas";
 import { cardGeometry, cardMaterial } from "./Cards";
 import { heroLayout } from "../../layout/framing";
@@ -53,9 +54,14 @@ interface CardAnim {
 
 export function HeroHand({ mySeat }: { mySeat: number | null }) {
   const [map, setMap] = useState<THREE.Texture | null>(null);
+  const fourColor = useUi((s) => s.fourColor);
   useEffect(() => {
-    void cardAtlas().then(setMap);
-  }, []);
+    let live = true;
+    void cardAtlas(fourColor).then((t) => live && setMap(t));
+    return () => {
+      live = false;
+    };
+  }, [fourColor]);
   if (!map || mySeat === null) return null;
   return (
     <Hud renderPriority={2}>

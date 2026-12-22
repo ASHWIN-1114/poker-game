@@ -33,6 +33,8 @@
   --gold-lo: #DDA232;
   --chip-blue: #3B7FD9;
   --chip-purple: #8A5BD6;
+  --suit-blue: #2463C7;
+  --suit-green: #1C8552;
   --key-light: #FFD9A6;
   --fill-sky: #F3D9B8;
   --fill-ground: #2A2026;
@@ -68,6 +70,8 @@
   --gold-lo-rgb: 221 162 50;
   --chip-blue-rgb: 59 127 217;
   --chip-purple-rgb: 138 91 214;
+  --suit-blue-rgb: 36 99 199;
+  --suit-green-rgb: 28 133 82;
   --key-light-rgb: 255 217 166;
   --fill-sky-rgb: 243 217 184;
   --fill-ground-rgb: 42 32 38;

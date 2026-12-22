@@ -1,5 +1,8 @@
-// Local interface state (which panels and dialogs are open).
+// Local interface state (which panels and dialogs are open) and local display options.
 import { create } from "zustand";
+
+const FOUR_COLOR_KEY = "vr:fourColor";
+const storage = typeof localStorage === "undefined" ? null : localStorage;
 
 interface UiState {
   buyInSeat: number | null;
@@ -8,7 +11,10 @@ interface UiState {
   profileOpen: boolean;
   /** Pre-action chosen while waiting for your turn. */
   preAction: "checkFold" | "callAny" | null;
-  set(p: Partial<Omit<UiState, "set">>): void;
+  /** 4-colour deck (diamonds blue, clubs green); saved on this device. */
+  fourColor: boolean;
+  setFourColor(on: boolean): void;
+  set(p: Partial<Omit<UiState, "set" | "setFourColor">>): void;
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -17,5 +23,10 @@ export const useUi = create<UiState>((set) => ({
   ledgerOpen: false,
   profileOpen: false,
   preAction: null,
+  fourColor: storage?.getItem(FOUR_COLOR_KEY) === "1",
+  setFourColor: (on) => {
+    storage?.setItem(FOUR_COLOR_KEY, on ? "1" : "0");
+    set({ fourColor: on });
+  },
   set: (p) => set(p),
 }));

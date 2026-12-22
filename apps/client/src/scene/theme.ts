@@ -38,6 +38,9 @@ export const PALETTE = {
   // Chips (saturated denominations)
   chipBlue: "#3B7FD9",
   chipPurple: "#8A5BD6",
+  // 4-colour deck (diamonds blue, clubs green; dark enough to read on ivory)
+  suitBlue: "#2463C7",
+  suitGreen: "#1C8552",
   // Light
   keyLight: "#FFD9A6", // warm overhead key
   fillSky: "#F3D9B8",
@@ -56,8 +59,8 @@ export const GLOW = {
 /** Chip colour per value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 export const CHIP_COLORS = [PALETTE.gold, PALETTE.chipPurple, PALETTE.ink, PALETTE.mintLo, PALETTE.chipBlue, PALETTE.coral, PALETTE.ivory];
 
-/** Suit colours on the cards (2-colour deck; the 4-colour option comes in S4). */
-export const SUIT_COLORS = { red: PALETTE.coralLo, black: PALETTE.ink };
+/** Suit colours on the cards: 2-colour deck, and the 4-colour option (diamonds blue, clubs green). */
+export const SUIT_COLORS = { red: PALETTE.coralLo, black: PALETTE.ink, blue: PALETTE.suitBlue, green: PALETTE.suitGreen };
 
 export const FONT = {
   display: '"Fredoka Variable", "Inter Variable", system-ui, sans-serif', // numbers, buttons, titles

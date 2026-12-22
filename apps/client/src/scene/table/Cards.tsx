@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
+import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
 import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
@@ -79,9 +80,14 @@ interface Props {
 
 export function Cards({ spots, mySeat }: Props) {
   const [map, setMap] = useState<THREE.Texture | null>(null);
+  const fourColor = useUi((s) => s.fourColor);
   useEffect(() => {
-    void cardAtlas().then(setMap);
-  }, []);
+    let live = true;
+    void cardAtlas(fourColor).then((t) => live && setMap(t));
+    return () => {
+      live = false;
+    };
+  }, [fourColor]);
   if (!map) return null;
   return <CardsMesh map={map} spots={spots} mySeat={mySeat} />;
 }
