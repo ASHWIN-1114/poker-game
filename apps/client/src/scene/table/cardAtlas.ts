@@ -1,6 +1,7 @@
 // All 52 faces and the back, painted once into one canvas texture (one texture, one draw call
-// for every card on the table). Thick cream stock, rounded corners, jumbo indices.
+// for every card on the table). Thick ivory stock, rounded corners, jumbo indices.
 import * as THREE from "three";
+import { FONT, PALETTE, rgba, SUIT_COLORS } from "../theme";
 
 export const ATLAS_COLS = 8;
 export const ATLAS_ROWS = 7;
@@ -10,9 +11,9 @@ const CH = 336;
 
 const RANKS = "23456789TJQKA";
 const SUITS = "shdc";
-const RED = "#C0302A";
-const BLACK = "#1B1719";
-const STOCK = "#F4EAD5";
+const RED = SUIT_COLORS.red;
+const BLACK = SUIT_COLORS.black;
+const STOCK = PALETTE.ivory;
 
 export const cardCell = (c: string) => SUITS.indexOf(c[1]) * 13 + RANKS.indexOf(c[0]);
 
@@ -83,12 +84,12 @@ function drawFace(g: CanvasRenderingContext2D, x: number, y: number, card: strin
   g.fillStyle = STOCK;
   g.fill();
   g.lineWidth = 3;
-  g.strokeStyle = "#D2BE97";
+  g.strokeStyle = PALETTE.ivoryEdge;
   g.stroke();
   // Faint inner border, like printed stock.
   roundRect(g, x + 16, y + 16, CW - 32, CH - 32, 14);
   g.lineWidth = 2;
-  g.strokeStyle = "rgba(200,161,90,0.35)";
+  g.strokeStyle = rgba(PALETTE.brass, 0.35);
   g.stroke();
 
   g.fillStyle = color;
@@ -96,8 +97,8 @@ function drawFace(g: CanvasRenderingContext2D, x: number, y: number, card: strin
   g.textBaseline = "alphabetic";
   g.save();
   g.translate(x, y);
-  // Rank: heavy serif, condensed for "10" so it stays inside the corner.
-  g.font = `800 ${rank === "10" ? 104 : 128}px "Fraunces Variable", Georgia, serif`;
+  // Rank: heavy rounded display face, condensed for "10" so it stays inside the corner.
+  g.font = `700 ${rank === "10" ? 104 : 128}px ${FONT.display}`;
   if (rank === "10") {
     g.save();
     g.translate(66, 122);
@@ -113,13 +114,13 @@ function drawFace(g: CanvasRenderingContext2D, x: number, y: number, card: strin
   g.translate(x + 156, y + 238);
   if ("JQK".includes(card[0])) {
     roundRect(g, -56, -72, 112, 144, 14);
-    g.fillStyle = "rgba(200,161,90,0.16)";
+    g.fillStyle = rgba(PALETTE.brass, 0.16);
     g.fill();
     g.lineWidth = 5;
-    g.strokeStyle = "#C8A15A";
+    g.strokeStyle = PALETTE.brass;
     g.stroke();
     g.fillStyle = color;
-    g.font = `700 96px "Fraunces Variable", Georgia, serif`;
+    g.font = `700 96px ${FONT.display}`;
     g.fillText(card[0], 0, 22);
     g.translate(0, 50);
     suitPath(g, suit, 34);
@@ -135,12 +136,12 @@ function drawBack(g: CanvasRenderingContext2D, x: number, y: number) {
   g.fillStyle = STOCK;
   g.fill();
   roundRect(g, x + 18, y + 18, CW - 36, CH - 36, 14);
-  g.fillStyle = "#6B2E2A";
+  g.fillStyle = PALETTE.navy;
   g.fill();
   g.save();
   g.clip();
   // Diamond lattice
-  g.strokeStyle = "rgba(200,161,90,0.45)";
+  g.strokeStyle = rgba(PALETTE.brass, 0.45);
   g.lineWidth = 2;
   for (let i = -CH; i < CW + CH; i += 22) {
     g.beginPath();
@@ -153,18 +154,18 @@ function drawBack(g: CanvasRenderingContext2D, x: number, y: number) {
   g.restore();
   roundRect(g, x + 26, y + 26, CW - 52, CH - 52, 10);
   g.lineWidth = 3;
-  g.strokeStyle = "#C8A15A";
+  g.strokeStyle = PALETTE.brass;
   g.stroke();
   // Monogram medallion
   g.beginPath();
   g.ellipse(x + CW / 2, y + CH / 2, 52, 60, 0, 0, Math.PI * 2);
-  g.fillStyle = "#4E2422";
+  g.fillStyle = PALETTE.navyLo;
   g.fill();
   g.lineWidth = 4;
-  g.strokeStyle = "#C8A15A";
+  g.strokeStyle = PALETTE.brass;
   g.stroke();
-  g.fillStyle = "#C8A15A";
-  g.font = `600 64px "Fraunces Variable", Georgia, serif`;
+  g.fillStyle = PALETTE.brass;
+  g.font = `600 64px ${FONT.display}`;
   g.textAlign = "center";
   g.fillText("V", x + CW / 2, y + CH / 2 + 22);
 }
@@ -174,9 +175,9 @@ let atlas: THREE.CanvasTexture | null = null;
 export async function cardAtlas(): Promise<THREE.CanvasTexture> {
   if (atlas) return atlas;
   try {
-    await Promise.all(["600", "700", "800"].map((w) => document.fonts.load(`${w} 92px "Fraunces Variable"`)));
+    await Promise.all(["600", "700"].map((w) => document.fonts.load(`${w} 92px "${FONT.displayFamily}"`)));
   } catch {
-    /* fall back to Georgia */
+    /* fall back to Inter / system-ui */
   }
   const canvas = document.createElement("canvas");
   canvas.width = CW * ATLAS_COLS;

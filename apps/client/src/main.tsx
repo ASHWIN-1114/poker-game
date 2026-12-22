@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fredoka";
 import "./styles.css";
 import { startDirector } from "./director/director";
 import { Hud } from "./hud/Hud";

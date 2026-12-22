@@ -27,7 +27,7 @@ Open http://localhost:5173, enter your name, **Create a room**, then **Sit here*
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (about 217 unit tests: engine, server, client; ~2 s), `npm run typecheck`.
+Tests: `npm test` (about 223 unit tests: engine, server, client; ~2 s), `npm run typecheck`.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -103,6 +103,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, pendant, limited camera (V / double-click resets), post-processing, `?perf` |
+| `scene/theme.ts` | Look v5 palette, glow colours, chip/suit colours, fonts, `rgba()`; CSS `:root` mirrors it (`theme.test.ts` enforces it, no literals elsewhere) |
 | `scene/StaticMerge.tsx` | Merge static meshes per material (fewer draw calls) |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |
 | `scene/table/` | `Table.tsx`, `Cards.tsx` + `cardAtlas.ts` (one InstancedMesh, canvas atlas), `Chips.tsx` (one InstancedMesh: piles, bets, pots, flights), `HeroHand.tsx` (your cards in their own pass) |

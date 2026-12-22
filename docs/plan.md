@@ -10,10 +10,10 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 1: Table & Visual Overhaul**, ready to start |
-| **Current task** | **S1 Theme tokens + fonts** |
-| **State** | Pivot done (S16, decision 52); v5 "Midnight Felt" approved (Y10, decision 53). Seats are nameplate badges only; profile = name + accent colour (hidden random avatar keeps protocol/server unchanged). The game still plays on the old table look over a plain background. 217 tests, typecheck and build pass. Old screenshots deleted (checks regenerate them) |
-| **Next action** | On "do S1": open only the files in S1's row, follow it, close it by "Step rules", commit |
+| **Current step** | **Step 1: Table & Visual Overhaul**, S1 done |
+| **Current task** | **S2 Table** |
+| **State** | Pivot done (S16, decision 52); v5 "Midnight Felt" approved (Y10, decision 53). Seats are nameplate badges only; profile = name + accent colour (hidden random avatar keeps protocol/server unchanged). S1: all scene/CSS colours come from `scene/theme.ts` (v5 palette) and CSS variables, Fredoka + Inter only; felt and rail still use the old textures until S2. 223 tests, typecheck and build pass. Old screenshots deleted (checks regenerate them) |
+| **Next action** | On "do S2": open only the files in S2's row, follow it, close it by "Step rules", commit |
 | **Waiting on you** | Nothing until S10 (Y11) |
 | **Last updated** | 2026-12-22, session 16 (tabletop pivot) |
 
@@ -83,7 +83,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 ### Step 1: Table & Visual Overhaul (fixes F3, F16)
 | # | Task | Open only | Reuse | Remove | Check |
 |---|---|---|---|---|---|
-| [ ] **S1** | **Theme tokens + fonts.** `scene/theme.ts` (art-direction §3 palette, sizes, durations) + matching CSS variables; replace the colour literals in `scene/*` and `styles.css` with the tokens; fonts = Fredoka + Inter | `scene/`, `styles.css`, `main.tsx`, client `package.json` | all components as-is | Fraunces + Bricolage fonts, old brown/plum palette | test + typecheck; one 1280 shot |
+| [x] **S1** | **Theme tokens + fonts.** `scene/theme.ts` (art-direction §3 palette, sizes, durations) + matching CSS variables; replace the colour literals in `scene/*` and `styles.css` with the tokens; fonts = Fredoka + Inter | `scene/`, `styles.css`, `main.tsx`, client `package.json` | all components as-is | Fraunces + Bricolage fonts, old brown/plum palette | test + typecheck; one 1280 shot |
 | [ ] **S2** | **Table.** Rebuild `table/Table.tsx` from `TABLE`: procedural felt shader (grain, lit centre, brass betting line, embossed mark), padded leather tube rail with a stitch line, brushed-brass inner edge; merged into ≤ 4 draws | `scene/table/Table.tsx`, `layout/layout.ts` (read) | `stadiumShape`, ring geometry, `TABLE` sizes | walnut/leather/velvet textures (+ credits rows) | one 1280 shot + `?perf` |
 | [ ] **S3** | **Light + backdrop + post.** Warm key with soft shadows, fill, rim; Lightformer environment rendered once; gradient backdrop, light cone, dust motes (1 instanced draw); instanced blob shadows under stacks; bloom + vignette + AgX, no DoF | `scene/Scene.tsx`, new `scene/backdrop/` | camera rig, `?perf` meter, framing | HDR file, green pendant lamp, DoF (+ credits row) | one 1280 shot + `?perf` |
 | [ ] **S4** | **Card art.** New faces in `cardAtlas.ts`: bold rounded indices, big pips, face-card marks, 4-colour option (UI flag); navy + brass back | `scene/table/cardAtlas.ts` | atlas layout, UV mapping | old face/back drawing | 2 shots (board, hero) |
@@ -167,3 +167,4 @@ design-changing decisions.
 
 - **S16, tabletop pivot**: at your request, dropped characters, mascots, the 3D room and Blender (decision 52). Deleted `tools/blender` (audio_prep.py moved to `tools/audio/`), `tools/assets`, all `.glb` models, floor textures, `Character`/`Mascot`/`Room`/`CasinoRoom`/`Chandelier`/`Prop`/`Slice`, `mascotMotion` (+ test), `?slice`, the 3D creator (now `lobby/Profile.tsx`: name + accent colour), `slice.mcp.js`, `assets.md`, v4 refs and slice shots, the asset-pipeline skill, gltf-transform deps. Seats moved to `scene/seats/` (badges only). New roadmap (3 steps) and the v5 "Midnight Felt" proposal (Y10). 217 tests, typecheck, build pass.
 - **S16b, plan**: you approved v5 (Y10: teal felt default, Fredoka + Inter). Split steps into session-sized tasks S1–S19 (files to open, reuse, removals, check per task). Old screenshots deleted.
+- **S17, S1 done**: `scene/theme.ts` (PALETTE, GLOW, CHIP_COLORS, SUIT_COLORS, FONT, `rgba()`), `styles.css` `:root` generated from it (hex + `-rgb` channels; every literal replaced, old plum/brown/cream vars gone), Fredoka replaces Fraunces (Fraunces + Bricolage packages removed), new `theme.test.ts` (6 tests: CSS ↔ PALETTE in step, no colour literals in `scene/` or CSS, v5 fonts only). One 1280×720 run (profile, home, 6p table): no console errors. 223 tests, typecheck pass.

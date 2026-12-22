@@ -15,6 +15,7 @@ import { fitTable, FRAMING, type Framing } from "../layout/framing";
 import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
 import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
+import { GLOW, PALETTE } from "./theme";
 
 const DEG = Math.PI / 180;
 
@@ -34,7 +35,7 @@ function Lights() {
         penumbra={0.8}
         intensity={30}
         decay={2}
-        color="#FFD9A6"
+        color={PALETTE.keyLight}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0003}
@@ -43,9 +44,9 @@ function Lights() {
         shadow-camera-far={4}
       />
       {/* Soft fill so the rail and the backdrop never go black */}
-      <hemisphereLight args={["#F3D9B8", "#4E3036", 0.35]} />
+      <hemisphereLight args={[PALETTE.fillSky, PALETTE.fillGround, 0.35]} />
       {/* Cool rim from behind to separate the table from the background */}
-      <directionalLight position={[0, 2.2, -4]} intensity={0.5} color="#A9BCDB" />
+      <directionalLight position={[0, 2.2, -4]} intensity={0.5} color={PALETTE.rimLight} />
       <Pendant />
     </>
   );
@@ -56,23 +57,23 @@ function Pendant() {
     <group position={[0, 2.25, 0.1]}>
       <mesh position={[0, 0.6, 0]}>
         <cylinderGeometry args={[0.006, 0.006, 1.2, 6]} />
-        <meshStandardMaterial color="#C8A15A" metalness={1} roughness={0.35} />
+        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
       </mesh>
       <mesh>
         <cylinderGeometry args={[0.16, 0.55, 0.26, 40, 1, true]} />
-        <meshStandardMaterial color="#2F4A3E" metalness={0.3} roughness={0.45} side={THREE.FrontSide} />
+        <meshStandardMaterial color={PALETTE.ink2} metalness={0.3} roughness={0.45} side={THREE.FrontSide} />
       </mesh>
       <mesh>
         <cylinderGeometry args={[0.158, 0.548, 0.258, 40, 1, true]} />
-        <meshStandardMaterial color="#F6E2B8" emissive="#F2C680" emissiveIntensity={1.4} side={THREE.BackSide} />
+        <meshStandardMaterial color={PALETTE.ivory} emissive={PALETTE.goldHi} emissiveIntensity={1.4} side={THREE.BackSide} />
       </mesh>
       <mesh position={[0, -0.13, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.55, 0.012, 8, 64]} />
-        <meshStandardMaterial color="#C8A15A" metalness={1} roughness={0.3} />
+        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.3} />
       </mesh>
       <mesh position={[0, -0.06, 0]}>
         <sphereGeometry args={[0.07, 16, 12]} />
-        <meshBasicMaterial color={[5, 3.6, 2]} toneMapped={false} />
+        <meshBasicMaterial color={GLOW.bulb} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -222,7 +223,7 @@ export const TableScene = memo(function TableScene() {
       gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
       camera={{ fov: FRAMING.fov, near: 0.05, far: 30, position: CAMERA_HOME.position.toArray() }}
     >
-      <color attach="background" args={["#2A1C1E"]} />
+      <color attach="background" args={[PALETTE.void]} />
       <Suspense fallback={null}>
         <Environment files="/assets/env/billiard_hall_1k.hdr" environmentIntensity={0.32} />
         <Table />

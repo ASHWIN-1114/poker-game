@@ -11,9 +11,8 @@ import { useStage, type Stage } from "../../state/stage";
 import { chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
+import { CHIP_COLORS } from "../theme";
 
-/** Colour per chip value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
-const CHIP_COLORS = ["#C8A15A", "#6A3E8C", "#2A2628", "#2F7A4E", "#2F5C9A", "#B8322C", "#E8E0CE"];
 const COLORS = CHIP_COLORS.map((c) => new THREE.Color(c));
 const PILE_CAP = 1400;
 const FLIERS = 72;

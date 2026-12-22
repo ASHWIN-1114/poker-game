@@ -12,6 +12,7 @@ import { cardAtlas, cardCell, BACK_CELL } from "./cardAtlas";
 import { cardGeometry, cardMaterial } from "./Cards";
 import { heroLayout } from "../../layout/framing";
 import { CARD } from "../../layout/layout";
+import { PALETTE } from "../theme";
 
 const FOV = 30;
 const DIST = 10;
@@ -60,7 +61,7 @@ export function HeroHand({ mySeat }: { mySeat: number | null }) {
     <Hud renderPriority={2}>
       <PerspectiveCamera makeDefault position={[0, 0, DIST]} fov={FOV} near={1} far={30} />
       <ambientLight intensity={2.1} />
-      <directionalLight position={[-2, 3, 6]} intensity={1.4} color="#FFE7C4" />
+      <directionalLight position={[-2, 3, 6]} intensity={1.4} color={PALETTE.heroLight} />
       <HeroCards map={map} seat={mySeat} />
     </Hud>
   );

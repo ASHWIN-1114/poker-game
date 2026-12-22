@@ -12,6 +12,7 @@ import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
 import { fmt } from "../../shared/format";
+import { FONT, GLOW, PALETTE } from "../theme";
 
 function TimerRing({ seat }: { seat: number }) {
   const ring = useRef<SVGCircleElement>(null);
@@ -26,7 +27,7 @@ function TimerRing({ seat }: { seat: number }) {
       const k = Math.min(1, left / (turn.total || 1));
       if (ring.current) {
         ring.current.style.strokeDashoffset = String(C * (1 - k));
-        ring.current.style.stroke = left < 5000 ? "#E5584F" : turn.usingTimeBank ? "#7FD3A8" : "#F2B54B";
+        ring.current.style.stroke = left < 5000 ? PALETTE.coral : turn.usingTimeBank ? PALETTE.mint : PALETTE.gold;
       }
       if (!paused) raf = requestAnimationFrame(tick);
     };
@@ -167,7 +168,7 @@ function TurnMarker({ spots }: { spots: SeatSpot[] }) {
   return (
     <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
       <ringGeometry args={[0.15, 0.172, 48]} />
-      <meshBasicMaterial color={[2.2, 1.5, 0.6]} transparent opacity={0.6} toneMapped={false} depthWrite={false} />
+      <meshBasicMaterial color={GLOW.turnRing} transparent opacity={0.6} toneMapped={false} depthWrite={false} />
     </mesh>
   );
 }
@@ -179,15 +180,15 @@ function DealerButton({ spots }: { spots: SeatSpot[] }) {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const g = c.getContext("2d")!;
-    g.fillStyle = "#F4EAD5";
+    g.fillStyle = PALETTE.ivory;
     g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = "#C8A15A";
+    g.strokeStyle = PALETTE.brass;
     g.lineWidth = 8;
     g.beginPath();
     g.arc(64, 64, 52, 0, Math.PI * 2);
     g.stroke();
-    g.fillStyle = "#1E1A1C";
-    g.font = '700 70px "Fraunces Variable", Georgia, serif';
+    g.fillStyle = PALETTE.ink;
+    g.font = `700 70px ${FONT.display}`;
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText("D", 64, 70);
@@ -220,9 +221,9 @@ function DealerButton({ spots }: { spots: SeatSpot[] }) {
     <group ref={group} visible={false}>
       <mesh castShadow position={[0, 0.008, 0]}>
         <cylinderGeometry args={[0.045, 0.045, 0.016, 32]} />
-        <meshStandardMaterial attach="material-0" color="#E8DCC2" roughness={0.4} />
+        <meshStandardMaterial attach="material-0" color={PALETTE.ivoryEdge} roughness={0.4} />
         <meshStandardMaterial attach="material-1" map={tex} roughness={0.4} />
-        <meshStandardMaterial attach="material-2" color="#E8DCC2" roughness={0.4} />
+        <meshStandardMaterial attach="material-2" color={PALETTE.ivoryEdge} roughness={0.4} />
       </mesh>
     </group>
   );

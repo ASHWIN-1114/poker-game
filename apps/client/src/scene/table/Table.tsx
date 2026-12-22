@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { TABLE } from "../../layout/layout";
+import { FONT, PALETTE, rgba } from "../theme";
 
 export function stadiumShape(r: number, half = TABLE.half) {
   const s = new THREE.Shape();
@@ -44,9 +45,9 @@ function feltTexture() {
   c.height = H;
   const g = c.getContext("2d")!;
   const grad = g.createRadialGradient(W / 2, H / 2, H * 0.1, W / 2, H / 2, W * 0.55);
-  grad.addColorStop(0, "#418C6E");
-  grad.addColorStop(0.55, "#346F59");
-  grad.addColorStop(1, "#285A48");
+  grad.addColorStop(0, PALETTE.feltHi);
+  grad.addColorStop(0.55, PALETTE.felt);
+  grad.addColorStop(1, PALETTE.feltLo);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   const scale = W / (2 * (TABLE.half + TABLE.radius));
@@ -65,12 +66,12 @@ function feltTexture() {
     g.strokeStyle = color;
     g.stroke();
   };
-  line(TABLE.radius - 0.31, 5, "rgba(200,161,90,0.55)");
-  line(TABLE.radius - 0.33, 2, "rgba(200,161,90,0.35)");
+  line(TABLE.radius - 0.31, 5, rgba(PALETTE.brass, 0.55));
+  line(TABLE.radius - 0.33, 2, rgba(PALETTE.brass, 0.35));
   // Room name printed faintly on the far side of the felt.
-  g.fillStyle = "rgba(241,230,208,0.12)";
+  g.fillStyle = rgba(PALETTE.ivory, 0.12);
   g.textAlign = "center";
-  g.font = `600 ${Math.round(scale * 0.085)}px "Fraunces Variable", Georgia, serif`;
+  g.font = `600 ${Math.round(scale * 0.085)}px ${FONT.display}`;
   g.fillText("THE  VELVET  ROOM", W / 2, H / 2 - scale * 0.42);
   // Fine fabric noise so the felt never looks like flat paint.
   const img = g.getImageData(0, 0, W, H);
@@ -140,39 +141,39 @@ export function Table() {
       </mesh>
       <mesh geometry={parts.rail} castShadow receiveShadow position={[0, 0.02, 0]}>
         <meshPhysicalMaterial
-          color="#6B2E2A"
+          color={PALETTE.rail}
           normalMap={leatherNor}
           roughnessMap={leatherRough}
           roughness={0.75}
           clearcoat={0.25}
           clearcoatRoughness={0.5}
           sheen={0.4}
-          sheenColor="#B05A4A"
+          sheenColor={PALETTE.railHi}
         />
       </mesh>
       <mesh geometry={parts.trim} receiveShadow position={[0, -0.002, 0]}>
-        <meshStandardMaterial color="#C8A15A" metalness={1} roughness={0.35} />
+        <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
       </mesh>
       <mesh geometry={parts.edge} castShadow receiveShadow position={[0, -0.05, 0]}>
-        <meshPhysicalMaterial map={walnut} normalMap={walnutNor} roughnessMap={walnutRough} clearcoat={0.8} clearcoatRoughness={0.15} color="#9A7058" />
+        <meshPhysicalMaterial map={walnut} normalMap={walnutNor} roughnessMap={walnutRough} clearcoat={0.8} clearcoatRoughness={0.15} color={PALETTE.railHi} />
       </mesh>
       <mesh geometry={parts.apron} castShadow position={[0, -0.28, 0]}>
-        <meshStandardMaterial map={walnut} color="#6E4E3A" roughness={0.7} />
+        <meshStandardMaterial map={walnut} color={PALETTE.rail} roughness={0.7} />
       </mesh>
       {/* Pedestal base */}
       {[-0.55, 0.55].map((x) => (
         <group key={x} position={[x, -0.52, 0]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.09, 0.14, 0.48, 24]} />
-            <meshStandardMaterial map={walnut} color="#5A3A26" roughness={0.6} />
+            <meshStandardMaterial map={walnut} color={PALETTE.ink2} roughness={0.6} />
           </mesh>
           <mesh position={[0, -0.235, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.34, 0.38, 0.05, 32]} />
-            <meshStandardMaterial map={walnut} color="#4A2E1E" roughness={0.6} />
+            <meshStandardMaterial map={walnut} color={PALETTE.ink} roughness={0.6} />
           </mesh>
           <mesh position={[0, -0.2, 0]}>
             <torusGeometry args={[0.34, 0.012, 8, 48]} />
-            <meshStandardMaterial color="#C8A15A" metalness={1} roughness={0.35} />
+            <meshStandardMaterial color={PALETTE.brass} metalness={1} roughness={0.35} />
           </mesh>
         </group>
       ))}
