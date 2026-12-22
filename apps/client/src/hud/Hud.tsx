@@ -22,7 +22,10 @@ function TopBar() {
   const link = `${location.origin}${location.pathname}?room=${view.code}`;
   return (
     <div className="topbar">
-      <div className="brand">The Velvet Room</div>
+      <div className="brand">
+        <span className="brand-mark" aria-hidden />
+        The Velvet Room
+      </div>
       <button
         className="room-code"
         title="Copy invite link"

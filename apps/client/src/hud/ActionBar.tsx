@@ -1,11 +1,11 @@
 // Your action bar: Fold / Check-Call / Raise with pot presets, slider and keyboard
 // (F fold, C check/call, R raise, ↑↓ size, Enter confirm). Pre-actions while you wait.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { play } from "../audio/sfx";
 import { useApp } from "../state/store";
 import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
-import { fmt } from "../shared/format";
+import { CountUp } from "../shared/CountUp";
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
 
@@ -85,14 +85,21 @@ export function ActionBar() {
   if (!view || !hand || hand.complete || !meInHand || meInHand.folded || meInHand.allIn) return null;
 
   if (!myTurn) {
-    const toggle = (p: "checkFold" | "callAny") => useUi.getState().set({ preAction: preAction === p ? null : p });
+    const toggle = (p: "checkFold" | "callAny") => {
+      play("tick");
+      useUi.getState().set({ preAction: preAction === p ? null : p });
+    };
     return (
       <div className="action-bar pre">
         <label className={`pre-btn${preAction === "checkFold" ? " on" : ""}`}>
-          <input type="checkbox" checked={preAction === "checkFold"} onChange={() => toggle("checkFold")} /> Check / Fold
+          <input type="checkbox" checked={preAction === "checkFold"} onChange={() => toggle("checkFold")} />
+          <span className="pre-box" aria-hidden />
+          Check / Fold
         </label>
         <label className={`pre-btn${preAction === "callAny" ? " on" : ""}`}>
-          <input type="checkbox" checked={preAction === "callAny"} onChange={() => toggle("callAny")} /> Call any
+          <input type="checkbox" checked={preAction === "callAny"} onChange={() => toggle("callAny")} />
+          <span className="pre-box" aria-hidden />
+          Call any
         </label>
       </div>
     );
@@ -101,13 +108,19 @@ export function ActionBar() {
   const l = legal!;
   const isAllIn = raiseTo >= l.maxTo;
   const fixed = l.minTo === l.maxTo;
+  // How far the slider is filled, for the gold part of its track.
+  const fill = fixed ? 100 : ((raiseTo - l.minTo) / (l.maxTo - l.minTo)) * 100;
+  const pick = (to: number) => {
+    if (to !== raiseTo) play("tick");
+    setRaiseTo(to);
+  };
   return (
     <div className="action-bar mine">
       {l.canRaise && !fixed && (
         <div className="raise-row">
           <div className="presets">
             {presets.map((p) => (
-              <button key={p.label} className={`preset${raiseTo === p.to ? " on" : ""}`} onClick={() => setRaiseTo(p.to)}>
+              <button key={p.label} className={`preset${raiseTo === p.to ? " on" : ""}`} onClick={() => pick(p.to)}>
                 {p.label}
               </button>
             ))}
@@ -119,6 +132,8 @@ export function ActionBar() {
             max={l.maxTo}
             step={1}
             value={raiseTo}
+            style={{ "--fill": `${fill}%` } as CSSProperties}
+            aria-label="Raise size (arrow keys)"
             onChange={(e) => setRaiseTo(Number(e.target.value))}
           />
           <input
@@ -127,6 +142,7 @@ export function ActionBar() {
             min={l.minTo}
             max={l.maxTo}
             value={raiseTo}
+            aria-label="Raise to"
             onChange={(e) => setRaiseTo(Math.max(l.minTo, Math.min(l.maxTo, Number(e.target.value) || l.minTo)))}
           />
         </div>
@@ -134,21 +150,27 @@ export function ActionBar() {
       <div className="main-row">
         {l.canFold && !l.canCheck && (
           <button className="act fold" onClick={() => act({ type: "fold" })}>
-            Fold <kbd>F</kbd>
+            <span className="act-label">Fold</span>
+            <kbd>F</kbd>
           </button>
         )}
         {l.canCheck ? (
           <button className="act check" onClick={() => act({ type: "check" })}>
-            Check <kbd>C</kbd>
+            <span className="act-label">Check</span>
+            <kbd>C</kbd>
           </button>
         ) : (
           <button className="act call" onClick={() => act({ type: "call" })}>
-            Call {fmt(l.callAmount)} <kbd>C</kbd>
+            <span className="act-label">Call</span>
+            <CountUp className="act-amt" value={l.callAmount} duration={300} />
+            <kbd>C</kbd>
           </button>
         )}
         {l.canRaise && (
           <button className={`act raise${isAllIn ? " allin" : ""}`} onClick={() => act({ type: "raise", to: raiseTo })}>
-            {isAllIn ? "All in" : l.isBet ? "Bet" : "Raise to"} {fmt(raiseTo)} <kbd>R</kbd>
+            <span className="act-label">{isAllIn ? "All in" : l.isBet ? "Bet" : "Raise to"}</span>
+            <CountUp className="act-amt" value={raiseTo} duration={160} />
+            <kbd>R</kbd>
           </button>
         )}
       </div>
