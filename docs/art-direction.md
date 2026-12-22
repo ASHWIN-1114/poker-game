@@ -1,6 +1,6 @@
 # Art direction v5: "Midnight Felt" (tabletop)
 
-> **Status: PROPOSED (2026-12-22), waiting for your approval (Y10).** Replaces v1–v4 (characters, mascots,
+> **Status: FINAL (approved 2026-12-22, Y10; decision 53).** Replaces v1–v4 (characters, mascots,
 > 3D casino rooms, Blender; all dropped in decision 52). Every table piece, light, HUD token and animation
 > follows this page once approved.
 

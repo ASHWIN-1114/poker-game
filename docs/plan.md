@@ -10,11 +10,11 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 1: Table & Visual Overhaul**, not started (waiting on **Y10**: approve the v5 proposal in `art-direction.md`) |
-| **Current task** | **T.1 Theme tokens**, once Y10 is approved |
-| **State** | Pivot done (S16, decision 52): characters, mascots, 3D room, Blender and `?slice` removed; seats are nameplate badges only; profile = name + accent colour (a hidden random avatar keeps protocol/server unchanged). The game plays as before on the old table look over a plain background. 217 tests, typecheck and build pass |
-| **Next action** | When you approve (or redirect) the v5 "Midnight Felt" proposal: apply your changes to `art-direction.md`, mark it final, then start T.1 |
-| **Waiting on you** | **Y10** |
+| **Current step** | **Step 1: Table & Visual Overhaul**, ready to start |
+| **Current task** | **S1 Theme tokens + fonts** |
+| **State** | Pivot done (S16, decision 52); v5 "Midnight Felt" approved (Y10, decision 53). Seats are nameplate badges only; profile = name + accent colour (hidden random avatar keeps protocol/server unchanged). The game still plays on the old table look over a plain background. 217 tests, typecheck and build pass. Old screenshots deleted (checks regenerate them) |
+| **Next action** | On "do S1": open only the files in S1's row, follow it, close it by "Step rules", commit |
+| **Waiting on you** | Nothing until S10 (Y11) |
 | **Last updated** | 2026-12-22, session 16 (tabletop pivot) |
 
 **Handoff (read with the marker):**
@@ -31,9 +31,9 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
-| **1** | Table & Visual Overhaul | T.1–T.8 | **Y10** before T.1; Y11 look check at T.8 | waiting on Y10 |
-| **2** | Juice & Animations | J.1–J.7 | Y12 feel check | not started |
-| **3** | Polish & Deploy M1 | P.1–P.6 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
+| **1** | Table & Visual Overhaul | S1–S10 | Y11 look check at S10 | **ready** (Y10 approved) |
+| **2** | Juice & Animations | S11–S15 | Y12 feel check | not started |
+| **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
 
 **Step rules**
 - External AI offloads (see `docs/offload.md`) are optional drafts only: Claude still verifies layer rules, `director.test.ts`, `npm test`, `npm run typecheck`, required `e2e/*.mcp.js` checks, `credits.md`, and `MARKER` updates.
@@ -57,14 +57,13 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
-| Y10 | Approve or redirect the v5 "Midnight Felt" proposal (`art-direction.md`) | It decides every visual task | T.1 | **open** |
-| Y11 | Look at the overhauled table (screenshots, then play a hand) | Proves the look before juice is layered on | T.8 | later |
-| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | J.7 | later |
-| Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | P.2 | later |
-| Y7 | Cloudflare account + `npx wrangler login` | Free public URL | P.4 | later |
-| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | P.6 | later |
+| Y11 | Look at the overhauled table (screenshots, then play a hand) | Proves the look before juice is layered on | S10 | later |
+| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | later |
+| Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | later |
+| Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | later |
+| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | later |
 
-Closed items (Y1–Y5, Y9) are in the archive.
+Closed: Y10 approved 2026-12-22 (v5, teal felt, Fredoka + Inter). Y1–Y5, Y9 are in the archive.
 
 ---
 
@@ -77,32 +76,40 @@ laptop. All CLAUDE.md non-negotiables hold.
 
 **Status marks:** `[ ]` to do · `[~]` in progress · `[x]` done · `[!]` waiting on you · `[-]` dropped (say why)
 
-### Step 1: Table & Visual Overhaul (fixes F3)
-- [ ] **T.1 Theme tokens.** `scene/theme.ts` + CSS variables from art-direction §3; move the colour literals in `scene/*` and `styles.css` there; Fredoka + Inter only (drop Fraunces and Bricolage).
-- [ ] **T.2 Table.** Rebuild `scene/table/Table.tsx` from `TABLE`: procedural felt shader (grain, lit centre, brass betting line, embossed logo), padded leather tube rail with stitching, brushed-brass inner edge; drop the textures it no longer needs (update credits.md).
-- [ ] **T.3 Light and backdrop.** Warm key with soft shadows, fill, rim; Lightformer environment instead of the HDR; dark gradient backdrop, light cone + dust motes; bloom/vignette/AgX, no DoF; instanced blob shadows under stacks.
-- [ ] **T.4 Cards.** New face and back art in `cardAtlas.ts` (bold rounded indices, big pips, 4-colour option, navy and brass back), edge thickness, gloss; hero-hand hover lift and tilt.
-- [ ] **T.5 Chips.** Chunky bevelled clay chips with edge spots and inlaid values in the v5 denominations, still one InstancedMesh; dealer button puck.
-- [ ] **T.6 Seat pods.** Nameplates per §6 (accent monogram disc as the portrait slot, conic timer ring, turn glow, folded/won states), sized to `BADGE_HALF`.
-- [ ] **T.7 HUD kit.** Action bar (chunky depth buttons), bet slider with presets, top bar, chat/emote dock, host panel, ledger, dialogs, banners, toasts, home and profile in the §7 style. Also: the result banner covers the two far-top badges for its 3 s; host-panel rows wrap at 1280.
-- [ ] **T.8 Perf pass and look check.** Within budget (§10) at 12 seats via `?perf`; `shots.mcp.js` full + `multitab.mcp.js`; stop for **Y11**.
+**One task = one session.** Each row lists the only files to open (plus this MARKER), what to reuse from
+the old version, and the check level ("How much to test"). Say **"do S1"**, **"do S2"**, and so on. Old pieces are
+deleted in the task that replaces them, so nothing old is left by S10.
 
-### Step 2: Juice & Animations
-- [ ] **J.1 Deal and flip.** Arc with spin from the dealer spot, staggered; flip with squash, snap and overshoot.
-- [ ] **J.2 Actions.** Check knock ripple, bet chips toss and settle, raise stack slam, fold flick and tumble; each in sync with its sound.
-- [ ] **J.3 All-in.** Wind-up push, stamp, small camera push-in, light flare.
-- [ ] **J.4 Board drama.** Flop fan, turn pause, slow river with a squeeze for big pots.
-- [ ] **J.5 Showdown.** Reveals in order, winning five glow (others dim), hand-rank sting, pot cascade to the winner, split pots crack apart.
-- [ ] **J.6 HUD juice.** Button press springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat at 5 s.
-- [ ] **J.7 Comfort.** Reduced-motion and screen-shake toggles; GC check during animations; stop for **Y12**.
+### Step 1: Table & Visual Overhaul (fixes F3, F16)
+| # | Task | Open only | Reuse | Remove | Check |
+|---|---|---|---|---|---|
+| [ ] **S1** | **Theme tokens + fonts.** `scene/theme.ts` (art-direction §3 palette, sizes, durations) + matching CSS variables; replace the colour literals in `scene/*` and `styles.css` with the tokens; fonts = Fredoka + Inter | `scene/`, `styles.css`, `main.tsx`, client `package.json` | all components as-is | Fraunces + Bricolage fonts, old brown/plum palette | test + typecheck; one 1280 shot |
+| [ ] **S2** | **Table.** Rebuild `table/Table.tsx` from `TABLE`: procedural felt shader (grain, lit centre, brass betting line, embossed mark), padded leather tube rail with a stitch line, brushed-brass inner edge; merged into ≤ 4 draws | `scene/table/Table.tsx`, `layout/layout.ts` (read) | `stadiumShape`, ring geometry, `TABLE` sizes | walnut/leather/velvet textures (+ credits rows) | one 1280 shot + `?perf` |
+| [ ] **S3** | **Light + backdrop + post.** Warm key with soft shadows, fill, rim; Lightformer environment rendered once; gradient backdrop, light cone, dust motes (1 instanced draw); instanced blob shadows under stacks; bloom + vignette + AgX, no DoF | `scene/Scene.tsx`, new `scene/backdrop/` | camera rig, `?perf` meter, framing | HDR file, green pendant lamp, DoF (+ credits row) | one 1280 shot + `?perf` |
+| [ ] **S4** | **Card art.** New faces in `cardAtlas.ts`: bold rounded indices, big pips, face-card marks, 4-colour option (UI flag); navy + brass back | `scene/table/cardAtlas.ts` | atlas layout, UV mapping | old face/back drawing | 2 shots (board, hero) |
+| [ ] **S5** | **Card feel.** Edge thickness, gloss sweep, soft shadow; hero hand lift + pointer tilt + hover gloss; readable at 12 seats | `scene/table/Cards.tsx`, `HeroHand.tsx`, `layout/framing.ts` (read) | one InstancedMesh, hero pass, `heroLayout` | – | `framing.test.ts`; hero shots |
+| [ ] **S6** | **Chips + dealer button.** Bevelled clay chip mesh, edge spots, inlaid value per denomination (v5 colours) in one atlas; brass-rimmed dealer puck | `scene/table/Chips.tsx`, `shared/chips.ts` (read), `seats/Seats.tsx` (DealerButton only) | InstancedMesh, piles/flights logic, `chipBreakdown` | old chip texture | `chips.test.ts`; `sidepots.mcp.js` |
+| [ ] **S7** | **Seat pods.** Nameplate per §6: accent monogram disc (portrait slot), conic timer ring, turn glow, folded/won/away states, sit-here button; fits `BADGE_HALF` | `scene/seats/Seats.tsx`, badge part of `styles.css` | `TimerRing` timing, `CountUp`, `Label` | old `.badge` styles, turn ring mesh if redundant | `framing.test.ts`; quick shots |
+| [ ] **S8** | **Action bar.** Chunky depth buttons (Fold/Check-Call/Raise), chip-thumb slider, preset pills, key hints, top bar restyle; fits `SAFE.actionBar` | `hud/ActionBar.tsx`, `hud/Hud.tsx`, their CSS | all send/keyboard logic | old button/slider CSS | quick shots |
+| [ ] **S9** | **Panels + lobby.** Dark-glass panel kit; chat + emote dock, host panel, ledger, buy-in dialog, banner, toasts, home + profile (live table idling behind). Fix: banner over far-top badges; host rows wrap at 1280 | `hud/Chat.tsx`, `HostPanel.tsx`, `lobby/`, `styles.css` | all panel logic | every unused CSS rule | `hud.mcp.js` |
+| [ ] **S10** | **Perf + look check.** Budget §10 at 12 seats (`?perf`), dead-code/asset sweep, `shots.mcp.js` full + `multitab.mcp.js`; stop for **Y11** | `?perf` output, screenshots | – | anything still unused | full checks |
+
+### Step 2: Juice & Animations (all timing goes through the director; `director.test.ts` must stay green)
+| # | Task | Open only | Check |
+|---|---|---|---|
+| [ ] **S11** | **Deal + flip (J.1).** Arc with spin from the dealer spot, stagger; flip squash-snap-overshoot; tweens in `anim/` (pure, tested) | `scene/table/Cards.tsx`, `anim/`, `director/script.ts` (read) | unit tests for curves; 1 short run |
+| [ ] **S12** | **Actions (J.2).** Check knock ripple, bet toss + settle, raise slam, fold flick/tumble, each synced to its sound | `Chips.tsx`, `Cards.tsx`, `scene/fx/`, `audio/sfx.ts` (read) | 1 short run |
+| [ ] **S13** | **All-in + board drama (J.3, J.4).** Wind-up, stamp, camera push, flare; flop fan, turn pause, slow river + squeeze on big pots | `director/script.ts`, `Scene.tsx` (camera), `scene/fx/` | `director.test.ts`; 1 short run |
+| [ ] **S14** | **Showdown (J.5).** Ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack | `director/`, `Cards.tsx`, `Chips.tsx` | `director.test.ts`; `sidepots.mcp.js` |
+| [ ] **S15** | **HUD juice + comfort (J.6, J.7).** Button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; stop for **Y12** | `hud/`, `state/ui.ts`, `anim/` | quick shots; `?perf` |
 
 ### Step 3: Polish & Deploy M1
-- [ ] **P.1** Loading screen (prewarm shaders and atlas), first-time hints.
-- [ ] **P.2** Real-GPU perf check (Y6); optimise if under 60 fps.
-- [ ] **P.3** Port the multi-tab check to `@playwright/test` in `e2e/` with screenshot checks.
-- [ ] **P.4** Deploy to Cloudflare Workers (Y7); smoke test on the live URL with 3 tabs.
-- [ ] **P.5** Accessibility basics: keyboard play, 4-colour deck default option, contrast check.
-- [ ] **P.6** Friends playtest (Y8) → feedback.md → fixes. **M1 done.**
+| # | Task | Open only | Check |
+|---|---|---|---|
+| [ ] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
+| [ ] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
+| [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Fix anything under 60 fps (Y6); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
+| [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
 
 ---
 
@@ -159,3 +166,4 @@ design-changing decisions.
 ## Session log (newest last; moved to the archive when a step closes)
 
 - **S16, tabletop pivot**: at your request, dropped characters, mascots, the 3D room and Blender (decision 52). Deleted `tools/blender` (audio_prep.py moved to `tools/audio/`), `tools/assets`, all `.glb` models, floor textures, `Character`/`Mascot`/`Room`/`CasinoRoom`/`Chandelier`/`Prop`/`Slice`, `mascotMotion` (+ test), `?slice`, the 3D creator (now `lobby/Profile.tsx`: name + accent colour), `slice.mcp.js`, `assets.md`, v4 refs and slice shots, the asset-pipeline skill, gltf-transform deps. Seats moved to `scene/seats/` (badges only). New roadmap (3 steps) and the v5 "Midnight Felt" proposal (Y10). 217 tests, typecheck, build pass.
+- **S16b, plan**: you approved v5 (Y10: teal felt default, Fredoka + Inter). Split steps into session-sized tasks S1–S19 (files to open, reuse, removals, check per task). Old screenshots deleted.
