@@ -19,7 +19,8 @@ import { Table } from "./table/Table";
 
 const DEG = Math.PI / 180;
 
-export function Lights() {
+/** `pendant={false}`: the caller draws its own light fitting (the v4 slice hangs `room/Chandelier`). */
+export function Lights({ pendant = true }: { pendant?: boolean }) {
   const spot = useRef<THREE.SpotLight>(null!);
   useEffect(() => {
     spot.current.target.position.set(0, 0, 0);
@@ -47,7 +48,7 @@ export function Lights() {
       <hemisphereLight args={["#F3D9B8", "#4E3036", 0.35]} />
       {/* Cool rim from the back bar to separate characters from the background */}
       <directionalLight position={[0, 2.2, -4]} intensity={0.5} color="#A9BCDB" />
-      <Pendant />
+      {pendant && <Pendant />}
     </>
   );
 }

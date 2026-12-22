@@ -29,8 +29,9 @@ flatten + join, textures resized to `budget.textureSize` as WebP, meshopt) → b
     attribute; skinned builds run `prune({ keepAttributes: true })` so `_MASK` survives.
   - `casino_room` (`tools/blender/casino_room.py -- <out> [px] [samples] [plants dir]`): the v4 lounge, baked into two
     textures; neon, sconce shades, slot screens and bulbs stay separate. `ROOM_BLEND=<file> ROOM_STOP=1` saves the
-    pre-bake scene and stops (seconds) so it can be rendered from the game camera before a full bake. **Not yet rebuilt
-    with the v4 script:** its manifest args still need `"${DOWNLOADS}/plants"` and a plants credit line (plan 1.6d).
+    pre-bake scene and stops (seconds) so it can be rendered from the game camera before a full bake. A full bake takes ~19 min.
+    Its manifest `"simplify": { ratio, error }` runs meshopt simplify at build (167k → 68k tris); `--reuse` re-tunes it
+    without rebaking. The ring chandelier is not in the bake: `scene/room/Chandelier.tsx`.
   - `casino_stool` (v3; replaced by a pod chair in plan 1.6c). `--reuse` re-optimises the last Blender build without
     rebaking (budget tuning).
   - **Previews:** Claude renders Cycles previews and reads them; scratch helpers (not in the repo): a mascot look script

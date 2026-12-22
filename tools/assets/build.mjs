@@ -21,8 +21,8 @@ import { dirname, join as pjoin, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRMaterialsUnlit } from "@gltf-transform/extensions";
-import { dedup, flatten, join, meshopt, prune, resample, textureCompress, weld } from "@gltf-transform/functions";
-import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import { dedup, flatten, join, meshopt, prune, resample, simplify, textureCompress, weld } from "@gltf-transform/functions";
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -114,6 +114,7 @@ async function build(name, entry, ktx2) {
   }
 
   await MeshoptEncoder.ready;
+  await MeshoptSimplifier.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
   const doc = await io.read(prepped);
   if (entry.unlit) {
@@ -125,7 +126,7 @@ async function build(name, entry, ktx2) {
   const size = b.textureSize ?? 1024;
   // Skinned characters keep their node tree (flatten/join would break the skeleton binding).
   const keepTree = !!entry.skinned;
-  await doc.transform(dedup(), prune({ keepAttributes: keepTree }), weld(), ...(keepTree ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
+  await doc.transform(dedup(), prune({ keepAttributes: keepTree }), weld(), ...(entry.simplify ? [simplify({ simplifier: MeshoptSimplifier, ratio: entry.simplify.ratio ?? 0, error: entry.simplify.error ?? 0.0005 })] : []), ...(keepTree ? [resample()] : [flatten(), join()]), ...(ktx2 ? [] : [textureCompress({ encoder: sharp, targetFormat: "webp", resize: [size, size], quality: 85 })]));
   mkdirSync(OUT, { recursive: true });
   const out = pjoin(OUT, `${name}.glb`);
   if (ktx2) {

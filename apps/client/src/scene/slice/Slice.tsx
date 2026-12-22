@@ -14,6 +14,7 @@ import { Chips } from "../table/Chips";
 import { fitTable, FRAMING } from "../../layout/framing";
 import { seatSpots } from "../../layout/layout";
 import { CasinoRoom } from "../room/CasinoRoom";
+import { Chandelier } from "../room/Chandelier";
 import { Mascot, type MascotLook } from "../characters/Mascot";
 import { Prop } from "../room/Prop";
 import { FLOOR_Y } from "../room/Room";
@@ -149,7 +150,8 @@ export default function SliceScene() {
           <Table />
           <CasinoRoom y={FLOOR_Y} />
         </Suspense>
-        <Lights />
+        <Lights pendant={false} />
+        <Chandelier />
         <Pieces />
         <Post focus={close ? 3 : 7} tone={ToneMappingMode.NEUTRAL} />
         <Stats />
