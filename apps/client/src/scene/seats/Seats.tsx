@@ -13,6 +13,7 @@ import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type Sea
 import { splitPot } from "../../shared/chips";
 import { fmt } from "../../shared/format";
 import { FONT, GLOW, PALETTE } from "../theme";
+import { PUCK, puckGeometry } from "../table/chipFeel";
 
 function TimerRing({ seat }: { seat: number }) {
   const ring = useRef<SVGCircleElement>(null);
@@ -176,26 +177,40 @@ function TurnMarker({ spots }: { spots: SeatSpot[] }) {
 function DealerButton({ spots }: { spots: SeatSpot[] }) {
   const group = useRef<THREE.Group>(null!);
   const button = useStage((s) => s.button);
+  const geometry = useMemo(puckGeometry, []);
   const tex = useMemo(() => {
+    // The top face: ivory with a brass inner ring and a bold "D". The face disc covers the middle
+    // (r − bevel) / r of the canvas (planar UVs, chipFeel.ts).
     const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const g = c.getContext("2d")!;
-    g.fillStyle = PALETTE.ivory;
-    g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = PALETTE.brass;
-    g.lineWidth = 8;
-    g.beginPath();
-    g.arc(64, 64, 52, 0, Math.PI * 2);
-    g.stroke();
-    g.fillStyle = PALETTE.ink;
-    g.font = `700 70px ${FONT.display}`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText("D", 64, 70);
+    c.width = c.height = 256;
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    const face = (128 * (PUCK.r - PUCK.bevel)) / PUCK.r;
+    const paint = () => {
+      const g = c.getContext("2d")!;
+      g.fillStyle = PALETTE.ivory;
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = PALETTE.brassLo;
+      g.lineWidth = 7;
+      g.beginPath();
+      g.arc(128, 128, face - 13, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = PALETTE.ink;
+      g.font = `700 128px ${FONT.display}`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("D", 128, 138);
+      t.needsUpdate = true;
+    };
+    paint();
+    document.fonts?.load(`700 128px "${FONT.displayFamily}"`).then(paint, () => {});
     return t;
   }, []);
+  useEffect(() => () => {
+    geometry.dispose();
+    tex.dispose();
+  }, [geometry, tex]);
   const target = button !== null && spots[button] ? spots[button].button : null;
   const hop = useRef({ t: 1, from: new THREE.Vector3(), to: new THREE.Vector3() });
   useEffect(() => {
@@ -219,11 +234,11 @@ function DealerButton({ spots }: { spots: SeatSpot[] }) {
   });
   return (
     <group ref={group} visible={false}>
-      <mesh castShadow position={[0, 0.008, 0]}>
-        <cylinderGeometry args={[0.045, 0.045, 0.016, 32]} />
-        <meshStandardMaterial attach="material-0" color={PALETTE.ivoryEdge} roughness={0.4} />
-        <meshStandardMaterial attach="material-1" map={tex} roughness={0.4} />
-        <meshStandardMaterial attach="material-2" color={PALETTE.ivoryEdge} roughness={0.4} />
+      {/* Thick brass-rimmed puck: brass band + bevel, ivory top (material groups from puckGeometry). */}
+      <mesh castShadow geometry={geometry}>
+        <meshStandardMaterial attach="material-0" color={PALETTE.brass} metalness={1} roughness={0.3} />
+        <meshStandardMaterial attach="material-1" map={tex} roughness={0.35} />
+        <meshStandardMaterial attach="material-2" color={PALETTE.brassLo} metalness={1} roughness={0.4} />
       </mesh>
     </group>
   );

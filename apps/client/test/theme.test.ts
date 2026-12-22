@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CHIP_COLORS, PALETTE, rgba } from "../src/scene/theme";
+import { CHIP_COLORS, CHIP_TRIM, PALETTE, rgba } from "../src/scene/theme";
 
 const SRC = join(__dirname, "..", "src");
 const css = readFileSync(join(SRC, "styles.css"), "utf8");
@@ -65,6 +65,12 @@ describe("theme", () => {
   it("chips have one colour per value and rgba() keeps the channels", () => {
     expect(CHIP_COLORS).toHaveLength(7);
     expect(new Set(CHIP_COLORS).size).toBe(7);
+    expect(CHIP_TRIM).toHaveLength(7);
+    // Spots and the value stand out from the chip and the inlay they sit on.
+    CHIP_TRIM.forEach((t, i) => {
+      expect(t.spot, `chip ${i} spot`).not.toBe(CHIP_COLORS[i]);
+      expect(t.value, `chip ${i} value`).not.toBe(t.inlay);
+    });
     expect(rgba("#D9A84E", 0.5)).toBe("rgba(217, 168, 78, 0.5)");
   });
 });

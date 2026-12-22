@@ -58,6 +58,19 @@ export const GLOW = {
 
 /** Chip colour per value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 export const CHIP_COLORS = [PALETTE.gold, PALETTE.chipPurple, PALETTE.ink, PALETTE.mintLo, PALETTE.chipBlue, PALETTE.coral, PALETTE.ivory];
+/**
+ * Per chip value (same order): edge-spot colour, inlay disc colour and the value's colour on the inlay.
+ * Light chips get dark spots; the 5k chip gets an ink inlay with gold numerals.
+ */
+export const CHIP_TRIM = [
+  { spot: PALETTE.ink, inlay: PALETTE.ink, value: PALETTE.gold },
+  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.chipPurple },
+  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.ink },
+  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.mintLo },
+  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.chipBlue },
+  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.coralLo },
+  { spot: PALETTE.chipBlue, inlay: PALETTE.ivory, value: PALETTE.chipBlue },
+];
 
 /** Suit colours on the cards: 2-colour deck, and the 4-colour option (diamonds blue, clubs green). */
 export const SUIT_COLORS = { red: PALETTE.coralLo, black: PALETTE.ink, blue: PALETTE.suitBlue, green: PALETTE.suitGreen };

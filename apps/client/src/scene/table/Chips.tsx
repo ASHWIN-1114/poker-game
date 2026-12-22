@@ -1,19 +1,19 @@
 // Every chip in one InstancedMesh (stacks, bets, the pot and chips in flight): one draw call.
-// The edge spots and face inlay are drawn procedurally in the shader, tinted per instance.
+// Bevelled clay chips (chipFeel.ts); the shader paints the edge spots, the inlay and the value (from one
+// small label atlas) per instance from its chip value (`aDenom`), in the CHIP_COLORS / CHIP_TRIM colours.
 // Piles at rest are built by chipBreakdown (shared/chips.ts), so they always add up to their label
 // exactly (plan 2.4). Chips in flight are only a gesture: a handful, whatever the amount.
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { useApp } from "../../state/store";
 import { useStage, type Stage } from "../../state/stage";
-import { chipBreakdown, splitPot } from "../../shared/chips";
+import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
-import { CHIP_COLORS } from "../theme";
+import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
+import { chipGeometry, chipLabel } from "./chipFeel";
 
-const COLORS = CHIP_COLORS.map((c) => new THREE.Color(c));
 const PILE_CAP = 1400;
 const FLIERS = 72;
 const COLUMN = 12;
@@ -21,52 +21,114 @@ const COLUMN = 12;
 /** The pot's piles: main pot first, then side pots, from the server's pot list. */
 const viewPots = () => useApp.getState().view?.hand?.pot.pots ?? [];
 
-function chipGeometry() {
-  const side = new THREE.CylinderGeometry(CHIP.r, CHIP.r, CHIP.h, 32, 1, true);
-  const top = new THREE.CircleGeometry(CHIP.r, 32);
-  top.rotateX(-Math.PI / 2);
-  top.translate(0, CHIP.h / 2, 0);
-  const bottom = new THREE.CircleGeometry(CHIP.r, 32);
-  bottom.rotateX(Math.PI / 2);
-  bottom.translate(0, -CHIP.h / 2, 0);
-  const part = (g: THREE.BufferGeometry, v: number) =>
-    g.setAttribute("aPart", new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(v), 1));
-  part(side, 0);
-  part(top, 1);
-  part(bottom, 1);
-  const g = mergeGeometries([side, top, bottom])!;
-  g.translate(0, CHIP.h / 2, 0); // rest on y = 0
+const N = PILE_CAP + FLIERS;
+const CELL = 128;
+
+/** The chip geometry, plus the per-instance chip value (index into CHIP_VALUES) the shader reads. */
+function chipMesh() {
+  const g = chipGeometry();
+  const denom = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);
+  denom.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute("aDenom", denom);
   return g;
 }
 
+/** One row of value labels, white on black (read as a mask), one CELL square per chip value. */
+function valueAtlas() {
+  const c = document.createElement("canvas");
+  c.width = CELL * CHIP_VALUES.length;
+  c.height = CELL;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  const paint = () => {
+    const g = c.getContext("2d")!;
+    g.fillStyle = "black"; // a mask, not a colour
+    g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "white";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    CHIP_VALUES.forEach((v, i) => {
+      const label = chipLabel(v);
+      let size = 74;
+      g.font = `700 ${size}px ${FONT.display}`;
+      const w = g.measureText(label).width;
+      if (w > CELL * 0.74) size *= (CELL * 0.74) / w; // "500" fits inside the round inlay
+      g.font = `700 ${size}px ${FONT.display}`;
+      g.fillText(label, i * CELL + CELL / 2, CELL / 2 + size * 0.06);
+    });
+    tex.needsUpdate = true;
+  };
+  paint();
+  document.fonts?.load(`700 74px "${FONT.displayFamily}"`).then(paint, () => {});
+  return tex;
+}
+
+const linear = (hexes: string[]) => hexes.map((h) => new THREE.Color(h));
+
 function chipMaterial() {
+  const atlas = valueAtlas();
   const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 });
+  m.userData.atlas = atlas;
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.uAtlas = { value: atlas };
+    sh.uniforms.uBody = { value: linear(CHIP_COLORS) };
+    sh.uniforms.uSpot = { value: linear(CHIP_TRIM.map((t) => t.spot)) };
+    sh.uniforms.uInlay = { value: linear(CHIP_TRIM.map((t) => t.inlay)) };
+    sh.uniforms.uValue = { value: linear(CHIP_TRIM.map((t) => t.value)) };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aPart;\nvarying float vPart;\nvarying vec2 vChipUv;")
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvPart = aPart;\nvChipUv = uv;");
+      .replace("#include <common>", "#include <common>\nattribute float aPart;\nattribute float aDenom;\nvarying float vPart;\nvarying float vDenom;\nvarying vec2 vChipUv;")
+      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvPart = aPart;\nvDenom = aDenom;\nvChipUv = uv;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vPart;\nvarying vec2 vChipUv;")
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying float vPart;
+        varying float vDenom;
+        varying vec2 vChipUv;
+        uniform sampler2D uAtlas;
+        uniform vec3 uBody[7];
+        uniform vec3 uSpot[7];
+        uniform vec3 uInlay[7];
+        uniform vec3 uValue[7];`,
+      )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        float chipInlay = 0.0;
         {
-          float mask = 0.0;
+          int d = int(vDenom + 0.5);
+          vec3 col = uBody[d];
           if (vPart < 0.5) {
-            // Edge spots: 6 cream blocks around the rim.
+            // 6 edge spots round the band and over the bevel.
             float f = fract(vChipUv.x * 6.0);
-            mask = smoothstep(0.0, 0.03, f) * (1.0 - smoothstep(0.3, 0.33, f));
+            float spot = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(0.28, 0.3, f));
+            col = mix(col, uSpot[d], spot);
+            // Clay grain: a faint ribbing round the edge.
+            col *= 0.96 + 0.04 * sin(vChipUv.x * 6.2831853 * 90.0);
           } else {
             vec2 p = vChipUv - 0.5;
-            float r = length(p) * 2.0;
+            float r = length(p) * 2.0; // 0 at the centre, 1 at the chip's rim
             float a = atan(p.y, p.x) / 6.2831853 + 0.5;
-            float dash = step(fract(a * 6.0), 0.32) * smoothstep(0.8, 0.82, r);
-            float ring = smoothstep(0.58, 0.6, r) * (1.0 - smoothstep(0.66, 0.68, r));
-            mask = max(dash, ring * 0.85);
-            diffuseColor.rgb *= mix(1.0, 1.08, step(r, 0.58));
+            // The edge spots carry on over the face's rim (+0.5 lines them up with the band's).
+            float f = fract(a * 6.0 + 0.5);
+            float dash = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(0.28, 0.3, f)) * smoothstep(0.78, 0.8, r);
+            col = mix(col, uSpot[d], dash);
+            // Inlay: a disc with a thin ring, the value in the middle.
+            float ring = smoothstep(0.585, 0.6, r) * (1.0 - smoothstep(0.65, 0.665, r));
+            col = mix(col, uSpot[d], ring * 0.9);
+            chipInlay = 1.0 - smoothstep(0.56, 0.575, r);
+            vec2 cell = clamp(p / 0.56 + 0.5, 0.0, 1.0);
+            float text = texture2D(uAtlas, vec2((float(d) + cell.x) / 7.0, cell.y)).r * chipInlay;
+            col = mix(col, uInlay[d], chipInlay);
+            col = mix(col, uValue[d], text);
           }
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.89, 0.8), mask);
+          diffuseColor.rgb *= col;
         }`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.38, chipInlay);",
       );
   };
   return m;
@@ -138,7 +200,7 @@ interface Flight {
 
 export function Chips({ spots }: Props) {
   const mesh = useRef<THREE.InstancedMesh>(null!);
-  const geometry = useMemo(chipGeometry, []);
+  const geometry = useMemo(chipMesh, []);
   const material = useMemo(chipMaterial, []);
   const state = useMemo(
     () => ({
@@ -156,6 +218,7 @@ export function Chips({ spots }: Props) {
 
   useEffect(() => () => {
     geometry.dispose();
+    (material.userData.atlas as THREE.Texture).dispose();
     material.dispose();
   }, [geometry, material]);
 
@@ -285,13 +348,14 @@ export function Chips({ spots }: Props) {
       }
     }
     const im = mesh.current;
+    const denoms = geometry.attributes.aDenom as THREE.InstancedBufferAttribute;
     let n = 0;
     for (const c of state.piles) {
       if (n >= PILE_CAP) break;
       tmp.q.setFromEuler(tmp.e.set(0, jitter(c.seed) * 3, 0));
       tmp.m.compose(c.pos, tmp.q, tmp.s.set(1, 1, 1));
       im.setMatrixAt(n, tmp.m);
-      im.setColorAt(n, COLORS[c.denom]);
+      denoms.setX(n, c.denom);
       n++;
     }
     for (const f of state.flights) {
@@ -299,17 +363,15 @@ export function Chips({ spots }: Props) {
       f.mover.update(now);
       tmp.m.compose(f.mover.pos, f.mover.quat, tmp.s.set(1, 1, 1));
       im.setMatrixAt(n, tmp.m);
-      im.setColorAt(n, COLORS[f.denom]);
+      denoms.setX(n, f.denom);
       n++;
     }
     im.count = n;
     im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    denoms.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={mesh} args={[geometry, material, PILE_CAP + FLIERS]} castShadow receiveShadow frustumCulled={false}>
-      <instancedBufferAttribute attach="instanceColor" args={[new Float32Array((PILE_CAP + FLIERS) * 3), 3]} />
-    </instancedMesh>
+    <instancedMesh ref={mesh} args={[geometry, material, N]} castShadow receiveShadow frustumCulled={false} />
   );
 }
