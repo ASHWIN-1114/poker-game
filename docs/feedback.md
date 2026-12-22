@@ -73,3 +73,10 @@ slice still to do. F15 closes when you approve the v4 slice (Y9).
 | F16 | "Pivot to a lean, super-polished 3D tabletop Texas Hold'em game: no characters/mascots, no character customization, no Blender assets. Crisp, tactile, juicy polish of top online card games: bold readable cards, chunky physical chips, smooth lighting, snappy animations, seamless UI" | S1–S15 | |
 
 F10, F11, F14 and F15 (characters, customization, rooms) are dropped with the pivot (decision 52); F3 (generic UI) moves to S8–S9.
+
+## 2026-12-23: step 1 (Table & Visual Overhaul) built
+
+Built for F3 (generic UI) and F16 in S1–S10: v5 "Midnight Felt" palette and fonts, code-built table, light and
+backdrop, new card faces and card feel, clay chips and brass puck, seat pods, action bar, panel kit and lobby;
+12 seats within the perf budget. **Waiting for you to see it (Y11)**: screenshots in `docs/shots/framing/`,
+then play a hand.

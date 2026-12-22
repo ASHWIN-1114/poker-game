@@ -9,8 +9,9 @@ import { CHIP } from "../../layout/layout";
 
 /** Bevel radius as a share of the chip's height. */
 const BEVEL = 0.28;
-const BEVEL_SEGS = 4;
-const AROUND = 40;
+const BEVEL_SEGS = 2;
+/** Segments round the chip (smooth normals do the rest): 24 still reads round at chip size and keeps a full pot under the triangle budget. */
+const AROUND = 24;
 
 /** The edge profile, bottom of the bevel → band → top of the bevel, resting on y = 0. */
 export function chipProfile(r: number, h: number, bevel = h * BEVEL): THREE.Vector2[] {
@@ -56,6 +57,14 @@ export function chipGeometry(r = CHIP.r, h = CHIP.h, bevel = h * BEVEL, groups =
   const g = mergeGeometries(parts, groups)!;
   parts.forEach((p) => p.dispose());
   return g;
+}
+
+/**
+ * What chips cast shadows with: a plain 10-sided prism just inside the chip. The real chip mesh casts no
+ * shadow, so a big pot costs ~36 triangles a chip in the shadow pass instead of the full bevelled mesh.
+ */
+export function chipShadowGeometry(r = CHIP.r, h = CHIP.h) {
+  return new THREE.CylinderGeometry(r * 0.96, r * 0.96, h, 10, 1).translate(0, h / 2, 0);
 }
 
 /** The dealer puck: thicker and wider than a chip, with a fuller bevel (brass rim, ivory top). */

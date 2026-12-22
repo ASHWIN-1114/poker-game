@@ -14,7 +14,7 @@ with every action landing with weight.
 2. **Physical pieces.** Everything has thickness, bevels, a soft contact shadow and a little gloss. No flat decals floating.
 3. **One light story.** One warm overhead key, soft falloff into darkness; brass and chip edges catch it.
 4. **Few colours, used loudly.** Dark neutrals + felt + brass; saturated colour only on chips, accents and buttons.
-5. **Motion has weight.** Anticipation, overshoot and settle on every move (springs/GSAP); nothing teleports.
+5. **Motion has weight.** Anticipation, overshoot and settle on every move (springs and tweens in `anim/`); nothing teleports.
 6. **All colours in one place:** `scene/theme.ts` + CSS variables (no literals in components).
 
 ## 3. Palette (tokens)
@@ -71,7 +71,7 @@ Generated environment (drei `Lightformer`s, rendered once) for brass and chip re
 Post: bloom on emissives only, vignette, AgX tone mapping. Depth of field goes too (it blurs far seats).
 
 ## 9. Packages
-No new dependency planned: R3F, drei (Lightformer, Instances), postprocessing and GSAP cover it. We add
+No new dependency planned: R3F, drei (Lightformer, Instances), postprocessing and our own `anim/` tweens cover it. We add
 one only if it measurably helps (e.g. `three-custom-shader-material` if the felt shader gets messy).
 
 ## 10. Performance budget (60 fps mid-range laptop, 12 seats)

@@ -48,7 +48,9 @@ Codes use `A–Z` and `2–9` only (no 0, 1, I, O), 4–8 characters. `?room=TES
 When to run which is in `docs/plan.md` "How much to test"; most changes need no browser at all.
 
 1. Start the servers (above). Each script sets `PORT` at the top (5173) and picks a fresh room code.
-2. Run with `browser_run_code_unsafe` and `filename: e2e/<script>`:
+2. Run with `browser_run_code_unsafe` and `filename: e2e/<script>`. Without the MCP tool: a small Node
+   runner that `eval`s the script's `async (page) => …` with `chromium.launch({ executablePath })` from a cached
+   npx Playwright works the same (run from the repo root so paths resolve):
    - `shots.mcp.js`: `MODE = 'quick'` (8/12 players × 1280×720, 1920×1080) or `'full'` (3/8/12 × five
      sizes), into `docs/shots/framing/`. Reports overlaps, timeouts and console errors per shot.
    - `sidepots.mcp.js`: forces side pots with short-stacked bots; checks pills add up and don't overlap,
@@ -105,7 +107,6 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
 | `scene/backdrop/` | `Backdrop.tsx` (screen gradient, floor shadow pool, light cone, dust motes; blob shadows under piles) + `backdropMath.ts` (pure, tested) |
 | `scene/theme.ts` | Look v5 palette, glow colours, chip/suit colours, fonts, `rgba()`; CSS `:root` mirrors it (`theme.test.ts` enforces it, no literals elsewhere) |
-| `scene/StaticMerge.tsx` | Merge static meshes per material (fewer draw calls) |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |
 | `scene/table/` | `Table.tsx` + `tableGeometry.ts` (swept profiles, 4 draws), `Cards.tsx` + `cardAtlas.ts` + `cardFeel.ts` (one InstancedMesh, canvas atlas; card slab geometry + hero hover maths, pure), `Chips.tsx` + `chipFeel.ts` (one InstancedMesh: piles, bets, pots, flights; bevelled chip + dealer puck geometry, pure; value label atlas), `HeroHand.tsx` (your cards in their own pass: hover lift/tilt/sheen, soft shadow) |
 | `scene/seats/Seats.tsx` | Nameplate badges (accent colour, timer ring, status), bet and pot labels, turn marker, dealer button. No bodies |

@@ -22,7 +22,7 @@ async (page) => {
     const pg = await ctx.newPage();
     await pg.addInitScript((prof) => localStorage.setItem('vr:profile', JSON.stringify(prof)), p);
     await pg.goto(URL);
-    await pg.waitForSelector('.topbar', { timeout: 20000 });
+    await pg.waitForSelector('.topbar', { timeout: 60000 }); // slow under SwiftShader while other tabs render
     await pg.waitForTimeout(1500);
     // Take the first free seat button that is on screen.
     const btns = pg.locator('.sit-btn');

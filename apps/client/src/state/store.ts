@@ -173,5 +173,3 @@ function handle(msg: ServerMsg) {
 
 /** Server time now, in ms. */
 export const serverNow = () => Date.now() + useApp.getState().clockOffset;
-
-export const myMember = (v: RoomView | null) => (v && v.you ? v.members.find((m) => m.id === v.you) ?? null : null);

@@ -1,6 +1,6 @@
 ---
 name: threejs-geometry
-description: Use ONLY when editing InstancedMesh, StaticMerge.tsx, Cards.tsx, Chips.tsx, or procedural meshes in apps/client/src/scene/. Do NOT use for HUD, engine, server, or audio.
+description: Use ONLY when editing InstancedMesh, Cards.tsx, Chips.tsx, or procedural meshes in apps/client/src/scene/. Do NOT use for HUD, engine, server, or audio.
 ---
 
 # Three.js Geometry

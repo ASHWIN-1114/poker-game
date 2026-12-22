@@ -3,7 +3,21 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { CHIP } from "../src/layout/layout";
 import { CHIP_VALUES } from "../src/shared/chips";
-import { chipGeometry, chipLabel, PUCK, puckGeometry } from "../src/scene/table/chipFeel";
+import { chipGeometry, chipLabel, chipShadowGeometry, PUCK, puckGeometry } from "../src/scene/table/chipFeel";
+
+describe("chip shadow stand-in", () => {
+  it("sits inside the chip's box on y = 0 and stays far cheaper than the chip", () => {
+    const s = chipShadowGeometry();
+    s.computeBoundingBox();
+    const b = s.boundingBox!;
+    expect(b.min.y).toBeCloseTo(0, 7);
+    expect(b.max.y).toBeCloseTo(CHIP.h, 7);
+    expect(b.max.x).toBeLessThan(CHIP.r);
+    const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    expect(tris(s)).toBeLessThanOrEqual(40);
+    expect(tris(chipGeometry())).toBeLessThanOrEqual(300);
+  });
+});
 
 describe("chip geometry", () => {
   const g = chipGeometry();

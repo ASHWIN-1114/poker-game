@@ -49,7 +49,6 @@ export const PALETTE = {
   heroLight: "#FFE7C4",
 } as const;
 
-export type PaletteKey = keyof typeof PALETTE;
 
 /** Chip colour per value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 export const CHIP_COLORS = [PALETTE.gold, PALETTE.chipPurple, PALETTE.ink, PALETTE.mintLo, PALETTE.chipBlue, PALETTE.coral, PALETTE.ivory];

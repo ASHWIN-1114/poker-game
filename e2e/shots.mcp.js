@@ -112,7 +112,8 @@ async (page) => {
       await pg.screenshot({ path: `${name}-hand.jpg`, type: 'jpeg', quality: 72 });
       const issues = await measure(pg);
       const banner = await until(pg, async () => (await pg.locator('.banner').count()) > 0, 45000);
-      await pg.waitForTimeout(500);
+      // Let the banner's entrance finish (it can start late when frames are slow), then shoot.
+      await pg.waitForFunction(() => +getComputedStyle(document.querySelector('.banner') ?? document.body).opacity > 0.95, null, { timeout: 2000, polling: 50 }).catch(() => {});
       await pg.screenshot({ path: `${name}-result.jpg`, type: 'jpeg', quality: 72 });
       issues.push(...(await measure(pg)));
       log.push(`${players}p ${w}x${h}: hand ${board ? 'ok' : 'timeout'}, result ${banner ? 'ok' : 'timeout'}` + (issues.length ? `; LAYOUT: ${[...new Set(issues)].join(', ')}` : '; layout ok'));

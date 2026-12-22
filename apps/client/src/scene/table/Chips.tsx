@@ -12,7 +12,7 @@ import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
 import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
-import { chipGeometry, chipLabel } from "./chipFeel";
+import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
 
 const PILE_CAP = 1400;
 const FLIERS = 72;
@@ -202,6 +202,10 @@ export function Chips({ spots }: Props) {
   const mesh = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(chipMesh, []);
   const material = useMemo(chipMaterial, []);
+  // Shadow stand-in: shares the chips' instance matrices, draws nothing on screen, casts their shadows.
+  const shadow = useRef<THREE.InstancedMesh>(null!);
+  const shadowGeo = useMemo(chipShadowGeometry, []);
+  const shadowMat = useMemo(() => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), []);
   const state = useMemo(
     () => ({
       shown: new Map<string, number>(),
@@ -218,9 +222,15 @@ export function Chips({ spots }: Props) {
 
   useEffect(() => () => {
     geometry.dispose();
+    shadowGeo.dispose();
+    shadowMat.dispose();
     (material.userData.atlas as THREE.Texture).dispose();
     material.dispose();
-  }, [geometry, material]);
+  }, [geometry, material, shadowGeo, shadowMat]);
+
+  useEffect(() => {
+    shadow.current.instanceMatrix = mesh.current.instanceMatrix;
+  }, []);
 
   useEffect(() => {
     const potSpec: PileSpec = { origin: POT_SPOT, tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) };
@@ -367,11 +377,15 @@ export function Chips({ spots }: Props) {
       n++;
     }
     im.count = n;
+    shadow.current.count = n;
     im.instanceMatrix.needsUpdate = true;
     denoms.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={mesh} args={[geometry, material, N]} castShadow receiveShadow frustumCulled={false} />
+    <>
+      <instancedMesh ref={mesh} args={[geometry, material, N]} receiveShadow frustumCulled={false} />
+      <instancedMesh ref={shadow} args={[shadowGeo, shadowMat, N]} castShadow frustumCulled={false} />
+    </>
   );
 }
