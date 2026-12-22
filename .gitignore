@@ -9,4 +9,3 @@ playwright-report/
 .playwright-mcp/
 .wrangler-dev.log
 .vite-dev.log
-tools/assets/.cache/

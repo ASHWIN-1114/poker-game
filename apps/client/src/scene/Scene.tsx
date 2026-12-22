@@ -13,14 +13,12 @@ import { Fx } from "./fx/Fx";
 import { HeroHand } from "./table/HeroHand";
 import { fitTable, FRAMING, type Framing } from "../layout/framing";
 import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
-import { Room } from "./room/Room";
-import { Seats } from "./characters/Seats";
+import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
 
 const DEG = Math.PI / 180;
 
-/** `pendant={false}`: the caller draws its own light fitting (the v4 slice hangs `room/Chandelier`). */
-export function Lights({ pendant = true }: { pendant?: boolean }) {
+function Lights() {
   const spot = useRef<THREE.SpotLight>(null!);
   useEffect(() => {
     spot.current.target.position.set(0, 0, 0);
@@ -44,11 +42,11 @@ export function Lights({ pendant = true }: { pendant?: boolean }) {
         shadow-camera-near={1}
         shadow-camera-far={4}
       />
-      {/* Soft fill so faces and the room never go black */}
+      {/* Soft fill so the rail and the backdrop never go black */}
       <hemisphereLight args={["#F3D9B8", "#4E3036", 0.35]} />
-      {/* Cool rim from the back bar to separate characters from the background */}
+      {/* Cool rim from behind to separate the table from the background */}
       <directionalLight position={[0, 2.2, -4]} intensity={0.5} color="#A9BCDB" />
-      {pendant && <Pendant />}
+      <Pendant />
     </>
   );
 }
@@ -150,7 +148,7 @@ function CameraRig({ home }: { home: Framing }) {
   );
 }
 
-export function PerfMeter() {
+function PerfMeter() {
   const { gl } = useThree();
   const el = useMemo(() => {
     const d = document.createElement("div");
@@ -199,14 +197,14 @@ function TablePieces() {
   );
 }
 
-/** Post-processing; `tone` defaults to AgX (the game). The v3 slice uses Neutral, which keeps saturated colours. */
-export function Post({ focus, tone = ToneMappingMode.AGX }: { focus: number; tone?: ToneMappingMode }) {
+/** Post-processing, AgX tone mapping. */
+function Post({ focus }: { focus: number }) {
   return (
     <EffectComposer multisampling={4}>
       <DepthOfField focusDistance={focus} focusRange={3.4} bokehScale={2.2} />
       <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.55} mipmapBlur />
       <Vignette offset={0.32} darkness={0.5} />
-      <ToneMapping mode={tone} />
+      <ToneMapping mode={ToneMappingMode.AGX} />
     </EffectComposer>
   );
 }
@@ -227,7 +225,6 @@ export const TableScene = memo(function TableScene() {
       <color attach="background" args={["#2A1C1E"]} />
       <Suspense fallback={null}>
         <Environment files="/assets/env/billiard_hall_1k.hdr" environmentIntensity={0.32} />
-        <Room />
         <Table />
       </Suspense>
       <Lights />

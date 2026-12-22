@@ -11,7 +11,7 @@ technical plan. **Not the control file**: progress, the current task and the ord
   bad beat, the bluff with 7-2, the guy who folded a full house. The game must
   *notice* these moments and replay them.
 - **Faces at the table.** The fun is watching reactions: the tank, the slow roll,
-  the sigh. We have no faces yet, so avatars, emotes and timing must carry it.
+  the sigh. There are no characters, so nameplates, cards, chips, emotes and timing must carry it.
 - **Ritual and rhythm.** Shuffle, deal, the riffle of chips, "your turn, Dave".
   A steady rhythm, with tension slowing it down at the big moments.
 - **Banter and grudges.** Rivalries build over a night and over months. "You
@@ -25,7 +25,7 @@ technical plan. **Not the control file**: progress, the current task and the ord
 | Balatro | Numbers that *feel* big: shake, scale pops and rising pitch as values climb | Pot total counts up with ticking pitch; all-in amounts thump |
 | Hearthstone | Physical objects with weight; big cards get bigger entrances; idle toys on the board | Cards have heft and wobble; premium hands get a legendary-style reveal; poke-able table toys |
 | Overcooked | Readable chaos; bold silhouettes; whose-turn clarity under pressure | Active seat is unmistakable from across the table; timer gets frantic |
-| Fall Guys | Lovable characters; failure is funny | Characters act out busts and folds (a slump, a toss of the cards); folding is a comedic beat, not a punishment |
+| Fall Guys | Failure is funny | Busts and folds get a playful beat (cards tossed, nameplate wobbles); folding is a comedic beat, not a punishment |
 | Clash Royale | A tiny emote set that says everything; taunts that are cheeky not toxic | 8 quick emotes plus throwables, one keypress each |
 
 ### Rules of juice
@@ -50,19 +50,19 @@ technical plan. **Not the control file**: progress, the current task and the ord
 | Blinds post | Chips hop from stacks to the line | Light clicks | – | Fast, unobtrusive |
 | Deal hole cards | Cards flick out in an arc, spin and land with squash | Slap per card, rising pitch | – | Your cards flip up with a little lift |
 | Peek at own cards | Cards tilt up toward you; hold to peek (optional "squeeze") | Paper slide | Slight lean in | Squeeze mode for big pots |
-| Check | Knuckle-rap on the felt, ripple ring | Two knocks | – | Avatar taps |
+| Check | Knuckle-rap on the felt, ripple ring | Two knocks | – | Nameplate pulses |
 | Bet / call | Chips slide from stack to line, stack topples into place | Chip clatter that grows with size | – | Amount pops above, counts up |
 | Raise | Chips *slam*, short bounce of nearby cards | Heavier clack + whoosh | Tiny push toward raiser | Raise-size label flashes |
 | All-in | Wind-up, whole stack shoves; table rumble, light flare | Bass thump + crowd "ooh" | Push in on the shover | Music layer kicks in; "ALL IN" stamp |
-| Fold | Cards flick away, tumble, fade; avatar shrugs | Flick | – | Comedic but quick |
+| Fold | Cards flick away, tumble, fade; nameplate dims | Flick | – | Comedic but quick |
 | Flop | Three cards fan out face-down, then flip one by one | Tick, tick, tick | Small dolly to board | – |
 | Turn | Single card with a pause before the flip | Drum roll (short) | Push | – |
 | River | Slowest reveal; rim-light sweep; optional squeeze if all-in | Drum roll + hit | Push + slight tilt | Hearts beat in big pots |
 | Showdown | Cards flip in turn order; best hand rises and glows | Sting per rank (pair < quads) | Cut to winner | Hand-name banner with tier styling |
 | Win pot | Chips burst and stream to the winner; coins jingle up | Cascade + "cha-ching" scaled to size | Hold on winner | Stack grows with overshoot |
 | Split pot | Pot cracks in half and slides to both | Two cascades | Two-shot | Odd chip gets a cheeky "+1" |
-| Bad beat | Board card that cracked them glows red; loser's avatar melts | Sad trombone (toggle) | Linger on loser 0.5 s | Logged as a highlight |
-| Bust out | Avatar flops, ghost-floats to rail | Deflate | – | "Busted by X" plaque; rebuy prompt |
+| Bad beat | Board card that cracked them glows red; loser's nameplate cracks | Sad trombone (toggle) | Linger on loser 0.5 s | Logged as a highlight |
+| Bust out | Nameplate greys and slides out | Deflate | – | "Busted by X" plaque; rebuy prompt |
 | Your turn | Seat ring pulses, action bar slides up | Soft chime | – | Optional tab title + browser notification |
 | Timer low | Ring turns red and shakes, ticking speeds up | Ticking | – | Last 5 s audible to everyone |
 
@@ -70,9 +70,8 @@ technical plan. **Not the control file**: progress, the current task and the ord
 
 ## 2. Art direction
 
-The look lives in [art-direction.md](art-direction.md): v2 "The Velvet Room, after hours", a cozy casino card
-room with modelled, stylized characters. Earlier options (Toybox / Prime Time / Lantern Tavern, then the
-tabletop A/B/C look test) were dropped.
+The look lives in [art-direction.md](art-direction.md): v5 "Midnight Felt", a premium tabletop (table, cards,
+chips, light, HUD; no characters or room, decision 52). Earlier looks (v1–v4, with characters) were dropped.
 
 ---
 
@@ -83,10 +82,10 @@ Fun: 1–5. Effort: S (≤1 day), M (2–4 days), L (a week+). **v1** = in versi
 ### Social and reactions
 | Feature | Fun | Effort | v1 |
 |---|---|---|---|
-| Quick emotes (8, number keys) with avatar animation | 5 | S | ✅ |
+| Quick emotes (8, number keys) popping from the nameplate | 5 | S | ✅ |
 | Throwables: tomato, rose, chip, confetti, rubber duck, arc to a target seat | 5 | M | ✅ |
 | Chat speech bubbles over seats | 4 | S | ✅ |
-| "Tank" indicator: avatar visibly sweats when someone takes long | 4 | S | ✅ |
+| "Tank" indicator: nameplate visibly sweats when someone takes long | 4 | S | ✅ |
 | Show one card / show both after winning uncalled | 4 | S | ✅ |
 | "Rabbit hunt": reveal the cards that would have come | 4 | S | ✅ |
 | Nicknames and titles earned from stats ("The Rock", "Calling Station") | 5 | M | ✅ |
@@ -113,7 +112,7 @@ Fun: 1–5. Effort: S (≤1 day), M (2–4 days), L (a week+). **v1** = in versi
 | Nemesis tag: the player who's taken the most from you | 5 | S | ✅ |
 | Hand history browser with replays | 4 | M | ✅ |
 | Crew leaderboard and season standings | 4 | M | |
-| Cosmetic unlocks from milestones (card backs, chip sets, hats) | 4 | L | |
+| Cosmetic unlocks from milestones (card backs, chip sets, felts) | 4 | L | |
 | Achievements ("Win with 7-2", "Flopped quads") | 4 | M | |
 
 ### Home-game rule spice (pure poker, host toggles)

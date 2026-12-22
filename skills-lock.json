@@ -7,13 +7,6 @@
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
     },
-    "threejs-asset-pipeline": {
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
-      "computedHash": "9187f3f4ccb4961ed13a903a351e8acc84fd3a8fb270d303b38d88f951f4797e",
-      "skillPath": "skills/threejs-asset-pipeline/SKILL.md",
-      "source": "CloudAI-X/threejs-skills",
-      "sourceType": "github"
-    },
     "threejs-fundamentals": {
       "commit": "0e181866f095b5f06d005133876e926515390d95",
       "computedHash": "268a79c9d3f35bd7deffc65293f4bd1bcc141b496c69b0f67e9886fc28def4b2",

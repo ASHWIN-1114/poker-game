@@ -43,8 +43,8 @@ function TopBar() {
       </span>
       <SoundMenu />
       <SeatMenu />
-      <button className="btn ghost" onClick={() => useUi.getState().set({ creatorOpen: true })}>
-        Character
+      <button className="btn ghost" onClick={() => useUi.getState().set({ profileOpen: true })}>
+        Profile
       </button>
       {view.ledger && (
         <button className="btn ghost" onClick={() => useUi.getState().set({ ledgerOpen: !useUi.getState().ledgerOpen, hostOpen: false })}>

@@ -1,6 +1,6 @@
 ---
 name: threejs-lighting
-description: Use ONLY when modifying lights, shadows, HDR environments, or tone-mapping in apps/client/src/scene/Scene.tsx or Room.tsx. Do NOT use for HUD, engine, server, or audio.
+description: Use ONLY when modifying lights, shadows, HDR environments, or tone-mapping in apps/client/src/scene/Scene.tsx or scene/table/. Do NOT use for HUD, engine, server, or audio.
 ---
 
 # Three.js Lighting

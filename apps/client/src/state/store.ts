@@ -1,7 +1,7 @@
 // App state: who I am, the room connection and the latest authoritative view from the server.
 // The animated table state lives in `stage.ts`; the director moves it toward this view.
 import { create } from "zustand";
-import { PRESETS, type Avatar, type ClientMsg, type RoomEvent, type RoomView, type ServerMsg } from "@poker/protocol";
+import { randomAvatar, type Avatar, type ClientMsg, type RoomEvent, type RoomView, type ServerMsg } from "@poker/protocol";
 import { RoomConnection, type ConnStatus } from "../net/connection";
 
 export interface Profile {
@@ -101,7 +101,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   enterRoom(code) {
-    const profile = get().profile ?? { name: "Player", avatar: PRESETS[0].avatar };
+    const profile = get().profile ?? { name: "Player", avatar: randomAvatar() };
     conn?.close();
     set({ code, view: null, you: null, chat: [], joinError: null });
     conn = new RoomConnection(code, profile, {

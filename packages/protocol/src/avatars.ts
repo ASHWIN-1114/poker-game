@@ -1,4 +1,4 @@
-// Character presets and random generation, shared by the creator UI and server bots.
+// Hidden avatar presets and random generation (server bots; the client shows only accentColor, decision 52).
 import { ACCESSORY, BODY, BROWS, EXTRAS, EYES, HAIR, HAT, HEAD, MOUTH, OUTFIT, SKIN_TONES, type Avatar } from "./index";
 
 export const HAIR_COLORS = ["#1F1A17", "#3B2A1E", "#6A4A2E", "#A7713F", "#D8B26E", "#B44A2A", "#9A9A9A", "#E9E2D6", "#6E4E8C", "#2E6B5A"];

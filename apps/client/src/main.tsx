@@ -1,12 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./styles.css";
 import { startDirector } from "./director/director";
-import { stageSlice } from "./director/slice";
 import { Hud } from "./hud/Hud";
-import { Creator } from "./lobby/Creator";
+import { Profile } from "./lobby/Profile";
 import { Home } from "./lobby/Home";
 import { goHome } from "./shared/nav";
 import { TableScene } from "./scene/Scene";
@@ -26,7 +25,7 @@ function App() {
   const code = useApp((s) => s.code);
   const status = useApp((s) => s.status);
   const joinError = useApp((s) => s.joinError);
-  const creatorOpen = useUi((s) => s.creatorOpen);
+  const profileOpen = useUi((s) => s.profileOpen);
 
   useEffect(() => {
     const on = () => setRoom(roomFromUrl());
@@ -39,17 +38,17 @@ function App() {
     if (!room && code) useApp.getState().leaveRoom();
   }, [room, profile, code]);
 
-  if (!profile || creatorOpen || joinError) {
+  if (!profile || profileOpen || joinError) {
     return (
-      <Creator
+      <Profile
         initial={profile}
         error={joinError}
-        submitLabel={room ? "Take me to the table" : "Save character"}
+        submitLabel={room ? "Take me to the table" : "Save"}
         onSubmit={(p) => {
           useApp.getState().setProfile(p);
-          useUi.getState().set({ creatorOpen: false });
+          useUi.getState().set({ profileOpen: false });
         }}
-        onCancel={profile && !joinError ? () => useUi.getState().set({ creatorOpen: false }) : undefined}
+        onCancel={profile && !joinError ? () => useUi.getState().set({ profileOpen: false }) : undefined}
       />
     );
   }
@@ -74,17 +73,4 @@ function App() {
   );
 }
 
-// The vertical slice (plan 1.6): a fixed table moment for judging the look, no room or server.
-const SliceScene = lazy(() => import("./scene/slice/Slice"));
-const slice = new URLSearchParams(location.search).has("slice");
-if (slice) stageSlice();
-
-createRoot(document.getElementById("root")!).render(
-  slice ? (
-    <Suspense fallback={null}>
-      <SliceScene />
-    </Suspense>
-  ) : (
-    <App />
-  ),
-);
+createRoot(document.getElementById("root")!).render(<App />);

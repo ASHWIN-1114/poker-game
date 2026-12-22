@@ -40,8 +40,8 @@ export function Home() {
         {profile && (
           <p className="muted small">
             Playing as <b>{profile.name}</b> ·{" "}
-            <button className="link" onClick={() => useUi.getState().set({ creatorOpen: true })}>
-              change character
+            <button className="link" onClick={() => useUi.getState().set({ profileOpen: true })}>
+              edit profile
             </button>
           </p>
         )}

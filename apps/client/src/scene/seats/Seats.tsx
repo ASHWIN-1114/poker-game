@@ -1,72 +1,17 @@
-// Everything that belongs to a seat: the character (or an empty chair), the floating badge,
-// the bet label, plus the shared turn marker, dealer button and pot label.
-import { useEffect, useMemo, useRef } from "react";
+// Everything that belongs to a seat: the floating nameplate badge (timer ring, stack, status) and
+// the bet label, plus the shared turn marker, dealer button and pot label. No 3D bodies (decision 52).
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Label } from "../Label";
 import * as THREE from "three";
-import { avatarKey, type MemberView } from "@poker/protocol";
 import { serverNow, useApp } from "../../state/store";
-import { useStage, type Mood } from "../../state/stage";
+import { useStage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { CountUp } from "../../shared/CountUp";
-import { Character } from "./Character";
 import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
 import { fmt } from "../../shared/format";
-
-interface MoodState {
-  mood: Mood;
-  at: number;
-  folded: boolean;
-  thinking: boolean;
-  away: boolean;
-  look: THREE.Vector3 | null;
-}
-
-function SeatOccupant({ spot, member, spots }: { spot: SeatSpot; member: MemberView; spots: SeatSpot[] }) {
-  const moodRef = useRef<MoodState>({ mood: "idle", at: 0, folded: false, thinking: false, away: false, look: null });
-  useEffect(() => {
-    const fromStage = () => {
-      const s = useStage.getState().seats[spot.seat];
-      moodRef.current.mood = s.mood;
-      moodRef.current.at = s.moodAt;
-      moodRef.current.folded = s.inHand && s.folded;
-    };
-    const fromView = () => {
-      const v = useApp.getState().view;
-      const m = v?.members.find((x) => x.id === member.id);
-      const turn = v?.turn?.seat ?? null;
-      moodRef.current.thinking = turn === spot.seat;
-      moodRef.current.away = !!m && (!m.connected || m.sittingOut);
-      moodRef.current.look = turn !== null && turn !== spot.seat && spots[turn] ? spots[turn].character : null;
-    };
-    fromStage();
-    fromView();
-    const a = useStage.subscribe(fromStage);
-    const b = useApp.subscribe(fromView);
-    return () => {
-      a();
-      b();
-    };
-  }, [spot, member.id, spots]);
-  return (
-    <group position={spot.character} rotation={[0, spot.yaw + Math.PI, 0]} scale={0.9}>
-      <Character avatar={member.avatar} moodRef={moodRef} seed={spot.seat} />
-    </group>
-  );
-}
-
-function EmptyChair({ spot }: { spot: SeatSpot }) {
-  return (
-    <group position={spot.character} rotation={[0, spot.yaw + Math.PI, 0]}>
-      <mesh position={[0, 0.2, -0.2]} castShadow scale={[0.38, 0.26, 0.07]}>
-        <capsuleGeometry args={[0.5, 1, 6, 12]} />
-        <meshStandardMaterial color="#5C2522" roughness={0.6} />
-      </mesh>
-    </group>
-  );
-}
 
 function TimerRing({ seat }: { seat: number }) {
   const ring = useRef<SVGCircleElement>(null);
@@ -132,7 +77,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
   return (
     <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
-      <div className={`badge${toAct ? " acting" : ""}${st.folded && st.inHand ? " folded" : ""}${won ? " won" : ""}${mine ? " mine" : ""}`} key={won}>
+      <div className={`badge${toAct ? " acting" : ""}${st.folded && st.inHand ? " folded" : ""}${won ? " won" : ""}${mine ? " mine" : ""}`} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
         <TimerRing seat={seat} />
         <div className="badge-name">
           {member.isHost && <span className="crown" title="Host">♛</span>}
@@ -284,35 +229,14 @@ function DealerButton({ spots }: { spots: SeatSpot[] }) {
 }
 
 export function Seats({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null }) {
-  const seatsKey = useApp((s) =>
-    (s.view?.seats ?? [])
-      .map((id) => {
-        const m = id ? s.view!.members.find((x) => x.id === id) : null;
-        return m ? `${m.id}:${avatarKey(m.avatar)}` : "-";
-      })
-      .join(","),
-  );
-  const members = useMemo(() => {
-    const v = useApp.getState().view;
-    return spots.map((sp) => {
-      const id = v?.seats[sp.seat];
-      return id ? v!.members.find((m) => m.id === id) ?? null : null;
-    });
-  }, [seatsKey, spots]);
-
   return (
     <group>
-      {spots.map((spot) => {
-        const m = members[spot.seat];
-        return (
-          <group key={spot.seat}>
-            {/* The seat at the bottom (t = 0) is where the camera sits: no body there, just the badge. */}
-            {spot.t !== 0 && (m ? <SeatOccupant key={m.id + avatarKey(m.avatar)} spot={spot} member={m} spots={spots} /> : <EmptyChair spot={spot} />)}
-            <Badge spot={spot} mine={spot.seat === mySeat} />
-            <BetLabel spot={spot} />
-          </group>
-        );
-      })}
+      {spots.map((spot) => (
+        <group key={spot.seat}>
+          <Badge spot={spot} mine={spot.seat === mySeat} />
+          <BetLabel spot={spot} />
+        </group>
+      ))}
       <PotLabel />
       <TurnMarker spots={spots} />
       <DealerButton spots={spots} />

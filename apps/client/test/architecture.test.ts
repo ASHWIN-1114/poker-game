@@ -13,13 +13,13 @@ const ALLOWED: Record<string, string[]> = {
   shared: [],
   audio: [],
   net: [],
-  anim: [], // pure motion maths (springs, tweens)
+  anim: [], // pure motion maths (tweens, easing)
   layout: [], // pure table geometry + camera fit
   state: ["net", "shared"],
   director: ["state", "audio", "shared"],
   scene: ["state", "audio", "shared", "anim", "layout"],
   hud: ["state", "audio", "shared", "layout"],
-  lobby: ["state", "audio", "shared", "scene"], // the character creator previews scene/characters/Character
+  lobby: ["state", "audio", "shared"],
 };
 /** Folders that must stay free of React and three.js (pure logic). */
 const PURE = ["director", "shared/format.ts", "shared/nav.ts", "shared/emotes.ts", "shared/chips.ts", "audio/mixer.ts"];
