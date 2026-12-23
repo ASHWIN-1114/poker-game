@@ -1649,6 +1649,15 @@ kbd {
 .toast.error {
   color: var(--coral-text);
 }
+.toast.hint {
+  max-width: 340px;
+  color: var(--gold-hi);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--gold-rgb) / 0.55), 0 10px 24px -6px rgb(var(--shade-rgb) / 0.6);
+}
+.toast.hint::before {
+  background: var(--gold);
+  box-shadow: 0 0 10px rgb(var(--gold-rgb) / 0.8);
+}
 .toast.error::before {
   background: var(--coral);
   box-shadow: 0 0 8px rgb(var(--coral-rgb) / 0.7);
@@ -2437,4 +2446,47 @@ kbd {
 .reduce-motion .notice .sit-down,
 .reduce-motion .brand:hover .brand-mark {
   animation: none;
+}
+
+/* P.1 loading veil: covers the first frames while shaders compile, then fades. */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(ellipse at 50% 45%, var(--void-warm), var(--void) 70%);
+  transition: opacity 0.45s ease;
+}
+.loading.out {
+  opacity: 0;
+  pointer-events: none;
+}
+.loading-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--display);
+  font-size: 54px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  -webkit-text-stroke: 5px var(--shade);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--shade), 0 0 18px rgb(var(--gold-rgb) / 0.25);
+  rotate: -3deg;
+}
+.loading-text {
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--ivory-edge);
+  letter-spacing: 0.04em;
+}
+
+/* P.5 keyboard play: every control shows where focus is (zero specificity, so a control's own focus style wins). */
+:where(button, a, summary, input[type="checkbox"], input[type="radio"], [tabindex]):focus-visible {
+  outline: 3px solid rgb(var(--gold-rgb) / 0.8);
+  outline-offset: 2px;
 }

@@ -16,6 +16,8 @@ interface UiState {
   profileOpen: boolean;
   /** Screen y (px) of the result banner's lower edge: just above the board (layout/framing.ts bannerBottom). */
   bannerY: number | null;
+  /** P.1: shaders compiled and textures uploaded; the loading veil lifts. */
+  sceneReady: boolean;
   /** Pre-action chosen while waiting for your turn. */
   preAction: "checkFold" | "callAny" | null;
   /** 4-colour deck (diamonds blue, clubs green); saved on this device. */
@@ -36,6 +38,7 @@ export const useUi = create<UiState>((set) => ({
   profileOpen: false,
   bannerY: null,
   preAction: null,
+  sceneReady: false,
   fourColor: storage?.getItem(FOUR_COLOR_KEY) === "1",
   setFourColor: (on) => {
     storage?.setItem(FOUR_COLOR_KEY, on ? "1" : "0");

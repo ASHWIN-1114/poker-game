@@ -233,6 +233,7 @@ export type RoomEvent =
   | { type: "handStart"; handNo: number }
   | { type: "joined"; id: string; name: string }
   | { type: "left"; id: string; name: string }
+  | { type: "host"; id: string; name: string }
   | { type: "sat"; id: string; seat: number }
   | { type: "stood"; id: string; seat: number }
   | { type: "timeout"; seat: number }

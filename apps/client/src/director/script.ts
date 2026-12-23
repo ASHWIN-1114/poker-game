@@ -309,6 +309,9 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     case "left":
       yield { kind: "toast", text: `${ev.name} left`, quiet: true };
       return;
+    case "host":
+      yield { kind: "toast", text: `${ev.name} is the host now`, quiet: true };
+      return;
     default:
       return;
   }

@@ -11,14 +11,14 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | | |
 |---|---|
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
-| **Current task** | **S16**: loading screen, first-time hints, accessibility, host recovery |
-| **State** | Step 2 done: full `shots.mcp.js` 15/15 layout ok, `multitab.mcp.js` 2 hands ok, 389 tests, typecheck pass. Look and feel approved by you (Y12) |
-| **Next action** | S16, top to bottom: prewarm + loading screen (`main.tsx`, `scene/Scene.tsx`), first-time hints, keyboard play / 4-colour deck / contrast (`hud/`), host recovery (server + test) |
+| **Current task** | **S17**: Playwright port of `multitab` |
+| **State** | S16 done: loading veil + shader prewarm, first-time hints, 4-colour in ⚙ menu, focus ring, host handover after 90 s away (decision 78). 395 tests, typecheck pass, 1 short run ok |
+| **Next action** | S17: port `e2e/multitab.mcp.js` to `@playwright/test` with screenshot checks (`e2e/`). Note: the "Take a seat" button pulses, so click it with `force: true` |
 | **Waiting on you** | Nothing for S16–S17. Before S18: Y6 (fps with `&perf`, 9–12 players) and Y7 (Cloudflare account + `npx wrangler login`) |
-| **Last updated** | 2026-12-23, session 33 (step 2 closed) |
+| **Last updated** | 2026-12-23, session 34 (S16 done) |
 
 **Handoff (read with the marker):**
-- Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
+- Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
 - Ports: 5173/8787 are free again (the stale 2026-12-22 dev run was stopped in session 31 at your OK); plain `npm run dev` should work. If SQLITE_BUSY comes back, check for a leftover dev run (runbook "Browser checks" step 6).
 - No Playwright MCP tool in this setup: browser checks run via a scratch Node runner (see runbook "Browser checks", step 2).
 
@@ -105,7 +105,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 ### Step 3: Polish & Deploy M1
 | # | Task | Open only | Check |
 |---|---|---|---|
-| [ ] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
+| [x] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
 | [ ] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
 | [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Fix anything under 60 fps (Y6); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
 | [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
@@ -166,3 +166,4 @@ design-changing decisions.
 
 - Step 1 (S1–S10, sessions 16–26) logs are in [archive/history.md](archive/history.md).
 - Step 2 (S11–S15 + Y12, sessions 27–33) logs are in [archive/history.md](archive/history.md).
+- S34 (2026-12-23): S16. Loading veil + `Prewarm` (compileAsync, textures, ~3.6 s cold on dev), hints as gold toasts (`shared/hints.ts` + test), 4-colour in ⚙, focus ring, aria-live toasts; server host handover after 90 s away (3 tests, `host` event). Short run: veil, turn hint, 4-colour, focus ring all seen, no console errors.

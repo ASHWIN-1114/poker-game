@@ -23,7 +23,8 @@ const TOAST_OUT_MS = 260;
 export interface Toast {
   id: number;
   text: string;
-  kind: "info" | "error";
+  /** hint: a first-time tip (hud/Hints.tsx); stays longer. */
+  kind: "info" | "error" | "hint";
   /** Set just before it goes, so it can spring out instead of vanishing. */
   out?: boolean;
 }
@@ -129,7 +130,7 @@ export const useApp = create<AppState>((set, get) => ({
   toast(text, kind = "info") {
     const id = ++seq;
     set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind }] }));
-    const life = kind === "error" ? 4200 : 3200;
+    const life = kind === "hint" ? 7000 : kind === "error" ? 4200 : 3200;
     setTimeout(() => set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, out: true } : t)) })), life - TOAST_OUT_MS);
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), life);
   },

@@ -27,7 +27,7 @@ Open http://localhost:5173, enter your name, **Create a room**, then **Sit here*
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (about 390 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
+Tests: `npm test` (about 395 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -117,6 +117,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
+| `scene/Prewarm.tsx` | Compiles shaders + uploads textures behind the loading veil (`main.tsx` `Loading`, `useUi.sceneReady`) |
 | `scene/backdrop/` | `Backdrop.tsx` (screen gradient, floor shadow pool, light cone, dust motes; blob shadows under piles) + `backdropMath.ts` (pure, tested) |
 | `scene/theme.ts` | Look v5 palette, glow colours, chip/suit colours, fonts, `rgba()`; CSS `:root` mirrors it (`theme.test.ts` enforces it, no literals elsewhere) |
 | `scene/Label.tsx` | The only way to put HTML on a 3D spot (wraps drei `<Html>`; enforced) |
@@ -125,9 +126,9 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `scene/fx/Ripples.tsx` | Felt rings: two per check knock, one brass ring per raise/all-in slam (1 draw, hidden when idle) |
 | `scene/fx/Stamp.tsx` | "ALL IN" stamp at the shover's chips when they land (DOM label, CSS `stamp-slam`) |
-| `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
+| `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts, first-time hints (`Hints.tsx`). The bottom strip must fit `SAFE.actionBar` |
 | `lobby/` | Home (create/join) and profile (name + accent colour) |
 | `audio/` | `sfx.ts` (Howler engine: `play`, mix), `mixer.ts` (pure mix rules), `synth.ts` (fallbacks), `sprite.ts` (generated, don't edit) |
-| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `actionTiming.ts` (chip/fold motion durations + touchdown, read by scene and director), `hudMotion.ts` (timer heartbeat beats, count-up time, J.6) |
+| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `actionTiming.ts` (chip/fold motion durations + touchdown, read by scene and director), `hudMotion.ts` (timer heartbeat beats, count-up time, J.6), `hints.ts` (which first-time hint to show) |
 
 Server test harness: `apps/server/test/harness.ts` (a real Room with fake clock/sockets; used by server and client tests).

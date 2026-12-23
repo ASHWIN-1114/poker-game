@@ -10,6 +10,7 @@ import { ActionBar } from "./ActionBar";
 import { Chat, EmoteBar } from "./Chat";
 import { fmt } from "../shared/format";
 import { HostPanel, LedgerPanel } from "./HostPanel";
+import { Hints } from "./Hints";
 import { goHome } from "../shared/nav";
 import { beatIndex } from "../shared/hudMotion";
 
@@ -275,6 +276,7 @@ function SoundMenu() {
 function ComfortMenu() {
   const reduceMotion = useUi((s) => s.reduceMotion);
   const shake = useUi((s) => s.shake);
+  const fourColor = useUi((s) => s.fourColor);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -286,11 +288,15 @@ function ComfortMenu() {
   const set = useUi.getState().setComfort;
   return (
     <div className="menu" ref={box}>
-      <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Motion settings" aria-label="Motion settings">
+      <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Display and motion" aria-label="Display and motion settings">
         ⚙
       </button>
       {open && (
         <div className="menu-pop panel sound-pop comfort-pop">
+          <label className="sound-row" title="Diamonds blue, clubs green">
+            <span>4-colour deck</span>
+            <input type="checkbox" checked={fourColor} onChange={(e) => useUi.getState().setFourColor(e.target.checked)} />
+          </label>
           <label className="sound-row">
             <span>Reduce motion</span>
             <input type="checkbox" checked={reduceMotion} onChange={(e) => set({ reduceMotion: e.target.checked })} />
@@ -416,7 +422,7 @@ function ResultBanner() {
 function Toasts() {
   const toasts = useApp((s) => s.toasts);
   return (
-    <div className="toasts">
+    <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind}${t.out ? " out" : ""}`}>
           {t.text}
@@ -503,6 +509,7 @@ export function Hud() {
       <LedgerPanel />
       <TurnAlert />
       <TimerTicks />
+      <Hints />
     </div>
   );
 }

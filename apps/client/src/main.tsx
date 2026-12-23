@@ -19,6 +19,27 @@ const roomFromUrl = () => {
   return c && /^[A-Z2-9]{4,8}$/.test(c) ? c : null;
 };
 
+/** P.1: covers the first frames while shaders compile (scene/Prewarm.tsx), then fades away. */
+function Loading() {
+  const ready = useUi((s) => s.sceneReady);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => setGone(true), 500);
+    return () => clearTimeout(t);
+  }, [ready]);
+  if (gone) return null;
+  return (
+    <div className={`loading${ready ? " out" : ""}`} role="status" aria-live="polite">
+      <div className="loading-logo">
+        <span className="brand-mark big" aria-hidden />
+        Tucker Poker
+      </div>
+      <div className="loading-text">Shuffling up…</div>
+    </div>
+  );
+}
+
 function App() {
   const [room, setRoom] = useState(roomFromUrl);
   const profile = useApp((s) => s.profile);
@@ -70,6 +91,7 @@ function App() {
     <>
       <TableScene idle={!!lobby} />
       {lobby ?? <Hud />}
+      <Loading />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRESETS, randomAvatar } from "@poker/protocol";
-import { settle } from "../src/room";
+import { HOST_HANDOVER_MS, settle } from "../src/room";
 import { harness, playOut } from "./harness";
 
 describe("joining and hosting", () => {
@@ -147,6 +147,55 @@ describe("a hand over the wire", () => {
     expect(v.you).toBe(a.you);
     expect(v.members.find((m) => m.id === a.you)!.seat).toBe(3);
     expect(v.hand!.players.find((p) => p.seat === 3)!.hole).toHaveLength(2);
+  });
+
+  it("a host gone for good hands the room to a connected player, seated first", () => {
+    const h = harness();
+    const a = h.join("a", "Alice");
+    const b = h.join("b", "Bob");
+    const c = h.join("c", "Cy");
+    h.send("c", { t: "sit", seat: 2, buyIn: 800 });
+    h.room.disconnect("a");
+    expect(h.room.nextAlarm()).toBe(h.now + HOST_HANDOVER_MS);
+    h.advance(HOST_HANDOVER_MS - 1);
+    expect(h.view("b").members.find((m) => m.isHost)!.id).toBe(a.you);
+    h.advance(1);
+    expect(h.view("b").members.find((m) => m.isHost)!.id).not.toBe(b.you);
+    expect(h.view("c").members.find((m) => m.isHost)!.name).toBe("Cy");
+    // The old host coming back is a normal player now; the new host can hand it back.
+    h.room.connect("a2");
+    h.send("a2", { t: "join", token: a.token, name: "Alice", avatar: randomAvatar() });
+    expect(h.view("a2").members.find((m) => m.id === a.you)!.isHost).toBe(false);
+  });
+
+  it("a host who comes back in time stays host; an empty room waits for someone to hand over to", () => {
+    const h = harness();
+    const a = h.join("a", "Alice");
+    h.room.disconnect("a");
+    expect(h.room.nextAlarm()).toBeNull(); // nobody else here: nothing to schedule
+    h.advance(HOST_HANDOVER_MS * 2);
+    h.join("b", "Bob");
+    expect(h.room.nextAlarm()).toBe(h.now - HOST_HANDOVER_MS); // overdue: the next alarm hands over
+    h.room.connect("a2");
+    h.send("a2", { t: "join", token: a.token, name: "Alice", avatar: randomAvatar() });
+    h.advance(10);
+    expect(h.view("b").members.find((m) => m.isHost)!.id).toBe(a.you);
+  });
+
+  it("a paused room still hands over its host", () => {
+    const h = harness();
+    h.join("a", "Alice");
+    h.send("a", { t: "sit", seat: 0, buyIn: 800 });
+    h.join("b", "Bob");
+    h.send("b", { t: "sit", seat: 1, buyIn: 800 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    h.send("a", { t: "host", op: "pause" });
+    h.room.disconnect("a");
+    h.advance(HOST_HANDOVER_MS);
+    expect(h.view("b").members.find((m) => m.isHost)!.name).toBe("Bob");
+    h.send("b", { t: "host", op: "resume" });
+    expect(h.view("b").status).not.toBe("paused");
   });
 
   it("disconnected players get a short clock so the hand never stalls", () => {

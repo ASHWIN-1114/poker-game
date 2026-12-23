@@ -72,6 +72,8 @@ interface Member {
 export interface RoomState {
   code: string;
   hostId: string | null;
+  /** When the host's last connection closed; after HOST_HANDOVER_MS another connected player becomes host. Absent in older saves. */
+  hostAwaySince?: number | null;
   members: Record<string, Member>;
   seats: (string | null)[];
   settings: Settings;
@@ -106,6 +108,7 @@ export function newRoomState(code: string): RoomState {
   return {
     code,
     hostId: null,
+    hostAwaySince: null,
     members: {},
     seats: Array(MAX_SEATS).fill(null),
     settings: { ...DEFAULT_SETTINGS },
@@ -136,6 +139,8 @@ class UserError extends Error {}
 
 /** Slack on top of the client's show before the next deal (network, slow frames). */
 const SHOW_SLACK_MS = 900;
+/** A host gone this long (browser closed, token lost) hands the room to a connected player (decision 78). */
+export const HOST_HANDOVER_MS = 90_000;
 
 export class Room {
   /** connection id → member id (null until joined) */
@@ -164,6 +169,7 @@ export class Room {
     this.conns.delete(conn);
     if (id && this.state.members[id] && ![...this.conns.values()].includes(id)) {
       this.state.members[id].connected = false;
+      if (id === this.state.hostId) this.state.hostAwaySince = this.deps.now();
       this.reschedule();
       this.broadcast();
     }
@@ -202,6 +208,14 @@ export class Room {
     const now = this.deps.now();
     const s = this.state;
     let changed = false;
+    const handover = this.hostHandoverAt();
+    if (handover !== null && now >= handover) {
+      const next = this.hostCandidate()!;
+      s.hostId = next.id;
+      s.hostAwaySince = null;
+      this.pending.push({ type: "host", id: next.id, name: next.name });
+      changed = true;
+    }
     for (let guard = 0; guard < 50; guard++) {
       if (s.status !== "paused" && s.botAt !== null && now >= s.botAt) {
         s.botAt = null;
@@ -228,9 +242,22 @@ export class Room {
 
   nextAlarm(): number | null {
     const s = this.state;
-    if (s.status === "paused") return null;
-    const times = [s.turn?.endsAt, s.nextHandAt, s.botAt].filter((t): t is number => typeof t === "number");
+    const handover = this.hostHandoverAt();
+    const times = (s.status === "paused" ? [handover] : [s.turn?.endsAt, s.nextHandAt, s.botAt, handover]).filter((t): t is number => typeof t === "number");
     return times.length ? Math.min(...times) : null;
+  }
+
+  /** When the away host's room passes on; null while the host is here or nobody else is connected to take it. */
+  private hostHandoverAt(): number | null {
+    const since = this.state.hostAwaySince;
+    return since != null && this.hostCandidate() ? since + HOST_HANDOVER_MS : null;
+  }
+
+  /** Who takes over from an away host: a connected human, seated players first, then whoever joined earliest. */
+  private hostCandidate(): Member | null {
+    const s = this.state;
+    const here = Object.values(s.members).filter((m) => m.connected && !m.isBot && m.id !== s.hostId);
+    return here.find((m) => m.seat !== null) ?? here[0] ?? null;
   }
 
   // --- message handlers -----------------------------------------------------------------
@@ -266,6 +293,7 @@ export class Room {
       this.pending.push({ type: "joined", id: m.id, name: m.name });
     }
     m.connected = true;
+    if (m.id === s.hostId) s.hostAwaySince = null;
     this.conns.set(conn, m.id);
     this.deps.io.send(conn, { t: "welcome", you: m.id, token: m.token });
     this.reschedule();
@@ -520,6 +548,8 @@ export class Room {
       case "transfer":
         if (!target || target.isBot) throw new UserError("Pick a player");
         s.hostId = target.id;
+        s.hostAwaySince = target.connected ? null : this.deps.now();
+        this.pending.push({ type: "host", id: target.id, name: target.name });
         return;
       case "adjust": {
         if (!target || target.seat === null || !amount) throw new UserError("Pick a seated player and an amount");

@@ -22,6 +22,7 @@ import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
 import { PALETTE } from "./theme";
 import { Backdrop, BlobShadows } from "./backdrop/Backdrop";
+import { Prewarm } from "./Prewarm";
 
 const DEG = Math.PI / 180;
 
@@ -376,6 +377,7 @@ export const TableScene = memo(function TableScene({ idle = false }: { idle?: bo
       </Suspense>
       <Lights />
       <TablePieces idle={idle} />
+      <Prewarm idle={idle} />
       {perf && <PerfMeter />}
     </Canvas>
   );
