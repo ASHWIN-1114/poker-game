@@ -10,12 +10,12 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 2: Juice & Animations** in progress (S11 done; S12–S15 to go) |
-| **Current task** | **S12** (actions, J.2) next |
-| **State** | S11: cards are tossed off the deck with a spin that unwinds as they land (`dealSpin`, `tossHeight`); every face change is a flip end over end with wind-up, snap, overshoot and squash (`flipTurn`, `flipSquash` in new `anim/cardMotion.ts`; `Mover` options `spin` + `flipRadius`, lift = half the card length so no corner goes through the felt; decision 70). Hero hand unchanged (own springs). 311 tests, typecheck pass; one real-GPU run: deal spin and flop flips seen mid-air, no console errors |
-| **Next action** | "do S12": check knock, bet toss, raise slam, fold flick, synced to sounds |
-| **Waiting on you** | Nothing; optionally watch a deal and a flop in a new room |
-| **Last updated** | 2026-12-23, session 27 (S11) |
+| **Current step** | **Step 2: Juice & Animations** in progress (S11–S12 done; S13–S15 to go) |
+| **Current task** | **S13** (all-in + board drama, J.3, J.4) next |
+| **State** | S12: chip moves styled by action (`shared/actionTiming.ts` durations + touchdown; Chips `STYLE`): bets/calls toss with a tumble and wobble flat, raises/all-ins slam (high, late steep drop), blinds slide; sweeps to pot/stack wobble. Folds flick low with a spin, skid into the muck, vanish only after landing. New `scene/fx/Ripples.tsx`: a felt ring per check knock, a brass ring per slam. Director plays each chip sound at touchdown (`onTouchdown`, totals unchanged; decision 71). New `anim/actionMotion.ts` + `test/actionMotion.test.ts`. 322 tests, typecheck pass; one quarter-speed real-GPU run: rings, fold flight and slam seen, no console errors |
+| **Next action** | "do S13": all-in wind-up, stamp, camera push, flare; flop fan, turn pause, slow river + squeeze on big pots |
+| **Waiting on you** | Nothing; optionally play a hand with sound on and watch bets, raises, checks and folds |
+| **Last updated** | 2026-12-23, session 28 (S12) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
@@ -32,7 +32,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Table & Visual Overhaul | S1–S10 | Y11 look check at S10 | **done**, waiting on Y11 |
-| **2** | Juice & Animations | S11–S15 | Y12 feel check | in progress (S11 done) |
+| **2** | Juice & Animations | S11–S15 | Y12 feel check | in progress (S11–S12 done) |
 | **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
 
 **Step rules**
@@ -98,7 +98,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 | # | Task | Open only | Check |
 |---|---|---|---|
 | [x] **S11** | **Deal + flip (J.1).** Arc with spin from the dealer spot, stagger; flip squash-snap-overshoot; tweens in `anim/` (pure, tested) | `scene/table/Cards.tsx`, `anim/`, `director/script.ts` (read) | unit tests for curves; 1 short run |
-| [ ] **S12** | **Actions (J.2).** Check knock ripple, bet toss + settle, raise slam, fold flick/tumble, each synced to its sound | `Chips.tsx`, `Cards.tsx`, `scene/fx/`, `audio/sfx.ts` (read) | 1 short run |
+| [x] **S12** | **Actions (J.2).** Check knock ripple, bet toss + settle, raise slam, fold flick/tumble, each synced to its sound | `Chips.tsx`, `Cards.tsx`, `scene/fx/`, `audio/sfx.ts` (read) | 1 short run |
 | [ ] **S13** | **All-in + board drama (J.3, J.4).** Wind-up, stamp, camera push, flare; flop fan, turn pause, slow river + squeeze on big pots | `director/script.ts`, `Scene.tsx` (camera), `scene/fx/` | `director.test.ts`; 1 short run |
 | [ ] **S14** | **Showdown (J.5).** Ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack | `director/`, `Cards.tsx`, `Chips.tsx` | `director.test.ts`; `sidepots.mcp.js` |
 | [ ] **S15** | **HUD juice + comfort (J.6, J.7).** Button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; stop for **Y12** | `hud/`, `state/ui.ts`, `anim/` | quick shots; `?perf` |
@@ -170,3 +170,4 @@ design-changing decisions.
 - **S26c, S10b (your Y11 notes F17–F21)**: raise box (text input, − / +, Enter raises; decision 67); even seat spacing (`seatTs` + 5 tests, camera frames seated seats only; decision 65); end of hand: automatic rest of the board + every hand turned up with its name (`showAllHands` host switch, default on; `runout` street flag + slow flips; folded hands back face up; `shortHand` pod names + test; decision 66). New engine, server (fold-out reveal, switch off) tests. Real-GPU checks: 6p scenario (spacing, typing 150, fold → board + all hands), `shots.mcp.js` quick 4/4 ok. 295 tests, typecheck pass.
 - **S26d, S10c (your notes F22–F24)**: ⓘ explanations on every host control (hover/focus/tap); settings regrouped with a "Hands" section; `autoNextHand` + Deal next hand (server `awaitingNext`, host op `nextHand`, 2 new server tests); `showHandStrength` live hand on your nameplate (`handStrength.ts` + 3 tests). Real-GPU run: tips, click doesn't flip the switch, live "Eight-high", waits on hand #1 until Deal → hand #2, no errors. 300 tests, typecheck pass.
 - **S27, S11 (J.1 deal + flip)**: new pure `anim/cardMotion.ts` (`flipTurn`, `flipSquash`, `tossHeight`, `dealSpin`) + `test/cardMotion.test.ts` (11 tests: curve ends, wind-up, overshoot, smoothness, squash bounds, toss peak, spin unwind; Mover flip never puts a corner under the felt). `Mover` gets `spin` and `flipRadius` (flip only when the face turns over; chips unaffected), `sx`/`sy` squash; `Cards.tsx` uses them for every card (hole cards 1 turn of spin off the deck, board 0.25). Real-GPU short run (5 players, 1280×720): spin mid-deal and end-over-end flop flips visible, all land square, no errors. 311 tests, typecheck pass.
+- **S28, S12 (J.2 actions)**: measured the sprite (knock raps ~5 and ~150 ms, fold flick ~15 / landing ~140 ms, chip hits in the first 15 ms), so chip sounds now wait for touchdown. `Mover` gained `land`, `shape`, `tumble`, `wobble`, `tumbleRadius`, `scaleFrom`; `tossHeight(t, land, shape)` (defaults unchanged). Toss / slam / post / sweep chip styles, fold flick, felt ripples (1 draw, hidden idle). 11 new tests (tumble flat at touchdown + rest, wobble bounds, slam peaks later and drops harder, chip never under the felt, late shrink, ripple, timing fits each pause, sound after touchdown with the same total). Real-GPU run at quarter speed (slowed page clock): check ring, slam ring, fold flight, muck clears; rings then brightened. 322 tests, typecheck pass. Note: one `npm test` run failed every suite with "reading 'config'" right after doc writes (OneDrive?); reruns pass.

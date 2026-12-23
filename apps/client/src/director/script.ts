@@ -8,6 +8,7 @@ import { potWeight } from "../audio/mixer";
 import type { Stage, StageSeat } from "../state/stage";
 import { handTier } from "./handTier";
 import { T } from "./timing";
+import { ACTION_MOTION, landMs, type ActionMotion } from "../shared/actionTiming";
 
 export type Step =
   | { kind: "set"; fn: (st: Stage) => Partial<Stage> }
@@ -28,6 +29,17 @@ export interface ScriptCtx {
 const set = (fn: (st: Stage) => Partial<Stage>): Step => ({ kind: "set", fn });
 const sfx = (name: Sfx, size?: number): Step => ({ kind: "sfx", name, size });
 const wait = (ms: number): Step => ({ kind: "wait", ms });
+
+/**
+ * Sounds that belong to a chip move: wait until the scene's chips touch down (ACTION_MOTION), play
+ * them, then the rest of the event's pause, so the event takes `total` ms as before (J.2).
+ */
+function* onTouchdown(m: ActionMotion, total: number, ...sounds: Step[]): Generator<Step> {
+  const land = Math.min(landMs(m), total);
+  yield wait(land);
+  yield* sounds;
+  if (total > land) yield wait(total - land);
+}
 
 export const seatPatch = (seat: number, patch: Partial<StageSeat> | ((s: StageSeat) => Partial<StageSeat>)) =>
   set((st) => {
@@ -53,8 +65,7 @@ function* gatherBets(ctx: ScriptCtx, ms: number, v: RoomView): Generator<Step> {
     potKick: st.potKick + 1,
     seats: st.seats.map((s) => ({ ...s, bet: 0, action: s.folded || s.allIn ? s.action : null })),
   }));
-  yield sfx("chips", weight);
-  yield wait(ms);
+  yield* onTouchdown(ACTION_MOTION.sweep, ms, sfx("chips", weight));
 }
 
 const ACTION_LABEL: Record<string, string> = { fold: "Fold", check: "Check", call: "Call", bet: "Bet", raise: "Raise" };
@@ -97,8 +108,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         allIn: ev.allIn,
         action: ev.kind === "ante" ? s.action : { label: ev.kind === "sb" ? "Small blind" : "Big blind", kind: "post", at: now },
       }));
-      yield sfx("chip", 0.1);
-      yield wait(T.post);
+      yield* onTouchdown(ACTION_MOTION.post, T.post, sfx("chip", 0.1));
       return;
     }
     case "deal": {
@@ -135,19 +145,18 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
           moodAt: now,
         }));
         const pot = ctx.get().pot + 1;
+        // Raises and all-ins slam down; bets and calls are tossed (the scene's Chips picks the same).
+        const motion = ev.allIn || ev.action === "raise" ? ACTION_MOTION.slam : ACTION_MOTION.toss;
         if (ev.allIn) {
           const weight = potWeight(pot + ev.to, v.settings.bigBlind);
-          yield sfx("allin", weight);
-          yield sfx("chips", weight);
-        } else yield sfx("chip", Math.min(1, ev.amount / Math.max(pot, 1)));
-        yield wait(ev.allIn ? T.allIn : T.bet);
+          yield* onTouchdown(motion, T.allIn, sfx("allin", weight), sfx("chips", weight));
+        } else yield* onTouchdown(motion, T.bet, sfx("chip", Math.min(1, ev.amount / Math.max(pot, 1))));
       }
       return;
     }
     case "return": {
       yield seatPatch(ev.seat, (s) => ({ bet: Math.max(0, s.bet - ev.amount), stack: s.stack + ev.amount }));
-      yield sfx("chip", 0.1);
-      yield wait(T.returnChips);
+      yield* onTouchdown(ACTION_MOTION.sweep, T.returnChips, sfx("chip", 0.1));
       return;
     }
     case "street": {

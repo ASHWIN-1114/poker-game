@@ -106,6 +106,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `state/store.ts`, `stage.ts`, `ui.ts` | App state + `onBatch`/`onFx`; what the table shows now; dialogs/panels |
 | `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `anim/cardMotion.ts` | Deal toss + spin and flip curves (wind-up, snap, overshoot, squash) used by `Mover` |
+| `anim/actionMotion.ts` | Chip tumble + settle wobble, felt ripple curve (J.2) |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
@@ -115,9 +116,10 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/table/` | `Table.tsx` + `tableGeometry.ts` (swept profiles, 4 draws), `Cards.tsx` + `cardAtlas.ts` + `cardFeel.ts` (one InstancedMesh, canvas atlas; card slab geometry + hero hover maths, pure), `Chips.tsx` + `chipFeel.ts` (one InstancedMesh: piles, bets, pots, flights; bevelled chip + dealer puck geometry, pure; value label atlas), `HeroHand.tsx` (your cards in their own pass: hover lift/tilt/sheen, soft shadow) |
 | `scene/seats/Seats.tsx` | Nameplate badges (accent colour, timer ring, status), bet and pot labels, turn marker, dealer button. No bodies |
 | `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
+| `scene/fx/Ripples.tsx` | Felt rings: two per check knock, one brass ring per raise/all-in slam (1 draw, hidden when idle) |
 | `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/` | Home (create/join) and profile (name + accent colour) |
 | `audio/` | `sfx.ts` (Howler engine: `play`, mix), `mixer.ts` (pure mix rules), `synth.ts` (fallbacks), `sprite.ts` (generated, don't edit) |
-| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split) |
+| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `actionTiming.ts` (chip/fold motion durations + touchdown, read by scene and director) |
 
 Server test harness: `apps/server/test/harness.ts` (a real Room with fake clock/sockets; used by server and client tests).

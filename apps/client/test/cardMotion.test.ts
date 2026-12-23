@@ -55,7 +55,7 @@ describe("deal toss", () => {
     expect(tossHeight(0)).toBe(0);
     expect(tossHeight(0.95)).toBe(0);
     expect(tossHeight(1)).toBe(0);
-    const v = samples().map(tossHeight);
+    const v = samples().map((t) => tossHeight(t));
     const peakAt = v.indexOf(Math.max(...v)) / (v.length - 1);
     expect(peakAt).toBeGreaterThan(0.25);
     expect(peakAt).toBeLessThan(0.45);

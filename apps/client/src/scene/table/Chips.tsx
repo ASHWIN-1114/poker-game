@@ -11,6 +11,7 @@ import { useStage, type Stage } from "../../state/stage";
 import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
+import { ACTION_MOTION } from "../../shared/actionTiming";
 import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
 import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
 
@@ -249,20 +250,40 @@ export function Chips({ spots }: Props) {
       m.set("pot", st.pot);
       return m;
     };
-    const fly = (from: string, to: string, amount: number, now: number, delay: number) => {
+    // How each kind of chip move looks (J.2). Every one touches down at ACTION_MOTION's `land`, when
+    // the director plays its sound: a toss tumbles each chip once and lets it wobble flat; a slam
+    // lifts the chips high as one stack and drops them hard.
+    const STYLE = {
+      post: { m: ACTION_MOTION.post, stagger: 0.02, tumble: 0, wobble: 0.08, shape: 0.75, overshoot: 0.4 },
+      toss: { m: ACTION_MOTION.toss, stagger: 0.03, tumble: 1, wobble: 0.16, shape: 0.75, overshoot: 0.6 },
+      slam: { m: ACTION_MOTION.slam, stagger: 0.008, tumble: 0, wobble: 0.12, shape: 1.8, overshoot: 0.2 },
+      sweep: { m: ACTION_MOTION.sweep, stagger: 0.03, tumble: 0, wobble: 0.1, shape: 0.75, overshoot: 0.6 },
+    };
+    const fly = (from: string, to: string, amount: number, now: number, delay: number, kind: keyof typeof STYLE) => {
+      const st = STYLE[kind];
       const chips = chipBreakdown(amount, 3, 6).slice(0, 6);
       const a = where(from);
       const b = where(to);
       chips.forEach((d, i) => {
         const f = state.flights[state.nextFlight++ % FLIERS];
         const off = new THREE.Vector3(jitter(i * 3) * 0.03, 0, jitter(i * 5) * 0.03);
-        f.mover.snap(a.clone().add(off).setY(0.02 + i * CHIP.h), tmp.q.identity(), 1);
-        const d0 = delay + i * 0.035;
-        f.mover.moveTo(b.clone().add(off).setY(0.01 + i * CHIP.h), tmp.q.identity(), 1, now, { dur: 0.34, arc: 0.12, delay: d0, overshoot: 0.6 });
+        f.mover.snap(a.clone().add(off).setY(0.02 + i * CHIP.h), tmp.q.setFromEuler(tmp.e.set(0, jitter(i * 7) * 3, 0)), 1);
+        const d0 = delay + i * st.stagger;
+        f.mover.moveTo(b.clone().add(off).setY(0.01 + i * CHIP.h), tmp.q.setFromEuler(tmp.e.set(0, jitter(i * 11) * 3, 0)), 1, now, {
+          dur: st.m.dur,
+          arc: st.m.arc,
+          land: st.m.land,
+          delay: d0,
+          overshoot: st.overshoot,
+          shape: st.shape,
+          tumble: st.tumble * (i % 2 ? -1 : 1),
+          wobble: st.wobble * (1 + jitter(i * 13) * 0.6),
+          tumbleRadius: CHIP.r,
+        });
         f.denom = d;
-        f.endAt = now + d0 + 0.34;
+        f.endAt = now + d0 + st.m.dur;
       });
-      return delay + chips.length * 0.035 + 0.34;
+      return delay + (chips.length - 1) * st.stagger + st.m.dur;
     };
 
     const apply = (st: Stage, prev: Stage | null) => {
@@ -280,21 +301,23 @@ export function Chips({ spots }: Props) {
           const dBet = s.bet - p.bet;
           const dStack = s.stack - p.stack;
           if (dBet > 0 && dStack < 0) {
-            const land = fly(`s${s.seat}`, `b${s.seat}`, dBet, now, 0);
+            const kind = s.action?.kind;
+            const style = kind === "post" || !kind ? "post" : kind === "raise" || kind === "allin" ? "slam" : "toss";
+            const land = fly(`s${s.seat}`, `b${s.seat}`, dBet, now, 0, style);
             state.pending.push({ at: now + land, key: `b${s.seat}`, amount: s.bet });
             next.delete(`b${s.seat}`);
           } else if (dBet < 0 && potUp) {
-            const land = fly(`b${s.seat}`, "pot", -dBet, now, gatherDelay);
+            const land = fly(`b${s.seat}`, "pot", -dBet, now, gatherDelay, "sweep");
             gatherDelay += 0.05;
             potSoFar = Math.min(st.pot, potSoFar - dBet);
             state.pending.push({ at: now + land, key: "pot", amount: potSoFar });
             next.delete("pot");
           } else if (dBet < 0 && dStack > 0) {
-            const land = fly(`b${s.seat}`, `s${s.seat}`, -dBet, now, 0);
+            const land = fly(`b${s.seat}`, `s${s.seat}`, -dBet, now, 0, "sweep");
             state.pending.push({ at: now + land, key: `s${s.seat}`, amount: s.stack });
             next.delete(`s${s.seat}`);
           } else if (dStack > 0 && potDown) {
-            const land = fly("pot", `s${s.seat}`, dStack, now, 0.05);
+            const land = fly("pot", `s${s.seat}`, dStack, now, 0.05, "sweep");
             state.pending.push({ at: now + land, key: `s${s.seat}`, amount: s.stack });
             next.delete(`s${s.seat}`);
           }

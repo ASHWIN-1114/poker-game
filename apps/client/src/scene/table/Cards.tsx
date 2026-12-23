@@ -9,6 +9,7 @@ import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAt
 import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
 import { Mover, type MoveOpts } from "../../anim/motion";
 import { PALETTE } from "../theme";
+import { ACTION_MOTION } from "../../shared/actionTiming";
 import { cardGeometry, SWEEP_TIME } from "./cardFeel";
 
 export { cardGeometry };
@@ -113,6 +114,18 @@ const FACE_DOWN = Math.PI / 2;
 /** Extra turns a card unwinds when tossed off the deck: hole cards spin more, the board a touch. */
 const DEAL_SPIN = 1;
 const BOARD_SPIN = 0.25;
+/** A fold (J.2): flicked low with a spin, skids into the muck, tips and wobbles flat, then vanishes. */
+const FOLD: MoveOpts = {
+  dur: ACTION_MOTION.fold.dur,
+  arc: ACTION_MOTION.fold.arc,
+  land: ACTION_MOTION.fold.land,
+  overshoot: 0,
+  wobble: 0.22,
+  tumbleRadius: CARD.h / 2,
+  scaleFrom: 0.78,
+};
+/** Whole turns only: the spin starts wound up, so a part turn would make the visible card jump. */
+const FOLD_SPIN = 1;
 
 interface Props {
   spots: SeatSpot[];
@@ -169,7 +182,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         const mv = movers[slot];
         if (first) return mv.snap(pos, quat, scale);
         const fromDeck = mv.toScale === 0 && scale > 0;
-        mv.moveTo(pos, quat, scale, now, { ...o, flipRadius: CARD.h / 2, spin: fromDeck ? spin : 0 });
+        mv.moveTo(pos, quat, scale, now, { flipRadius: CARD.h / 2, ...o, spin: fromDeck ? spin : (o.spin ?? 0) });
       };
       // Hole cards
       for (let seat = 0; seat < MAX_SEATS; seat++) {
@@ -188,7 +201,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
           // Folded cards go to the muck, unless they're turned up after the hand (then they sit face up at the seat).
           if (s.folded && !(s.shown && card)) {
             const muck = MUCK_SPOT.clone().add(new THREE.Vector3((k - 0.5) * 0.04, 0.001 * k, 0));
-            place(slot, muck, q(FACE_DOWN, spot.yaw + k * 0.6), 0, { dur: 0.45, arc: 0.08 });
+            place(slot, muck, q(FACE_DOWN, spot.yaw + k * 0.6), 0, { ...FOLD, spin: (k ? -1 : 1) * FOLD_SPIN, delay: k * 0.025 });
             continue;
           }
           const side = k === 0 ? -1 : 1;

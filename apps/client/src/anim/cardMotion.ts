@@ -46,12 +46,14 @@ export function flipSquash(t: number) {
 /**
  * Height of a toss as a share of its arc. Rises quickly off the deck, skims down flatter and is
  * on the felt a little before the slide ends (the landing reads as a slap, not a float).
+ * `land` is the share of the move at which it touches down; `shape` < 1 peaks early (a skim),
+ * > 1 peaks late and drops steeply (a slam).
  */
-export function tossHeight(t: number) {
+export function tossHeight(t: number, land = 1 / 1.12, shape = 0.75) {
   t = clamp01(t);
-  const k = t * 1.12;
+  const k = t / land;
   if (k >= 1) return 0;
-  return Math.sin(Math.PI * Math.pow(k, 0.75));
+  return Math.sin(Math.PI * Math.pow(k, shape));
 }
 
 /**

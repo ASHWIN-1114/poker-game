@@ -10,6 +10,7 @@ import { useApp } from "../state/store";
 import { Cards } from "./table/Cards";
 import { Chips } from "./table/Chips";
 import { Fx } from "./fx/Fx";
+import { Ripples } from "./fx/Ripples";
 import { HeroHand } from "./table/HeroHand";
 import { bannerBottom, fitTable, FRAMING, type Framing } from "../layout/framing";
 import { useUi } from "../state/ui";
@@ -207,6 +208,7 @@ function TablePieces({ idle }: { idle: boolean }) {
           <BlobShadows spots={spots} />
           <Cards spots={spots} mySeat={mySeat} />
           <Chips spots={spots} />
+          <Ripples spots={spots} />
           <Seats spots={spots} mySeat={mySeat} />
           <Fx spots={spots} mySeat={mySeat} />
           <HeroHand mySeat={mySeat} />
