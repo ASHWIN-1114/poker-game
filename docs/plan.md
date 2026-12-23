@@ -13,8 +13,8 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
 | **Current task** | **S18**: perf on your GPU + deploy (needs Y6, Y7) |
 | **State** | S17 done: `npm run e2e` runs `e2e/multitab.spec.ts` (@playwright/test): 3 players, 2 hands, hole cards private in every frame, per-player screenshots not blank, no console errors; passes in ~55 s (decision 79). Old `multitab.mcp.js` deleted |
-| **Next action** | S18: stop for Y6 (`&perf` fps with 9–12 players on your laptop) and Y7 (Cloudflare account + `npx wrangler login`), then fix fps and deploy |
-| **Waiting on you** | **Y6** and **Y7** before S18 can start |
+| **Next action** | S18: Y6 answered (fine as is). Stop for Y7 (Cloudflare account + `npx wrangler login`), then deploy + 3-tab smoke on the live URL; also move the first chat hint off the top-right badge |
+| **Waiting on you** | **Y7** before S18 can start |
 | **Last updated** | 2026-12-23, session 35 (S17 done) |
 
 **Handoff (read with the marker):**
@@ -58,7 +58,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
 | Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | **answered 2026-12-23** (F25–F35, then "beautiful") |
-| Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | later |
+| Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | **answered 2026-12-23**: steady 30 fps, 40 calls, 87k tris, 29 tex at 12p; feels smooth, you're OK with it (likely a browser/power cap; no fps work in S18) |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | later |
 
