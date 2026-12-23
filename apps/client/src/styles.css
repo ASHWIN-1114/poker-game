@@ -635,6 +635,10 @@ kbd {
   padding: 0;
   accent-color: var(--brass);
 }
+/* The motion menu: toggles only, so the label takes the row. */
+.comfort-pop .sound-row {
+  grid-template-columns: 1fr auto;
+}
 .sound-row.dim {
   opacity: 0.45;
 }
@@ -908,7 +912,7 @@ kbd {
   border-color: var(--brass);
 }
 .pre-btn:active {
-  transform: translateY(2px);
+  transform: translateY(2px) scale(1.03, 0.94);
 }
 .pre-btn input {
   position: absolute;
@@ -1129,7 +1133,7 @@ kbd {
     inset 0 -2px 0 rgb(var(--shade-rgb) / 0.12);
 }
 .act:active {
-  transform: translateY(4px);
+  transform: translateY(4px) scale(1.04, 0.92);
   filter: brightness(0.97);
   box-shadow: 0 0 0 var(--lip), 0 2px 6px rgb(var(--shade-rgb) / 0.45), inset 0 1px 0 rgb(var(--white-rgb) / 0.2);
 }
@@ -1506,6 +1510,13 @@ kbd {
 .pop {
   display: inline-block;
   animation: num-pop 0.35s var(--pop);
+}
+.pop.big {
+  animation: num-pop-big 0.55s var(--pop);
+}
+.dip {
+  display: inline-block;
+  animation: num-dip 0.3s ease-out;
 }
 
 /* bubbles, emotes, projectiles */
@@ -2117,3 +2128,133 @@ kbd {
   color: rgb(var(--mint-rgb) / 0.85);
 }
 
+
+/* J.6 HUD juice: your buttons spring up one after another; the bar nudges if you sit on your turn;
+   toasts and the banner spring out instead of vanishing. */
+.action-bar.mine {
+  animation: rise 0.22s var(--pop), turn-nudge 5s 8s ease-in-out infinite;
+}
+.action-bar.mine .act {
+  animation: act-in 0.42s var(--pop) backwards;
+}
+.action-bar.mine .act:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.action-bar.mine .act:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.action-bar.mine .preset {
+  animation: act-in 0.36s var(--pop) backwards;
+}
+.toast.out {
+  animation: toast-out 0.26s ease-in forwards; /* TOAST_OUT_MS in state/store.ts */
+}
+.banner.out {
+  animation: banner-out 0.32s ease-in forwards; /* BANNER_OUT_MS in hud/Hud.tsx */
+}
+@keyframes act-in {
+  from {
+    transform: translateY(26px) scale(0.7, 1.15);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(-3px) scale(1.06, 0.94);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(1px) scale(0.98, 1.02);
+  }
+}
+@keyframes turn-nudge {
+  0%,
+  14%,
+  100% {
+    transform: none;
+  }
+  3% {
+    transform: translateY(-7px) scale(1.02);
+  }
+  6% {
+    transform: translateY(0) scale(0.99, 1.01);
+  }
+  9% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes toast-out {
+  30% {
+    transform: translateX(-6px) scale(1.04);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(28px) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes banner-out {
+  30% {
+    transform: translate(-50%, -100%) scale(1.04);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -100%) translateY(-10px) scale(0.7);
+    opacity: 0;
+  }
+}
+@keyframes num-pop-big {
+  30% {
+    transform: scale(1.38) rotate(-3deg);
+  }
+  55% {
+    transform: scale(0.94);
+  }
+  75% {
+    transform: scale(1.06);
+  }
+}
+@keyframes num-dip {
+  40% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+}
+
+/* J.7 Reduce motion (settings ⚙, or the system setting): nothing loops, nudges or flies in; panels
+   and toasts fade. One-shot effects that carry meaning (the ALL IN stamp, emotes) still play. */
+.reduce-motion .badge.acting,
+.reduce-motion .act.raise.allin,
+.reduce-motion .brand-mark.big,
+.reduce-motion .conn:not(:empty)::before,
+.reduce-motion .pop,
+.reduce-motion .dip,
+.reduce-motion .pot-label,
+.reduce-motion .badge.won {
+  animation: none;
+}
+.reduce-motion .action-bar,
+.reduce-motion .action-bar.mine,
+.reduce-motion .action-bar.mine .act,
+.reduce-motion .action-bar.mine .preset,
+.reduce-motion .toast,
+.reduce-motion .banner,
+.reduce-motion .notice,
+.reduce-motion .home-card,
+.reduce-motion .modal,
+.reduce-motion .drawer,
+.reduce-motion .menu-pop,
+.reduce-motion .badge-hand {
+  animation: fade-in 0.2s ease-out;
+}
+.reduce-motion .toast.out,
+.reduce-motion .banner.out {
+  animation: fade-out 0.2s ease-in forwards;
+}
+.reduce-motion .act:active,
+.reduce-motion .pre-btn:active {
+  transform: translateY(3px);
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

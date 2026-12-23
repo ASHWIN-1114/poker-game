@@ -9,6 +9,7 @@ import { serverNow, useApp } from "../../state/store";
 import { useStage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { CountUp } from "../../shared/CountUp";
+import { beatPhase, beatScale, LOW_MS } from "../../shared/hudMotion";
 import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
@@ -21,9 +22,13 @@ import { PUCK, puckGeometry } from "../table/chipFeel";
 const RING_R = 18;
 const RING_C = 2 * Math.PI * RING_R;
 
-/** Conic timer ring round the disc: gold, coral under 5 s, mint on the time bank. */
+/**
+ * Conic timer ring round the disc: gold, coral under 5 s, mint on the time bank. In the last 5 s it
+ * beats like a heart (J.6, in step with the HUD's tick) and trembles; reduce motion keeps it still.
+ */
 function TimerRing({ seat }: { seat: number }) {
   const ring = useRef<SVGCircleElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
   const turn = useApp((s) => (s.view?.turn?.seat === seat ? s.view.turn : null));
   const paused = useApp((s) => s.view?.status === "paused");
   useEffect(() => {
@@ -34,7 +39,12 @@ function TimerRing({ seat }: { seat: number }) {
       const k = Math.min(1, left / (turn.total || 1));
       if (ring.current) {
         ring.current.style.strokeDashoffset = String(RING_C * (1 - k));
-        ring.current.style.stroke = left < 5000 ? PALETTE.coral : turn.usingTimeBank ? PALETTE.mint : PALETTE.gold;
+        ring.current.style.stroke = left < LOW_MS ? PALETTE.coral : turn.usingTimeBank ? PALETTE.mint : PALETTE.gold;
+      }
+      if (svg.current) {
+        const low = left < LOW_MS && left > 0 && !useUi.getState().reduceMotion;
+        const shake = low ? Math.sin(performance.now() * 0.06) * (3 - (2 * left) / LOW_MS) : 0;
+        svg.current.style.transform = low ? `rotate(${-90 + shake}deg) scale(${beatScale(beatPhase(left))})` : "";
       }
       if (!paused) raf = requestAnimationFrame(tick);
     };
@@ -43,7 +53,7 @@ function TimerRing({ seat }: { seat: number }) {
   }, [turn, paused]);
   if (!turn) return null;
   return (
-    <svg className="timer" viewBox="0 0 40 40">
+    <svg ref={svg} className="timer" viewBox="0 0 40 40">
       <circle cx="20" cy="20" r={RING_R} className="timer-bg" />
       <circle ref={ring} cx="20" cy="20" r={RING_R} className="timer-fg" strokeDasharray={RING_C} />
     </svg>

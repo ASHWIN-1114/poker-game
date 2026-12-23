@@ -3,7 +3,7 @@
 import { T } from "@poker/protocol";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { getMix, onMix, play, setMix, type Bus, type Mix } from "../audio/sfx";
-import { useApp } from "../state/store";
+import { serverNow, useApp } from "../state/store";
 import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
 import { ActionBar } from "./ActionBar";
@@ -11,6 +11,10 @@ import { Chat, EmoteBar } from "./Chat";
 import { fmt } from "../shared/format";
 import { HostPanel, LedgerPanel } from "./HostPanel";
 import { goHome } from "../shared/nav";
+import { beatIndex } from "../shared/hudMotion";
+
+/** How long the result banner takes to leave (matches .banner.out in styles.css). */
+const BANNER_OUT_MS = 320;
 
 function TopBar() {
   const view = useApp((s) => s.view);
@@ -45,6 +49,7 @@ function TopBar() {
         {view.status === "paused" && " · paused"}
       </span>
       <SoundMenu />
+      <ComfortMenu />
       <SeatMenu />
       <button className="btn ghost" onClick={() => useUi.getState().set({ profileOpen: true })}>
         Profile
@@ -250,6 +255,40 @@ function SoundMenu() {
   );
 }
 
+/** Comfort (J.7): reduce motion (starts from the system setting) and screen shake, saved on this device. */
+function ComfortMenu() {
+  const reduceMotion = useUi((s) => s.reduceMotion);
+  const shake = useUi((s) => s.shake);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  const set = useUi.getState().setComfort;
+  return (
+    <div className="menu" ref={box}>
+      <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Motion settings" aria-label="Motion settings">
+        ⚙
+      </button>
+      {open && (
+        <div className="menu-pop panel sound-pop comfort-pop">
+          <label className="sound-row">
+            <span>Reduce motion</span>
+            <input type="checkbox" checked={reduceMotion} onChange={(e) => set({ reduceMotion: e.target.checked })} />
+          </label>
+          <label className={`sound-row${reduceMotion ? " dim" : ""}`} title={reduceMotion ? "Off while motion is reduced" : undefined}>
+            <span>Screen shake</span>
+            <input type="checkbox" checked={shake && !reduceMotion} disabled={reduceMotion} onChange={(e) => set({ shake: e.target.checked })} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SeatMenu() {
   const seat = useSeat();
   const send = useApp((s) => s.send);
@@ -334,18 +373,24 @@ function SeatControls() {
 function ResultBanner() {
   const banner = useStage((s) => s.banner);
   const [shown, setShown] = useState(banner);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     // A new hand clears the stage's banner: never let the old result sit over the next deal.
+    setLeaving(false);
     if (!banner) return setShown(null);
     setShown(banner);
+    const out = setTimeout(() => setLeaving(true), T.banner - BANNER_OUT_MS);
     const t = setTimeout(() => setShown(null), T.banner);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(out);
+      clearTimeout(t);
+    };
   }, [banner]);
   // Lower edge just above the board, so it never sits on a far seat (scene publishes bannerY).
   const y = useUi((s) => s.bannerY);
   if (!shown) return null;
   return (
-    <div key={shown.id} className={`banner tier-${Math.min(shown.tier, 9)}`} style={y ? { top: y } : undefined}>
+    <div key={shown.id} className={`banner tier-${Math.min(shown.tier, 9)}${leaving ? " out" : ""}`} style={y ? { top: y } : undefined}>
       <div className="banner-title">{shown.title}</div>
       {shown.sub && <div className="banner-sub">{shown.sub}</div>}
     </div>
@@ -357,7 +402,7 @@ function Toasts() {
   return (
     <div className="toasts">
       {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.kind}`}>
+        <div key={t.id} className={`toast ${t.kind}${t.out ? " out" : ""}`}>
           {t.text}
         </div>
       ))}
@@ -390,9 +435,38 @@ function TurnAlert() {
   return null;
 }
 
+/** Timer heartbeat (J.6): a tick on each beat of the last 5 s of any turn, in step with the seat ring. */
+function TimerTicks() {
+  const turn = useApp((s) => s.view?.turn ?? null);
+  const paused = useApp((s) => s.view?.status === "paused");
+  useEffect(() => {
+    if (!turn || paused) return;
+    let last = beatIndex(turn.endsAt - serverNow());
+    let raf = 0;
+    const loop = () => {
+      const left = turn.endsAt - serverNow();
+      const b = beatIndex(left);
+      if (b !== last && b >= 0) play("tick");
+      last = b;
+      if (left > 0) raf = requestAnimationFrame(loop);
+    };
+    // Sleep until the heartbeat starts rather than polling every frame of a long turn.
+    const wait = setTimeout(() => (raf = requestAnimationFrame(loop)), Math.max(0, turn.endsAt - serverNow() - LOW_WAKE_MS));
+    return () => {
+      clearTimeout(wait);
+      cancelAnimationFrame(raf);
+    };
+  }, [turn, paused]);
+  return null;
+}
+/** Wake a little before the last 5 s so the first beat is on time. */
+const LOW_WAKE_MS = 5200;
+
 export function Hud() {
   // A side panel (host, ledger) opens where toasts live: move toasts to its left (plan 2.6).
   const panelOpen = useUi((s) => s.hostOpen || s.ledgerOpen);
+  const reduceMotion = useUi((s) => s.reduceMotion);
+  useEffect(() => void document.documentElement.classList.toggle("reduce-motion", reduceMotion), [reduceMotion]);
   return (
     <div className={`hud${panelOpen ? " panel-open" : ""}`}>
       <TopBar />
@@ -412,6 +486,7 @@ export function Hud() {
       <HostPanel />
       <LedgerPanel />
       <TurnAlert />
+      <TimerTicks />
     </div>
   );
 }

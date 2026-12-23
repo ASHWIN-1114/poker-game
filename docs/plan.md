@@ -10,16 +10,16 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 2: Juice & Animations** in progress (S11–S14 done; S15 to go) |
-| **Current task** | **S15** (HUD juice + comfort, J.6, J.7) next; it ends with **Y12** |
-| **State** | S14: showdown is staged (decision 73). Reveals one by one with a rank sting each (synth, `stingNotes` in `audio/mixer.ts`), a held breath before the last; every winner's five glow and rise (hole cards too), the rest dim; a lone winner gets a soft camera cut; a split cracks the pot into one pile per winner (stage `crack`, `T.splitCrack`), then each pile pours as a 4–14 chip cascade that drains it. New `anim/showdownMotion.ts`, `test/showdownMotion.test.ts`; `sidepots.mcp.js` selector fixed (`.pname-meta`). 346 tests, typecheck pass; real-GPU run: 3 showdowns, cascade + cut + glow seen, no console errors; split crack only unit-tested |
-| **Next action** | "do S15": button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; then stop for Y12 |
-| **Waiting on you** | Nothing; optionally play to a showdown with sound on (the rank sting is new) and split a pot if you can |
-| **Last updated** | 2026-12-23, session 30 (S14) |
+| **Current step** | **Step 2: Juice & Animations**: all tasks done (S11–S15); **waiting on you for Y12** before it closes |
+| **Current task** | **Y12** (you play a few hands), then close step 2 |
+| **State** | S15: HUD juice + comfort (decision 74). Buttons spring up staggered and squash on press; the bar nudges if you sit on your turn; toasts and the banner spring out; count-ups scale with the jump (big pop at +50 %, dip on a drop); timer heartbeat in the last 5 s (ring beats + trembles, a tick on every beat, quickening in the last 2 s). ⚙ menu: Reduce motion (follows the system until you choose) and Screen shake (a short kick when an all-in lands or on quads+). The lone-winner cut is now a sideways pan (its tilt pushed bottom seats off screen). New `shared/hudMotion.ts`, `test/hudMotion.test.ts`. 355 tests, typecheck pass; real-GPU S15 run + `shots.mcp.js` quick 4/4 layout ok; `?perf` 40 calls, 29 textures, heap 37 MB, no errors |
+| **Next action** | When you send Y12 notes: fix them, then close step 2: `shots.mcp.js` `MODE = 'full'` + `multitab.mcp.js`, feedback.md, archive the step's session log, marker → **Step 3, S16** |
+| **Waiting on you** | **Y12**: play a few hands (sound on) and say what feels flat, slow or too much. Try ⚙ → Reduce motion once, and sit on your turn past 5 s to hear the heartbeat |
+| **Last updated** | 2026-12-23, session 31 (S15) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
-- Ports: in session 26 5173/8787 were free and `npm run dev` used them; if stray Vite servers hold 5173/5174, set `PORT` in the scripts.
+- Ports: an old `npm run dev` from 2026-12-22 23:29 (Vite on 5173 + workerd on 8787) was still running in session 31 and caused SQLITE_BUSY; it was left alone (yours to close). Browser checks used our own pair on 5175/8788 (runbook "Browser checks" step 6).
 - No Playwright MCP tool in this setup: browser checks run via a scratch Node runner (see runbook "Browser checks", step 2).
 
 **How far along (2026-12-22, rough):** rules, server, play, host panel, ledger, HUD, sound: done. The look is
@@ -32,7 +32,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Table & Visual Overhaul | S1–S10 | Y11 look check at S10 | **done**, waiting on Y11 |
-| **2** | Juice & Animations | S11–S15 | Y12 feel check | in progress (S11–S14 done) |
+| **2** | Juice & Animations | S11–S15 | Y12 feel check | tasks done, waiting on Y12 |
 | **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
 
 **Step rules**
@@ -58,7 +58,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
 | Y11 | Look at the overhauled table (screenshots in `docs/shots/framing/`, then play a hand) | Proves the look before juice is layered on | S10 | **answered 2026-12-23** ("looks good" + F17–F21) |
-| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | later |
+| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | **open now** |
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | later |
@@ -101,7 +101,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 | [x] **S12** | **Actions (J.2).** Check knock ripple, bet toss + settle, raise slam, fold flick/tumble, each synced to its sound | `Chips.tsx`, `Cards.tsx`, `scene/fx/`, `audio/sfx.ts` (read) | 1 short run |
 | [x] **S13** | **All-in + board drama (J.3, J.4).** Wind-up, stamp, camera push, flare; flop fan, turn pause, slow river + squeeze on big pots | `director/script.ts`, `Scene.tsx` (camera), `scene/fx/` | `director.test.ts`; 1 short run |
 | [x] **S14** | **Showdown (J.5).** Ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack | `director/`, `Cards.tsx`, `Chips.tsx` | `director.test.ts`; `sidepots.mcp.js` |
-| [ ] **S15** | **HUD juice + comfort (J.6, J.7).** Button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; stop for **Y12** | `hud/`, `state/ui.ts`, `anim/` | quick shots; `?perf` |
+| [x] **S15** | **HUD juice + comfort (J.6, J.7).** Button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; stop for **Y12** | `hud/`, `state/ui.ts`, `anim/` | quick shots; `?perf` |
 
 ### Step 3: Polish & Deploy M1
 | # | Task | Open only | Check |
@@ -173,3 +173,4 @@ design-changing decisions.
 - **S28, S12 (J.2 actions)**: measured the sprite (knock raps ~5 and ~150 ms, fold flick ~15 / landing ~140 ms, chip hits in the first 15 ms), so chip sounds now wait for touchdown. `Mover` gained `land`, `shape`, `tumble`, `wobble`, `tumbleRadius`, `scaleFrom`; `tossHeight(t, land, shape)` (defaults unchanged). Toss / slam / post / sweep chip styles, fold flick, felt ripples (1 draw, hidden idle). 11 new tests (tumble flat at touchdown + rest, wobble bounds, slam peaks later and drops harder, chip never under the felt, late shrink, ripple, timing fits each pause, sound after touchdown with the same total). Real-GPU run at quarter speed (slowed page clock): check ring, slam ring, fold flight, muck clears; rings then brightened. 322 tests, typecheck pass. Note: one `npm test` run failed every suite with "reading 'config'" right after doc writes (OneDrive?); reruns pass.
 - **S29, S13 (J.3 all-in, J.4 board)**: stage `focus`/`stamp`/`flopPile`/`squeeze`, set by the script; new `T.allInWindup`, `flopLand`, `flopFan`, `squeezeLand`, `squeezePeel` (`flopCard` gone), `showMs` matches. Scene: Chips wind-up, CameraRig push, Lights flare, Stamp, Cards pile/fan/peel. 12 new tests (push envelope smooth, wind-up flat at both ends, flare, peel hinge stays on the felt, push strengths, script: flop pile then fan, squeeze order + push length, small river untouched, wind-up before the chips move, stamp id = push id). Real-GPU quarter-speed runs: all seen; your stamp first covered your hero cards, now sits beside them. Then your note: your own bet (chips + pill) moved to the right of your cards (`HERO_BET` in layout.ts, + 1 test); real-GPU shot: clear of the hero hand.
 - **S30, S14 (J.5 showdown)**: ordered reveals with a rank sting each + `T.revealLast` before the last; winners' fives glow (splits light both), others dim 0.4, winning hole cards rise; lone-winner camera cut; split crack (stage `crack`, `T.splitCrack`) then per-winner cascades (`cascadeCount` 4–14, pile drains in 5 steps, clatter at first touchdown, last chip at the end). `showMs` adds the two new beats. 12 new tests (crack spring, hop, cascade count + fit, drain steps, sting growth + recipe, script: order/sting/breath, lone winner, split, fold win). `sidepots.mcp.js` fixed for the S9 host rows (`.muted` → `.pname-meta`), passes at 1280 (no overlaps, banner never over your turn). Real-GPU showdown run: cascade, cut, glow, dim seen; no errors.
+- **S31, S15 (J.6 HUD juice, J.7 comfort)**: `shared/hudMotion.ts` (`beatIndex`/`beatPhase`/`beatScale`, `countMs`, `bigGrowth`) + `shakeAngles` in `anim/dramaMotion.ts`, 9 tests. CountUp scales with the jump, pops big or dips; toasts/banner spring out; action buttons spring in + squash; turn nudge (CSS); seat ring heartbeat + HUD `TimerTicks`; ⚙ `ComfortMenu` (`useUi.reduceMotion`/`shake`, saved; `.reduce-motion` on `<html>`); CameraRig skips pushes under reduce motion and shakes on stamp / tier ≥ 7. Shots found the S14 winner cut pushing bottom seats off screen at 1920 → pan only. `shots.mcp.js` + `hud.mcp.js` "Seats" selector fixed (the ⓘ tip joined its label in S10c; 12p shots had silently failed since). A stale dev pair from session 30 held 5173/8787 (SQLITE_BUSY): ran our own on 5175/8788 (runbook step 6). Quick shots 4/4 layout ok, no errors.

@@ -61,7 +61,7 @@ async (page) => {
   // 2. Host panel: 12 seats and the ledger on; then a toast when a bot sits.
   await pg.getByRole('button', { name: 'Host', exact: true }).click();
   await shot('host-top', '.drawer');
-  await pg.getByLabel('Seats', { exact: true }).fill('12');
+  await pg.locator('.drawer label.field', { hasText: /^Seats/ }).locator('input').fill('12');
   await pg.getByLabel('Ledger (who owes whom)').check();
   await pg.locator('.drawer-body').evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await shot('host-scrolled', '.drawer');

@@ -46,3 +46,22 @@ export const PEEL_ANGLE = 0.55;
 export function peelOffset(angle: number, halfLen: number) {
   return { dy: halfLen * Math.sin(angle), dz: halfLen * (1 - Math.cos(angle)) };
 }
+
+/** Seconds a screen shake lasts (design rule 7: short, only for big moments). */
+export const SHAKE_LIFE = 0.45;
+
+/**
+ * Screen shake (J.7) `age` seconds after a hit at `strength` 0..1: a small camera pitch and roll in
+ * radians (under a degree) that dies away by SHAKE_LIFE. Writes into `out`, so a frame loop can call
+ * it without allocating.
+ */
+export function shakeAngles(age: number, strength: number, out: { pitch: number; roll: number }) {
+  if (age < 0 || age >= SHAKE_LIFE || strength <= 0) {
+    out.pitch = out.roll = 0;
+    return out;
+  }
+  const amp = 0.009 * Math.min(1, strength) * Math.pow(1 - age / SHAKE_LIFE, 2);
+  out.pitch = amp * Math.sin(age * Math.PI * 2 * 17);
+  out.roll = amp * 0.6 * Math.sin(age * Math.PI * 2 * 11 + 1.3);
+  return out;
+}

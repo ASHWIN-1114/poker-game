@@ -16,7 +16,7 @@ import { bannerBottom, fitTable, FRAMING, type Framing } from "../layout/framing
 import { useUi } from "../state/ui";
 import { boardSpot, CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
 import { useStage } from "../state/stage";
-import { flare, pushAmount, PUSH_RELEASE } from "../anim/dramaMotion";
+import { flare, pushAmount, PUSH_RELEASE, shakeAngles } from "../anim/dramaMotion";
 import { Stamp } from "./fx/Stamp";
 import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
@@ -94,6 +94,7 @@ const sway = new THREE.Vector3();
 const focusPt = new THREE.Vector3();
 const lookPt = new THREE.Vector3();
 const BOARD_CENTRE = boardSpot(2);
+const shakeOut = { pitch: 0, roll: 0 };
 
 interface Push {
   start: number;
@@ -101,12 +102,15 @@ interface Push {
   rise: number;
   seat: number | null;
   strength: number;
+  /** The showdown's winner cut: a sideways pan only (no tilt, no zoom), so no seat leaves the frame. */
+  pan: boolean;
 }
 
 /**
  * In the lobby the camera drifts slowly round the empty table; at the table it is the user's.
  * Big moments (the stage's `focus`, J.3/J.4) push it in: it narrows and turns a little toward the
- * shover or the board, on top of wherever the user has orbited, then eases back.
+ * shover or the board, on top of wherever the user has orbited, then eases back. An all-in landing
+ * and a monster hand also shake it briefly (J.7). Reduce motion turns both off; the shake toggle, the shake.
  */
 function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean; spots: SeatSpot[]; mySeat: number | null }) {
   const controls = useRef<OrbitControlsImpl>(null!);
@@ -148,11 +152,37 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     () =>
       useStage.subscribe((st, prev) => {
         const f = st.focus;
-        if (!f || f === prev.focus) return;
-        push.current = { start: performance.now() / 1000, life: f.ms / 1000, rise: f.windupMs > 0 ? f.windupMs / 1000 : 0.35, seat: f.seat, strength: f.strength };
+        if (!f || f === prev.focus || useUi.getState().reduceMotion) return;
+        push.current = { start: performance.now() / 1000, life: f.ms / 1000, rise: f.windupMs > 0 ? f.windupMs / 1000 : 0.35, seat: f.seat, strength: f.strength, pan: f.seat !== null && f.windupMs === 0 };
       }),
     [],
   );
+  // Screen shake: the all-in's chips hitting the felt (as hard as its push), a quads-or-better banner.
+  const shake = useRef({ start: -10, strength: 0 });
+  useEffect(
+    () =>
+      useStage.subscribe((st, prev) => {
+        const ui = useUi.getState();
+        if (!ui.shake || ui.reduceMotion) return;
+        let strength = 0;
+        if (st.stamp && st.stamp !== prev.stamp) strength = 0.55 + 0.45 * (st.focus?.strength ?? 0.6);
+        else if (st.banner && st.banner !== prev.banner && st.banner.tier >= 7) strength = 0.5;
+        if (strength > 0) shake.current = { start: performance.now() / 1000, strength };
+      }),
+    [],
+  );
+  const applyShake = () => {
+    const s = shake.current;
+    if (s.strength <= 0 || idle) return;
+    const { pitch, roll } = shakeAngles(performance.now() / 1000 - s.start, s.strength, shakeOut);
+    if (pitch === 0 && roll === 0) {
+      s.strength = 0;
+      return;
+    }
+    // OrbitControls aims the camera again every frame, so this never builds up.
+    camera.rotateX(pitch);
+    camera.rotateZ(roll);
+  };
   const applyPush = () => {
     const p = push.current;
     if (!p) return;
@@ -172,8 +202,10 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     focusPt.copy(spot ? spot.bet : BOARD_CENTRE);
     // Your own seat is right under the camera: turn toward it less, or the table tips away.
     lookPt.copy(controls.current.target).lerp(focusPt, (p.seat !== null && p.seat === mySeat ? 0.12 : 0.3) * k);
+    if (p.pan) lookPt.y = controls.current.target.y;
+    if (p.pan) lookPt.z = controls.current.target.z;
     camera.lookAt(lookPt);
-    cam.fov = baseFov.current * (1 - 0.12 * k);
+    cam.fov = baseFov.current * (1 - (p.pan ? 0 : 0.12) * k);
     cam.updateProjectionMatrix();
   };
   const wasIdle = useRef(idle);
@@ -206,6 +238,7 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
   useFrame(({ clock }, dt) => {
     glide(clock.elapsedTime, dt);
     applyPush();
+    applyShake();
   });
   return (
     <OrbitControls

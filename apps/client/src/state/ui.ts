@@ -2,7 +2,12 @@
 import { create } from "zustand";
 
 const FOUR_COLOR_KEY = "vr:fourColor";
+const REDUCE_KEY = "vr:reduceMotion";
+const SHAKE_KEY = "vr:shake";
 const storage = typeof localStorage === "undefined" ? null : localStorage;
+/** Until you choose, reduced motion follows the system setting. */
+const systemReduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const savedReduce = storage?.getItem(REDUCE_KEY);
 
 interface UiState {
   buyInSeat: number | null;
@@ -16,7 +21,12 @@ interface UiState {
   /** 4-colour deck (diamonds blue, clubs green); saved on this device. */
   fourColor: boolean;
   setFourColor(on: boolean): void;
-  set(p: Partial<Omit<UiState, "set" | "setFourColor">>): void;
+  /** Reduce motion (J.7): no camera pushes or shake, no looping glows, things fade instead of flying. */
+  reduceMotion: boolean;
+  /** Screen shake on big moments (an all-in landing, a monster hand); off under reduce motion. */
+  shake: boolean;
+  setComfort(p: { reduceMotion?: boolean; shake?: boolean }): void;
+  set(p: Partial<Omit<UiState, "set" | "setFourColor" | "setComfort">>): void;
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -30,6 +40,13 @@ export const useUi = create<UiState>((set) => ({
   setFourColor: (on) => {
     storage?.setItem(FOUR_COLOR_KEY, on ? "1" : "0");
     set({ fourColor: on });
+  },
+  reduceMotion: savedReduce == null ? systemReduce : savedReduce === "1",
+  shake: storage?.getItem(SHAKE_KEY) !== "0",
+  setComfort: (p) => {
+    if (p.reduceMotion !== undefined) storage?.setItem(REDUCE_KEY, p.reduceMotion ? "1" : "0");
+    if (p.shake !== undefined) storage?.setItem(SHAKE_KEY, p.shake ? "1" : "0");
+    set(p);
   },
   set: (p) => set(p),
 }));

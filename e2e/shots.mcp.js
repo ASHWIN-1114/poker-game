@@ -83,7 +83,7 @@ async (page) => {
     if (players > 9) {
       // Default table has 9 seats: widen it in the host panel first.
       await pg.getByRole('button', { name: 'Host', exact: true }).click();
-      await pg.getByLabel('Seats', { exact: true }).fill(String(players));
+      await pg.locator('.drawer label.field', { hasText: /^Seats/ }).locator('input').fill(String(players));
       await pg.getByRole('button', { name: 'Apply' }).click();
       await pg.getByRole('button', { name: 'Close' }).first().click();
       await pg.waitForTimeout(1200);

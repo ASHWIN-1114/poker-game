@@ -65,6 +65,10 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    --ignore-gpu-blocklist`): SwiftShader hid a GPU-only black screen (NaN from the rail shader under MSAA,
    smeared by bloom; decision 64). It is much faster too, so timeouts mostly go away.
 5. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
+6. **Stale dev servers** (an old `npm run dev` still holding 5173/8787) make the local room storage fail with
+   `SQLITE_BUSY`. Don't kill them without asking; run your own pair instead: in `apps/server`
+   `npx wrangler dev --port 8788 --persist-to <scratch dir>`, in `apps/client`
+   `POKER_SERVER=http://127.0.0.1:8788 npx vite --port 5175 --strictPort`, and set the script's `PORT` to 5175.
 
 ## Departments (each folder is one job; change one without touching the others)
 
@@ -107,7 +111,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `anim/cardMotion.ts` | Deal toss + spin and flip curves (wind-up, snap, overshoot, squash) used by `Mover` |
 | `anim/actionMotion.ts` | Chip tumble + settle wobble, felt ripple curve (J.2) |
-| `anim/dramaMotion.ts` | Camera push envelope, all-in wind-up, light flare, river peel pose (J.3, J.4) |
+| `anim/dramaMotion.ts` | Camera push envelope, all-in wind-up, light flare, river peel pose (J.3, J.4), screen shake (`shakeAngles`, J.7) |
 | `anim/showdownMotion.ts` | Split-pot crack spring, cascade pile drain (J.5); cascade count/timing in `shared/actionTiming.ts`, rank sting notes in `audio/mixer.ts` |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
@@ -123,6 +127,6 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/` | Home (create/join) and profile (name + accent colour) |
 | `audio/` | `sfx.ts` (Howler engine: `play`, mix), `mixer.ts` (pure mix rules), `synth.ts` (fallbacks), `sprite.ts` (generated, don't edit) |
-| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `actionTiming.ts` (chip/fold motion durations + touchdown, read by scene and director) |
+| `shared/` | `format.ts`, `CountUp.tsx`, `emotes.ts`, `nav.ts`, `chips.ts` (exact chip breakdown + side-pot split), `actionTiming.ts` (chip/fold motion durations + touchdown, read by scene and director), `hudMotion.ts` (timer heartbeat beats, count-up time, J.6) |
 
 Server test harness: `apps/server/test/harness.ts` (a real Room with fake clock/sockets; used by server and client tests).
