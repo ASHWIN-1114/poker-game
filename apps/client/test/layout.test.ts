@@ -26,3 +26,14 @@ describe("betLabelSpot", () => {
     expect(p.z).toBeLessThan(potLabelSpot(2).z);
   });
 });
+
+describe("your own bet", () => {
+  it("sits beside your cards, not in front of them under the hero hand", async () => {
+    const { seatSpots, CARD } = await import("../src/layout/layout");
+    for (const count of [2, 6, 9, 12]) {
+      const me = seatSpots(count, 0)[0];
+      const side = me.bet.clone().sub(me.cards).dot(me.tangent);
+      expect(Math.abs(side)).toBeGreaterThan(CARD.w * 2);
+    }
+  });
+});

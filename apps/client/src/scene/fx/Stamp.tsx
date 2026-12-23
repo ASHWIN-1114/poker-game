@@ -8,9 +8,9 @@ import type { SeatSpot } from "../../layout/layout";
 /** How long the stamp stays mounted, ms (matches the `stamp-slam` keyframes). */
 const STAMP_MS = 1500;
 
-/** Just inside the shover's chips, toward the centre; beside your own (big) hero cards when it's you. */
+/** Just inside the shover's chips, toward the centre; on the felt left of your own (big) hero cards when it's you. */
 const stampAt = (spot: SeatSpot, mine: boolean) =>
-  mine ? spot.bet.clone().addScaledVector(spot.tangent, -0.75).addScaledVector(spot.normal, -0.05).setY(0.06) : spot.bet.clone().addScaledVector(spot.normal, -0.08).setY(0.06);
+  mine ? spot.cards.clone().addScaledVector(spot.tangent, -0.75).addScaledVector(spot.normal, -0.29).setY(0.06) : spot.bet.clone().addScaledVector(spot.normal, -0.08).setY(0.06);
 
 export function Stamp({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null }) {
   const [live, setLive] = useState<{ id: number; seat: number } | null>(null);
