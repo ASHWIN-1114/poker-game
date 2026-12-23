@@ -117,4 +117,4 @@ then play a hand.
 | F33 | Next hand only when the host says Deal next hand, by default | `autoNextHand` default off | built 2026-12-23 |
 | F34 | Rename to Tucker Poker | Title, top bar, home, felt logo | built 2026-12-23 |
 | F35 | UI looks like an iPhone app / pro website: make it a game | Character layer: chunky outlined buttons with gloss, ALL CAPS actions, rail-framed panels with stitching, stamped gold logo and headings, glowing seats | built 2026-12-23, approved ("beautiful") |
-
+| F36 | (S18) Keep full sharpness, 30 fps is fine; first chat hint covered a top-right badge | Resolution drop built, then removed at your request (dpr up to 2 stays); chat hint is one gold line left of the chat button; game deployed to https://poker-game.ashwinsup.workers.dev | built 2026-12-23 |

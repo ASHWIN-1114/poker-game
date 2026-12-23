@@ -27,6 +27,11 @@ Open http://localhost:5173, enter your name, **Create a room**, then **Sit here*
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
+**Live:** https://poker-game.ashwinsup.workers.dev (Cloudflare Workers + Durable Objects, free plan).
+Deploy: `npm run build` then `npm run deploy -w @poker/server` (wrangler must be logged in). A deploy
+restarts the rooms, so never deploy during a game night. Smoke the live URL with
+`BASE_URL=https://poker-game.ashwinsup.workers.dev npm run e2e`.
+
 Tests: `npm run e2e` (browser, ~1 min, see "Browser checks"); `npm test` (about 395 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
 
 ### Gotcha: stale dev servers

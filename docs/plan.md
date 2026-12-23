@@ -11,11 +11,11 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | | |
 |---|---|
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
-| **Current task** | **S18**: perf on your GPU + deploy (code done; deploy needs Y7b) |
-| **State** | S18 code done (decision 80): no automatic resolution drop (you want full sharpness; dpr up to 2 stays, `?perf` shows it), first chat hint is a callout above the chat button. 395 tests, typecheck, build pass. Wrangler is logged in (Y7), but `wrangler deploy` failed: the account has no workers.dev subdomain and "poker-server" is taken |
-| **Next action** | S18: once Y7b is done, `npm run build` then `npm run deploy -w @poker/server`, then a 3-tab smoke on the live URL (multitab spec against it, or 3 tabs by hand); look once at the chat-hint callout in that run; tick S18 |
-| **Waiting on you** | **Y7b**: register a workers.dev subdomain in the Cloudflare dashboard (Workers → onboarding), any free name |
-| **Last updated** | 2026-12-23, session 36 (S18 code done, deploy blocked on Y7b) |
+| **Current task** | **S19**: friends night (needs Y8) |
+| **State** | S18 done: live at **https://poker-game.ashwinsup.workers.dev** (Cloudflare Workers, free). `npm run e2e` with `BASE_URL` set to it passes (3 players, 2 hands, hole cards private, no console errors). No automatic resolution drop (decision 80); first chat hint is one line left of the chat button |
+| **Next action** | S19: stop for Y8 (play a real night on the live URL). Then put your notes in feedback.md and fix them one at a time; redeploy after each batch, never during a game |
+| **Waiting on you** | **Y8**: play a real night with friends on the live URL, tell me what broke or felt off |
+| **Last updated** | 2026-12-23, session 36 (S18 done, deployed) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
@@ -60,8 +60,8 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | **answered 2026-12-23** (F25–F35, then "beautiful") |
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | **answered 2026-12-23**: steady 30 fps, 40 calls, 87k tris, 29 tex at 12p; feels smooth, you're OK with it (likely a browser/power cap; no fps work in S18) |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | **done** (wrangler logged in) |
-| Y7b | Register a workers.dev subdomain (dashboard → Workers → onboarding); "poker-server" is taken | `wrangler deploy` refuses without one | S18 | **open** |
-| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | later |
+| Y7b | Register a workers.dev subdomain | `wrangler deploy` refuses without one | S18 | **done** (ashwinsup.workers.dev) |
+| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | **open** (live URL above) |
 
 Closed: Y11, Y12 answered 2026-12-23. Y10 approved 2026-12-22 (v5, teal felt, Fredoka + Inter). Y1–Y5, Y9 are in the archive.
 
@@ -108,7 +108,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 |---|---|---|---|
 | [x] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
 | [x] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
-| [~] **S18** | **Perf on your GPU + deploy (P.2, P.4).** No fps work: keep full resolution (dpr up to 2), you said 30 fps is smooth and sharpness matters more (decision 80); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
+| [x] **S18** | **Perf on your GPU + deploy (P.2, P.4).** No fps work: keep full resolution (dpr up to 2), you said 30 fps is smooth and sharpness matters more (decision 80); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
 | [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
 
 ---
@@ -169,4 +169,4 @@ design-changing decisions.
 - Step 2 (S11–S15 + Y12, sessions 27–33) logs are in [archive/history.md](archive/history.md).
 - S34 (2026-12-23): S16. Loading veil + `Prewarm` (compileAsync, textures, ~3.6 s cold on dev), hints as gold toasts (`shared/hints.ts` + test), 4-colour in ⚙, focus ring, aria-live toasts; server host handover after 90 s away (3 tests, `host` event). Short run: veil, turn hint, 4-colour, focus ring all seen, no console errors.
 - S35 (2026-12-23): S17. `@playwright/test` 1.66.1 + `e2e/playwright.config.ts` (reuses a running dev server, finds a cached Chromium), `e2e/multitab.spec.ts` checks hole-card privacy on WebSocket frames, screenshots per player at each banner (waits for that player's own banner: clients lag under SwiftShader). Passes, 55 s. Seen: the first chat hint toast covers the top-right badge at 1280×800.
-- S36 (2026-12-23): S18 code. resolution drop built then removed at your request (decision 80), dpr in `?perf`, chat hint callout above the chat button. 395 tests, typecheck, build pass. Deploy stopped: no workers.dev subdomain on the account (Y7b).
+- S36 (2026-12-23): S18 code. resolution drop built then removed at your request (decision 80), dpr in `?perf`, chat hint callout above the chat button. 395 tests, typecheck, build pass. Deploy stopped: no workers.dev subdomain on the account (Y7b). Then: subdomain was already set (ashwinsup); deployed; live e2e passed twice; chat hint moved to one line left of the chat button after the live shot showed it covering your badge. S18 done.

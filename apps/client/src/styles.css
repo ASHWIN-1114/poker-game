@@ -734,13 +734,16 @@ kbd {
   animation: pop-up 0.3s var(--pop);
   z-index: 30;
 }
-/* First-time chat hint (hud/Hints.tsx): a gold callout above the chat button, clear of the seat badges. */
+/* First-time chat hint (hud/Hints.tsx): one gold line in the strip left of the chat button, clear of
+   the seat badges (it only shows when it isn't your turn, so the action bar isn't there). */
 .dock-pop.dock-tip {
-  width: max-content;
-  max-width: 340px;
+  left: auto;
+  right: 54px;
+  bottom: 2px;
+  white-space: nowrap;
   padding: 8px 16px 8px 12px;
   pointer-events: none;
-  transform-origin: bottom left;
+  transform-origin: right center;
   animation: pop-up 0.3s var(--pop);
 }
 .dock-pop.right {

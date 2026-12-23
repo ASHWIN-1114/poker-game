@@ -30,4 +30,4 @@ only where it costs desktop nothing. Play chips only, never real money. Feature 
 ## Commands
 - `npm install` (npm workspaces) · `npm run dev`: server :8787 + client :5173 (proxies `/api`)
 - `npm test` (vitest; one file `npx vitest run <path>`, one test `-t "name"`) · `npm run e2e` (Playwright multitab) · `npm run typecheck` · `npm run build`
-- Deploy later: `npm run deploy -w @poker/server`
+- Deploy: `npm run build` then `npm run deploy -w @poker/server` → https://poker-game.ashwinsup.workers.dev (never during a game night)
