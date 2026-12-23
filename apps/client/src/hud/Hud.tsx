@@ -10,6 +10,7 @@ import { ActionBar } from "./ActionBar";
 import { Chat, EmoteBar } from "./Chat";
 import { fmt } from "../shared/format";
 import { HostPanel, LedgerPanel } from "./HostPanel";
+import { useClickAway } from "./useClickAway";
 import { Hints } from "./Hints";
 import { goHome } from "../shared/nav";
 import { beatIndex } from "../shared/hudMotion";
@@ -315,11 +316,13 @@ function SeatMenu() {
   const seat = useSeat();
   const send = useApp((s) => s.send);
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useClickAway(box, open, () => setOpen(false));
   if (!seat) return null;
   const { view, me } = seat;
   const complete = !view.hand || view.hand.complete;
   return (
-    <div className="menu">
+    <div className="menu" ref={box}>
       <button className={`btn ghost${open ? " on" : ""}${me.sittingOut ? " warn" : ""}`} onClick={() => setOpen(!open)}>
         {me.sittingOut ? "Sitting out" : "Seat"} ▾
       </button>

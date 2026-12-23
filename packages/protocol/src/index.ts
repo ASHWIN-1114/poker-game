@@ -119,10 +119,10 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const EMOTES = [
   "wave", "laugh", "cry", "angry", "clap", "thumbs", "think", "cool", "shock", "sweat",
-  "money", "poker", "fire", "skull", "eyes", "pray", "gg", "sleep", "clown", "lucky",
+  "money", "poker", "fire", "skull", "eyes", "pray", "gg", "sleep", "clown", "crossed",
 ] as const;
 export const THROWABLES = [
-  "tomato", "egg", "pie", "poop", "snowball", "fish", "bomb", "duck", "rose", "kiss", "chip", "confetti",
+  "tomato", "egg", "pie", "poop", "bomb", "plane", "rose", "kiss", "confetti",
 ] as const;
 
 const name = z.string().trim().min(1).max(18);

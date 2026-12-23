@@ -1,5 +1,5 @@
 // Synthesized sounds for throwables (decision 81): a whoosh when one leaves a seat, and a sound of its
-// own when it lands (wet splat, egg crack, quack, explosion...). Pure Web Audio, no sample files, played
+// own when it lands (wet splat, egg crack, explosion, plane crash...). Pure Web Audio, no sample files, played
 // on the effects bus through sfx.ts `playSynth` so the mixer's sliders and mute apply.
 import type { THROWABLES } from "@poker/protocol";
 import { playSynth } from "./sfx";
@@ -62,8 +62,12 @@ function warble(
   }
 }
 
-const quack = (c: Ctx, d: AudioNode, at: number, gain = 0.5) =>
-  warble(c, d, at, 0.16, { freq: rnd(560, 620), to: 380, type: "sawtooth", lfo: 32, depth: 25, filter: 1150, q: 3.5, gain });
+/** Metal hitting the ground: short ringing partials, a little out of tune with each other. */
+function clank(c: Ctx, d: AudioNode, at: number, gain: number) {
+  const f = rnd(280, 520);
+  for (const m of [1, 2.76, 5.4]) tone(c, d, at, 0.25 / Math.sqrt(m), f * m, gain / m, "triangle");
+  burst(c, d, at, 0.04, rnd(2500, 4000), 4, gain * 1.4);
+}
 
 const plip = (c: Ctx, d: AudioNode, at: number) => tone(c, d, at, 0.06, rnd(700, 900), 0.08, "sine", rnd(1500, 1900));
 
@@ -82,14 +86,19 @@ function sparkle(c: Ctx, d: AudioNode, t: number, n: number, base = 1400) {
   }
 }
 
-/** The sound of a throw leaving the hand. Bombs hiss their fuse the whole way; ducks complain. */
+/** The sound of a throw leaving the hand. Bombs hiss their fuse the whole way; planes drone, then whistle down. */
 export function throwLaunch(item: Throwable, flight: number) {
   playSynth((c, d) => {
     const t = c.currentTime + 0.005;
-    const heavy = item === "pie" || item === "bomb" || item === "fish";
+    const heavy = item === "pie" || item === "bomb" || item === "plane";
     sweep(c, d, t, Math.min(0.5, flight * 0.6), heavy ? 500 : 900, heavy ? 1500 : 2800, 1.4, 0.35);
     if (item === "bomb") sweep(c, d, t, flight, 5200, 6800, 2.5, 0.08, "highpass");
-    if (item === "duck") quack(c, d, t + 0.05, 0.3);
+    if (item === "plane") {
+      // propeller drone, its pitch rising as it comes closer
+      warble(c, d, t, flight, { freq: 85, to: 140, type: "sawtooth", lfo: 28, depth: 10, filter: 700, q: 1, gain: 0.16, ftype: "lowpass" });
+      // the dive whistle in the last part of the flight
+      tone(c, d, t + flight * 0.42, flight * 0.58, 1900, 0.07, "sine", 450);
+    }
     if (item === "kiss" || item === "rose") sparkle(c, d, t, 3, 1800);
   });
 }
@@ -121,27 +130,18 @@ export function throwImpact(item: Throwable) {
         warble(c, d, t + 0.5, 1.4, { freq: 230, type: "sawtooth", lfo: 7, depth: 35, filter: 900, q: 4, gain: 0.05 });
         warble(c, d, t + 0.7, 1.2, { freq: 260, type: "sawtooth", lfo: 9, depth: 40, filter: 1000, q: 4, gain: 0.04 });
         break;
-      case "snowball":
-        burst(c, d, t, 0.35, 1600, 0.6, 0.7);
-        burst(c, d, t, 0.15, 4500, 1, 0.3, "highpass");
-        sparkle(c, d, t + 0.1, 3, 2600);
-        break;
-      case "fish":
-        burst(c, d, t, 0.05, 1800, 0.6, 1.2, "highpass");
-        burst(c, d, t, 0.12, 400, 1, 0.6, "lowpass");
-        for (let i = 0; i < 3; i++) burst(c, d, t + 0.25 + i * 0.17, 0.05, 700, 1.5, 0.35 - i * 0.08, "lowpass");
-        for (let i = 0; i < 2; i++) plip(c, d, t + 0.1 + i * 0.12);
-        break;
       case "bomb":
         burst(c, d, t, 1.1, 260, 0.7, 1.4, "lowpass");
         burst(c, d, t, 0.3, 1400, 0.5, 0.6);
         tone(c, d, t, 0.8, 90, 0.7, "sine", 30);
         for (let i = 0; i < 6; i++) burst(c, d, t + 0.15 + i * rnd(0.05, 0.12), 0.03, rnd(2000, 4500), 3, 0.25);
         break;
-      case "duck":
-        quack(c, d, t, 0.5);
-        quack(c, d, t + 0.2, 0.45);
-        quack(c, d, t + 0.42, 0.35);
+      case "plane":
+        burst(c, d, t, 1.3, 220, 0.7, 1.4, "lowpass");
+        burst(c, d, t, 0.25, 1600, 0.5, 0.7);
+        tone(c, d, t, 1.0, 75, 0.7, "sine", 28);
+        for (let i = 0; i < 5; i++) clank(c, d, t + 0.12 + i * rnd(0.08, 0.16), 0.14 - i * 0.02);
+        for (let i = 0; i < 6; i++) burst(c, d, t + 0.4 + i * rnd(0.07, 0.14), 0.03, rnd(2000, 4500), 3, 0.18);
         break;
       case "rose":
         [784, 988, 1175, 1568].forEach((f, i) => tone(c, d, t + i * 0.09, 0.6, f, 0.08, "sine"));
@@ -151,14 +151,6 @@ export function throwImpact(item: Throwable) {
         tone(c, d, t, 0.12, 500, 0.25, "sine", 1500);
         burst(c, d, t + 0.11, 0.03, 2500, 4, 0.5);
         [880, 1109, 1319].forEach((f, i) => tone(c, d, t + 0.25 + i * 0.08, 0.4, f, 0.06, "triangle"));
-        break;
-      case "chip":
-        for (let i = 0; i < 4; i++) {
-          const at = t + [0, 0.16, 0.27, 0.34][i];
-          tone(c, d, at, 0.12, rnd(3600, 4200), 0.16 - i * 0.03, "triangle");
-          burst(c, d, at, 0.03, 6000, 3, 0.22 - i * 0.04);
-        }
-        sparkle(c, d, t + 0.1, 3, 2400);
         break;
       case "confetti":
         burst(c, d, t, 0.06, 2500, 0.5, 1.1, "highpass");

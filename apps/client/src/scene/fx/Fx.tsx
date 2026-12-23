@@ -21,27 +21,27 @@ const CALLOUT: Record<Impact, string> = {
   crack: "CRACK!",
   pie: "SPLOOSH!",
   stink: "PFFFT!",
-  poof: "POOF!",
-  slap: "SLAP!",
   boom: "BOOM!",
-  quack: "QUACK!",
+  crash: "CRASH!",
   petals: "AWW!",
   smooch: "MWAH!",
-  clink: "CLINK!",
   party: "WOOO!",
 };
 /** How long the impact stays on screen (ms). */
-const HOLD: Partial<Record<Impact, number>> = { stink: 2600, boom: 1600, petals: 2200 };
+const HOLD: Partial<Record<Impact, number>> = { stink: 2600, boom: 1600, crash: 2000, petals: 2200 };
 /** Messy ones that also hit your own screen when you are the target. */
-const SCREEN_SPLAT = new Set<Impact>(["splat", "crack", "pie", "stink", "poof", "slap"]);
+const SCREEN_SPLAT = new Set<Impact>(["splat", "crack", "pie", "stink"]);
+/** Explosions: a flash and a shake when you are the target. */
+const SCREEN_BLAST = new Set<Impact>(["boom", "crash"]);
 
 function Burst({ item, below }: { item: Throwable; below: boolean }) {
   const st = THROW_STYLE[item];
   const bits = useMemo(() => {
-    const n = st.impact === "boom" ? 12 : st.impact === "stink" ? 6 : 10;
+    const blast = SCREEN_BLAST.has(st.impact);
+    const n = blast ? 12 : st.impact === "stink" ? 6 : 10;
     return Array.from({ length: n }, (_, i) => {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
-      const r = 40 + Math.random() * 45 * (st.impact === "boom" ? 1.6 : 1);
+      const r = 40 + Math.random() * 45 * (blast ? 1.6 : 1);
       return {
         icon: st.bits[i % st.bits.length],
         style: {
@@ -57,7 +57,8 @@ function Burst({ item, below }: { item: Throwable; below: boolean }) {
   return (
     <div className={`impact impact-${st.impact}${below ? " below" : ""}`} style={{ "--c": st.color } as React.CSSProperties}>
       <div className="impact-blob" />
-      {st.impact === "boom" && <div className="impact-ring" />}
+      {SCREEN_BLAST.has(st.impact) && <div className="impact-ring" />}
+      {st.impact === "crash" && <div className="impact-smoke" />}
       {st.stain && <div className="impact-stain">{st.stain}</div>}
       {bits.map((b, i) => (
         <span key={i} className={`bit${st.impact === "stink" && i % 2 === 1 ? " rise" : ""}`} style={b.style}>
@@ -84,8 +85,11 @@ function ScreenHit({ item }: { item: Throwable }) {
   );
   return createPortal(
     <div className={`screen-hit screen-${st.impact}`} style={{ "--c": st.color } as React.CSSProperties}>
-      {st.impact === "boom" ? (
-        <div className="screen-flash" />
+      {SCREEN_BLAST.has(st.impact) ? (
+        <>
+          <div className="screen-flash" />
+          {st.impact === "crash" && <div className="screen-crash">💥</div>}
+        </>
       ) : (
         blobs.map((b, i) => (
           <div key={i} className="screen-blob" style={b}>
@@ -109,6 +113,9 @@ function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to:
   const camera = useThree((s) => s.camera);
   // A seat near the top of the screen gets its callout under the hit, clear of the top bar.
   const below = useMemo(() => to.clone().project(camera).y > 0.55, [to, camera]);
+  // The plane turns to face where it is going (screen space); the ✈️ glyph points up-right.
+  const plane = useRef<HTMLDivElement>(null);
+  const prev = useRef(new THREE.Vector3());
   const launched = useRef(false);
   useEffect(() => {
     if (launched.current) return;
@@ -119,12 +126,23 @@ function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to:
     if (landed) return;
     t.current = Math.min(1, t.current + dt / st.time);
     const k = t.current;
+    // Arc through 0..1 with its top at `peak`: an early peak means a steep dive at the end.
+    const peak = st.peak ?? 0.5;
+    const p = k < peak ? (0.5 * k) / peak : 0.5 + (0.5 * (k - peak)) / (1 - peak);
+    prev.current.copy(group.current.position);
     group.current.position.lerpVectors(from, to, k);
-    group.current.position.y += Math.sin(Math.PI * k) * st.arc;
+    group.current.position.y += Math.sin(Math.PI * p) * st.arc;
+    if (plane.current && k > 0) {
+      const a = prev.current.clone().project(camera);
+      const b = group.current.position.clone().project(camera);
+      const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      plane.current.style.transform = `rotate(${45 - deg}deg)`;
+      plane.current.classList.toggle("burning", k > 0.45);
+    }
     if (k >= 1) {
       setLanded(true);
       throwImpact(item);
-      if (atMe && st.impact === "boom") {
+      if (atMe && SCREEN_BLAST.has(st.impact)) {
         document.body.classList.remove("shake");
         void document.body.offsetWidth;
         document.body.classList.add("shake");
@@ -140,11 +158,20 @@ function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to:
           <div className="impact-wrap">
             <div className={`projectile landed l-${st.impact}`}>{THROW_ICON[item]}</div>
             <Burst item={item} below={below} />
-            {atMe && (SCREEN_SPLAT.has(st.impact) || st.impact === "boom") && <ScreenHit item={item} />}
+            {atMe && (SCREEN_SPLAT.has(st.impact) || SCREEN_BLAST.has(st.impact)) && <ScreenHit item={item} />}
           </div>
         ) : (
           <div className={`projectile fly-${st.flight}`}>
-            {THROW_ICON[item]}
+            {st.flight === "dive" ? (
+              <div className="plane" ref={plane}>
+                <span className="plane-body">{THROW_ICON[item]}</span>
+                <span className="plane-fire">🔥</span>
+                <span className="plane-smoke">💨</span>
+                <span className="plane-smoke s2">💨</span>
+              </div>
+            ) : (
+              THROW_ICON[item]
+            )}
             {st.flight === "fizz" && <span className="fuse">✨</span>}
           </div>
         )}

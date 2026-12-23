@@ -1,6 +1,7 @@
 // Host controls: every room setting, game flow (start, pause, last hand), bots, and per-player
 // tools (kick, make host, chip adjust). Plus the ledger panel anyone can open.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useClickAway } from "./useClickAway";
 import { DEFAULT_SETTINGS, MAX_SEATS, type Settings } from "@poker/protocol";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
@@ -126,6 +127,10 @@ export function HostPanel() {
     for (const k of Object.keys(draft) as (keyof Settings)[]) if (draft[k] !== view.settings[k]) (p as Record<string, unknown>)[k] = draft[k];
     return p;
   }, [draft, view]);
+  // A click outside closes the drawer, unless there are settings not applied yet (they would be lost).
+  // Top-bar buttons and dialogs opened from the drawer don't count as outside.
+  const box = useRef<HTMLDivElement>(null);
+  useClickAway(box, open && Object.keys(patch).length === 0, () => useUi.getState().set({ hostOpen: false }), ".topbar, .modal-back");
   if (!open || !view) return null;
   const close = () => useUi.getState().set({ hostOpen: false });
   const host = (op: "start" | "pause" | "resume" | "kick" | "transfer" | "adjust" | "addBot" | "removeBots" | "endHandsAfterThis" | "nextHand" | "shuffleSeats", id?: string, amount?: number) =>
@@ -134,7 +139,7 @@ export function HostPanel() {
   const changed = Object.keys(patch).length;
 
   return (
-    <div className="drawer panel" role="dialog" aria-label="Host controls">
+    <div className="drawer panel" role="dialog" aria-label="Host controls" ref={box}>
       <div className="drawer-head">
         <h2>Host controls</h2>
         <button className="close-btn" onClick={close} aria-label="Close">
@@ -284,10 +289,12 @@ export function HostPanel() {
 export function LedgerPanel() {
   const view = useApp((s) => s.view);
   const open = useUi((s) => s.ledgerOpen);
+  const box = useRef<HTMLDivElement>(null);
+  useClickAway(box, open, () => useUi.getState().set({ ledgerOpen: false }), ".topbar, .modal-back");
   if (!open || !view?.ledger) return null;
   const { rows, transfers } = view.ledger;
   return (
-    <div className="drawer panel ledger" role="dialog" aria-label="Ledger">
+    <div className="drawer panel ledger" role="dialog" aria-label="Ledger" ref={box}>
       <div className="drawer-head">
         <h2>Ledger</h2>
         <button className="close-btn" onClick={() => useUi.getState().set({ ledgerOpen: false })} aria-label="Close">
