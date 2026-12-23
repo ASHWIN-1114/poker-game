@@ -27,7 +27,7 @@ Open http://localhost:5173, enter your name, **Create a room**, then **Sit here*
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (about 395 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
+Tests: `npm run e2e` (browser, ~1 min, see "Browser checks"); `npm test` (about 395 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
@@ -58,7 +58,7 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    - `hud.mcp.js`: host panel, ledger, buy-in dialog, toasts (a guest joins) and 12p bet pills at 1280×720.
      A second player needs a different (hidden) avatar: the server refuses identical ones ("look taken").
    - `audio.mcp.js`: the sound sprite loads after the first click (and nothing else: no loops), no errors, Sound menu, mix kept after reload.
-   - `multitab.mcp.js`: 3 players in separate contexts (hole cards stay private); milestones only.
+   - Multitab is a real test now: `npm run e2e` (`e2e/multitab.spec.ts`, @playwright/test). 3 players in separate contexts, 2 hands; fails if anyone gets another seat's hole cards mid-hand (read from WebSocket frames), a screenshot at a result looks blank, or the console logs an error. Reuses a dev server on 5173 or starts `npm run dev`; `BASE_URL=http://localhost:5175` for your own pair, `PW_GPU=1` for the real GPU, `PW_CHROMIUM=<chrome.exe>` to pick a browser (default: Playwright's own, else the newest cached `ms-playwright/chromium-*`). Screenshots: `playwright-report/` (git-ignored). Milestones only.
 3. **Read the screenshots**, don't only trust the log. Paths must be under the repo; `.playwright-mcp/` is
    git-ignored. Scripts close old contexts at start; several WebGL contexts make the software renderer crawl.
 4. **Also run one shot on the real GPU** (launch Chromium with `--use-angle=d3d11 --enable-gpu

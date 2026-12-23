@@ -11,9 +11,11 @@
     "dev:server": "npm run dev -w @poker/server",
     "build": "npm run build -w @poker/client",
     "test": "vitest run",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "fast-check": "^4.11.1",
     "typescript": "~5.9",
     "vitest": "^5.1.2"

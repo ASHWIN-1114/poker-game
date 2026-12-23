@@ -11,11 +11,11 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | | |
 |---|---|
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
-| **Current task** | **S17**: Playwright port of `multitab` |
-| **State** | S16 done: loading veil + shader prewarm, first-time hints, 4-colour in ⚙ menu, focus ring, host handover after 90 s away (decision 78). 395 tests, typecheck pass, 1 short run ok |
-| **Next action** | S17: port `e2e/multitab.mcp.js` to `@playwright/test` with screenshot checks (`e2e/`). Note: the "Take a seat" button pulses, so click it with `force: true` |
-| **Waiting on you** | Nothing for S16–S17. Before S18: Y6 (fps with `&perf`, 9–12 players) and Y7 (Cloudflare account + `npx wrangler login`) |
-| **Last updated** | 2026-12-23, session 34 (S16 done) |
+| **Current task** | **S18**: perf on your GPU + deploy (needs Y6, Y7) |
+| **State** | S17 done: `npm run e2e` runs `e2e/multitab.spec.ts` (@playwright/test): 3 players, 2 hands, hole cards private in every frame, per-player screenshots not blank, no console errors; passes in ~55 s (decision 79). Old `multitab.mcp.js` deleted |
+| **Next action** | S18: stop for Y6 (`?perf&perf` fps with 9–12 players on your laptop) and Y7 (Cloudflare account + `npx wrangler login`), then fix fps and deploy |
+| **Waiting on you** | **Y6** and **Y7** before S18 can start |
+| **Last updated** | 2026-12-23, session 35 (S17 done) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
@@ -43,7 +43,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 - If a task is marked with a skill only you can start (e.g. `/poker-audio-mix`), stop before it and ask
   you to type it; then do that task under the skill's rules.
 - **A step is done when** all its tasks are ticked, the end-of-phase checks pass ("How much to test":
-  full `shots.mcp.js` + `multitab.mcp.js` for visual steps), and everything is committed.
+  full `shots.mcp.js` + `npm run e2e` for visual steps), and everything is committed.
 - **Closing a step** (always, before stopping): tick the tasks, set the step's status here, rewrite the
   marker so it names the **next step and its first action**, add a session-log line, update feedback.md
   (what got built), decisions.md (anything decided), runbook.md and CLAUDE.md (if commands, files or
@@ -106,7 +106,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 | # | Task | Open only | Check |
 |---|---|---|---|
 | [x] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
-| [ ] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
+| [x] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
 | [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Fix anything under 60 fps (Y6); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
 | [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
 
@@ -144,7 +144,7 @@ Full feature list and game-feel tables are in [design.md](design.md). Tasks get 
 | Rules, server, protocol, maths, docs | `npm test` + typecheck only. **No browser.** |
 | Visual, while working | One size (1280×720), one tab, one short run. Write a unit test for anything measurable instead |
 | Visual task finished | `shots.mcp.js` with `MODE = 'quick'` (8/12 players × 1280×720 and 1920×1080) |
-| Phase or milestone finished | `shots.mcp.js` `MODE = 'full'` (3/8/12 × five sizes) + `multitab.mcp.js` (3 real tabs) |
+| Phase or milestone finished | `shots.mcp.js` `MODE = 'full'` (3/8/12 × five sizes) + `npm run e2e` (multitab: 3 real tabs) |
 | Pot or chip layout changed | `sidepots.mcp.js` (one size by default) |
 | HUD panels or toasts changed | `hud.mcp.js` (1280×720) |
 | Sound engine or files changed | `npm test` (`audio.test.ts`) + `audio.mcp.js`; how it *sounds* needs you |
@@ -167,3 +167,4 @@ design-changing decisions.
 - Step 1 (S1–S10, sessions 16–26) logs are in [archive/history.md](archive/history.md).
 - Step 2 (S11–S15 + Y12, sessions 27–33) logs are in [archive/history.md](archive/history.md).
 - S34 (2026-12-23): S16. Loading veil + `Prewarm` (compileAsync, textures, ~3.6 s cold on dev), hints as gold toasts (`shared/hints.ts` + test), 4-colour in ⚙, focus ring, aria-live toasts; server host handover after 90 s away (3 tests, `host` event). Short run: veil, turn hint, 4-colour, focus ring all seen, no console errors.
+- S35 (2026-12-23): S17. `@playwright/test` 1.66.1 + `e2e/playwright.config.ts` (reuses a running dev server, finds a cached Chromium), `e2e/multitab.spec.ts` checks hole-card privacy on WebSocket frames, screenshots per player at each banner (waits for that player's own banner: clients lag under SwiftShader). Passes, 55 s. Seen: the first chat hint toast covers the top-right badge at 1280×800.
