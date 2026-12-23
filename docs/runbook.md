@@ -27,7 +27,7 @@ Open http://localhost:5173, enter your name, **Create a room**, then **Sit here*
 To play as several people on one machine, open the room link in different browser profiles or a
 private window (each profile = one player; the same profile in two tabs is the same player).
 
-Tests: `npm test` (about 223 unit tests: engine, server, client; ~2 s), `npm run typecheck`.
+Tests: `npm test` (about 390 unit tests: engine, server, client; ~5 s), `npm run typecheck`. If every file fails at its first `describe` with "reading 'config'", the shell is in a lowercase `c:\` path (vitest loads twice): run from `C:\...` (PowerShell) instead.
 
 ### Gotcha: stale dev servers
 On Windows, if an older `wrangler`/`vite` is still running, a second wrangler also binds 8787 and every
