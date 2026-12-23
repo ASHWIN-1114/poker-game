@@ -117,8 +117,13 @@ export const DEFAULT_SETTINGS: Settings = {
 
 // --- client → server ------------------------------------------------------------------------
 
-export const EMOTES = ["wave", "laugh", "cry", "angry", "clap", "thumbs", "think", "cool"] as const;
-export const THROWABLES = ["tomato", "rose", "chip", "confetti", "duck"] as const;
+export const EMOTES = [
+  "wave", "laugh", "cry", "angry", "clap", "thumbs", "think", "cool", "shock", "sweat",
+  "money", "poker", "fire", "skull", "eyes", "pray", "gg", "sleep", "clown", "lucky",
+] as const;
+export const THROWABLES = [
+  "tomato", "egg", "pie", "poop", "snowball", "fish", "bomb", "duck", "rose", "kiss", "chip", "confetti",
+] as const;
 
 const name = z.string().trim().min(1).max(18);
 

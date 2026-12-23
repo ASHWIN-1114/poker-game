@@ -6,7 +6,7 @@ import { stingNotes, type Sfx } from "./mixer";
 let noise: AudioBuffer | null = null;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-function noiseBuffer(c: BaseAudioContext) {
+export function noiseBuffer(c: BaseAudioContext) {
   if (!noise || noise.sampleRate !== c.sampleRate) {
     noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
     const d = noise.getChannelData(0);
@@ -15,7 +15,7 @@ function noiseBuffer(c: BaseAudioContext) {
   return noise;
 }
 
-function burst(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = "bandpass") {
+export function burst(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, freq: number, q: number, gain: number, type: BiquadFilterType = "bandpass") {
   const src = c.createBufferSource();
   src.buffer = noiseBuffer(c);
   src.playbackRate.value = rnd(0.9, 1.1);
@@ -31,7 +31,7 @@ function burst(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, fr
   src.start(at, Math.random() * 0.5, dur + 0.05);
 }
 
-function tone(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, freq: number, gain: number, type: OscillatorType = "sine", slideTo?: number) {
+export function tone(c: BaseAudioContext, dest: AudioNode, at: number, dur: number, freq: number, gain: number, type: OscillatorType = "sine", slideTo?: number) {
   const o = c.createOscillator();
   o.type = type;
   o.frequency.setValueAtTime(freq, at);

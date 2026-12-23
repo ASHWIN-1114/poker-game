@@ -132,3 +132,15 @@ export function onMix(fn: (m: Mix) => void) {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 }
+
+/**
+ * Play a synthesized one-off on the effects bus (throwable whooshes and impacts, audio/throwSfx.ts).
+ * Silent until the first gesture, when muted, or when the effects slider is at zero.
+ */
+export function playSynth(fn: (c: AudioContext, dest: AudioNode) => void) {
+  if (!unlocked || mix.muted) return;
+  init();
+  if (busGain(mix, "effects") <= 0) return;
+  const out = synthOut();
+  if (out) fn(out.c, out.dest);
+}

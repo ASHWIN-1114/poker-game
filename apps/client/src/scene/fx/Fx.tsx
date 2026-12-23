@@ -1,37 +1,153 @@
-// Chat bubbles and emotes over seats, and throwables that arc from one seat to another.
-import { useEffect, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+// Chat bubbles and emotes over seats, and throwables that arc from one seat to another. Each throwable
+// has its own flight, impact effect and sounds (shared/emotes.ts THROW_STYLE, audio/throwSfx.ts); all
+// of it is HTML over the canvas (no draw calls). If you are the target, messy ones also splat your screen.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Label } from "../Label";
 import * as THREE from "three";
 import { play } from "../../audio/sfx";
+import { throwImpact, throwLaunch } from "../../audio/throwSfx";
 import { onFx, type FxEvent } from "../../state/store";
-import { EMOTE_ICON, THROW_ICON } from "../../shared/emotes";
+import { EMOTE_ICON, THROW_ICON, THROW_STYLE, type Impact, type Throwable } from "../../shared/emotes";
 import { CAMERA_HOME, type SeatSpot } from "../../layout/layout";
 
 interface Live extends FxEvent {
   until: number;
 }
 
-function Projectile({ from, to, icon, onDone }: { from: THREE.Vector3; to: THREE.Vector3; icon: string; onDone: () => void }) {
+const CALLOUT: Record<Impact, string> = {
+  splat: "SPLAT!",
+  crack: "CRACK!",
+  pie: "SPLOOSH!",
+  stink: "PFFFT!",
+  poof: "POOF!",
+  slap: "SLAP!",
+  boom: "BOOM!",
+  quack: "QUACK!",
+  petals: "AWW!",
+  smooch: "MWAH!",
+  clink: "CLINK!",
+  party: "WOOO!",
+};
+/** How long the impact stays on screen (ms). */
+const HOLD: Partial<Record<Impact, number>> = { stink: 2600, boom: 1600, petals: 2200 };
+/** Messy ones that also hit your own screen when you are the target. */
+const SCREEN_SPLAT = new Set<Impact>(["splat", "crack", "pie", "stink", "poof", "slap"]);
+
+function Burst({ item, below }: { item: Throwable; below: boolean }) {
+  const st = THROW_STYLE[item];
+  const bits = useMemo(() => {
+    const n = st.impact === "boom" ? 12 : st.impact === "stink" ? 6 : 10;
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const r = 40 + Math.random() * 45 * (st.impact === "boom" ? 1.6 : 1);
+      return {
+        icon: st.bits[i % st.bits.length],
+        style: {
+          "--dx": `${Math.cos(a) * r}px`,
+          "--dy": `${Math.sin(a) * r * 0.7 - 20}px`,
+          "--r": `${Math.round(Math.random() * 540 - 270)}deg`,
+          "--d": `${Math.random() * 0.15 + (st.impact === "stink" ? i * 0.12 : 0)}s`,
+          "--s": `${0.6 + Math.random() * 0.6}`,
+        } as React.CSSProperties,
+      };
+    });
+  }, [st]);
+  return (
+    <div className={`impact impact-${st.impact}${below ? " below" : ""}`} style={{ "--c": st.color } as React.CSSProperties}>
+      <div className="impact-blob" />
+      {st.impact === "boom" && <div className="impact-ring" />}
+      {st.stain && <div className="impact-stain">{st.stain}</div>}
+      {bits.map((b, i) => (
+        <span key={i} className={`bit${st.impact === "stink" && i % 2 === 1 ? " rise" : ""}`} style={b.style}>
+          {b.icon}
+        </span>
+      ))}
+      <div className="impact-callout">{CALLOUT[st.impact]}</div>
+    </div>
+  );
+}
+
+/** Your own screen gets hit: a big splash with drips, or a flash and a shake for the bomb. */
+function ScreenHit({ item }: { item: Throwable }) {
+  const st = THROW_STYLE[item];
+  const blobs = useMemo(
+    () =>
+      Array.from({ length: 3 }, () => ({
+        left: `${20 + Math.random() * 60}%`,
+        top: `${15 + Math.random() * 50}%`,
+        "--s": `${0.7 + Math.random() * 0.7}`,
+        "--r": `${Math.round(Math.random() * 360)}deg`,
+      })) as React.CSSProperties[],
+    [],
+  );
+  return createPortal(
+    <div className={`screen-hit screen-${st.impact}`} style={{ "--c": st.color } as React.CSSProperties}>
+      {st.impact === "boom" ? (
+        <div className="screen-flash" />
+      ) : (
+        blobs.map((b, i) => (
+          <div key={i} className="screen-blob" style={b}>
+            <span>{i === 0 ? THROW_ICON[item] : st.bits[0]}</span>
+            <i />
+            <i />
+            <i />
+          </div>
+        ))
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to: THREE.Vector3; item: Throwable; atMe: boolean; onDone: () => void }) {
+  const st = THROW_STYLE[item];
   const group = useRef<THREE.Group>(null!);
   const t = useRef(0);
   const [landed, setLanded] = useState(false);
+  const camera = useThree((s) => s.camera);
+  // A seat near the top of the screen gets its callout under the hit, clear of the top bar.
+  const below = useMemo(() => to.clone().project(camera).y > 0.55, [to, camera]);
+  const launched = useRef(false);
+  useEffect(() => {
+    if (launched.current) return;
+    launched.current = true;
+    throwLaunch(item, st.time);
+  }, [item, st.time]);
   useFrame((_, dt) => {
     if (landed) return;
-    t.current = Math.min(1, t.current + dt / 0.9);
+    t.current = Math.min(1, t.current + dt / st.time);
     const k = t.current;
     group.current.position.lerpVectors(from, to, k);
-    group.current.position.y += Math.sin(Math.PI * k) * 0.7;
+    group.current.position.y += Math.sin(Math.PI * k) * st.arc;
     if (k >= 1) {
       setLanded(true);
-      play("pop");
-      setTimeout(onDone, 900);
+      throwImpact(item);
+      if (atMe && st.impact === "boom") {
+        document.body.classList.remove("shake");
+        void document.body.offsetWidth;
+        document.body.classList.add("shake");
+        setTimeout(() => document.body.classList.remove("shake"), 500);
+      }
+      setTimeout(onDone, HOLD[st.impact] ?? 1500);
     }
   });
   return (
     <group ref={group} position={from}>
       <Label center zIndexRange={[40, 30]}>
-        <div className={`projectile${landed ? " landed" : ""}`}>{icon}</div>
+        {landed ? (
+          <div className="impact-wrap">
+            <div className={`projectile landed l-${st.impact}`}>{THROW_ICON[item]}</div>
+            <Burst item={item} below={below} />
+            {atMe && (SCREEN_SPLAT.has(st.impact) || st.impact === "boom") && <ScreenHit item={item} />}
+          </div>
+        ) : (
+          <div className={`projectile fly-${st.flight}`}>
+            {THROW_ICON[item]}
+            {st.flight === "fizz" && <span className="fuse">✨</span>}
+          </div>
+        )}
       </Label>
     </group>
   );
@@ -59,15 +175,19 @@ export function Fx({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null
     <group>
       {live.map((f) => {
         if (f.kind === "throw") {
-          const to = f.target !== undefined ? anchor(f.target).setY(0.45) : null;
+          // Land on the target's badge itself (your own seat: near your cards), so the hit reads as on them.
+          const t = f.target;
+          const to = t === undefined || !spots[t] ? null : t === mySeat ? anchor(t).setY(0.3) : spots[t].badge.clone();
           if (!to) return null;
           const from = f.fromSeat !== null ? anchor(f.fromSeat) : new THREE.Vector3(0, 1.2, 2);
+          const item = (f.value in THROW_STYLE ? f.value : "tomato") as Throwable;
           return (
             <Projectile
               key={f.id}
               from={from}
               to={to}
-              icon={THROW_ICON[f.value as keyof typeof THROW_ICON] ?? "🍅"}
+              item={item}
+              atMe={mySeat !== null && f.target === mySeat}
               onDone={() => setLive((l) => l.filter((x) => x.id !== f.id))}
             />
           );

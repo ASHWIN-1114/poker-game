@@ -1,9 +1,9 @@
 // Chat and emotes, both collapsed to round buttons beside the action bar (plan 2.6), so they never
 // cover action buttons or seat badges. Chat: Enter opens it, Enter sends, Escape closes; messages also
-// appear as bubbles over the seats. Emotes: keys 1–8 work without opening the tray.
+// appear as bubbles over the seats. Emotes: keys 1–9 and 0 (the first ten) work without opening the tray.
 import { useEffect, useRef, useState } from "react";
 import { EMOTES, THROWABLES } from "@poker/protocol";
-import { EMOTE_ICON, THROW_ICON } from "../shared/emotes";
+import { EMOTE_ICON, EMOTE_LABEL, THROW_ICON } from "../shared/emotes";
 import { useApp } from "../state/store";
 
 export function Chat() {
@@ -97,7 +97,7 @@ export function EmoteBar() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-      const i = Number(e.key) - 1;
+      const i = e.key === "0" ? 9 : /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
       if (i >= 0 && i < EMOTES.length) send({ t: "emote", emote: EMOTES[i] });
       if (e.key === "Escape") {
         setOpen(false);
@@ -116,16 +116,16 @@ export function EmoteBar() {
   };
   return (
     <div className="dock">
-      <button className={`dock-btn${open ? " on" : ""}`} onClick={toggle} title="Emotes (keys 1–8)">
+      <button className={`dock-btn${open ? " on" : ""}`} onClick={toggle} title="Emotes (keys 1–9, 0)">
         😀
       </button>
       {open && (
         <div className="dock-pop right emote-tray panel">
           <div className="emote-grid">
             {EMOTES.map((e, i) => (
-              <button key={e} className="emote" title={`${e} (${i + 1})`} onClick={() => send({ t: "emote", emote: e })}>
+              <button key={e} className="emote" title={`${EMOTE_LABEL[e] ?? e}${i < 10 ? ` (${(i + 1) % 10})` : ""}`} onClick={() => send({ t: "emote", emote: e })}>
                 {EMOTE_ICON[e]}
-                <kbd>{i + 1}</kbd>
+                {i < 10 && <kbd>{(i + 1) % 10}</kbd>}
               </button>
             ))}
           </div>

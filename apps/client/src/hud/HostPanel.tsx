@@ -84,7 +84,7 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
   {
     title: "House rules",
     fields: [
-      { key: "throwables", label: "Throwables", kind: "bool", help: "Players can throw fun things (tomato, rose, confetti...) at each other's seats." },
+      { key: "throwables", label: "Throwables", kind: "bool", help: "Players can throw fun things (tomatoes, eggs, pies, poop, bombs, roses...) at each other's seats." },
       { key: "profanityFilter", label: "Profanity filter", kind: "bool", help: "Hides rude words in chat and names." },
     ],
   },
