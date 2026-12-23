@@ -13,7 +13,7 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
 | **Current task** | **S18**: perf on your GPU + deploy (needs Y6, Y7) |
 | **State** | S17 done: `npm run e2e` runs `e2e/multitab.spec.ts` (@playwright/test): 3 players, 2 hands, hole cards private in every frame, per-player screenshots not blank, no console errors; passes in ~55 s (decision 79). Old `multitab.mcp.js` deleted |
-| **Next action** | S18: Y6 answered (fine as is). Stop for Y7 (Cloudflare account + `npx wrangler login`), then deploy + 3-tab smoke on the live URL; also move the first chat hint off the top-right badge |
+| **Next action** | S18: Y6 answered (fine as is). Stop for Y7 (Cloudflare account + `npx wrangler login`), then automatic resolution drop (S18 row), deploy + 3-tab smoke on the live URL; also move the first chat hint off the top-right badge |
 | **Waiting on you** | **Y7** before S18 can start |
 | **Last updated** | 2026-12-23, session 35 (S17 done) |
 
@@ -107,7 +107,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 |---|---|---|---|
 | [x] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
 | [x] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
-| [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Fix anything under 60 fps (Y6); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
+| [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Automatic resolution drop: start at dpr up to 2, step down (to 1) only while fps stays low, back up when it recovers, so strong laptops never change (you asked 2026-12-23; drei `PerformanceMonitor`, check Context7); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
 | [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
 
 ---
