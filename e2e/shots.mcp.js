@@ -50,6 +50,7 @@ async (page) => {
 
   // Click check/call whenever it's our turn, so hands keep moving.
   const actIfAsked = async (pg) => {
+    const deal = pg.locator('.seat-controls .btn.primary', { hasText: 'Deal next hand' }); if (await deal.count()) await deal.first().click().catch(() => {}); // new rooms wait for the host (decision 76)
     const call = pg.locator('.act.check, .act.call');
     if (await call.count()) await call.first().click().catch(() => {});
     // Busted (the script calls everything): rebuy so later shots still show your turn.

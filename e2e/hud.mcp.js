@@ -82,6 +82,7 @@ async (page) => {
   while (Date.now() < end) {
     pills = await pg.locator('.bet-pill').count();
     if (pills >= 5 && (await pg.locator('.pot-label').count())) break;
+    const deal = pg.locator('.seat-controls .btn.primary', { hasText: 'Deal next hand' }); if (await deal.count()) await deal.first().click().catch(() => {}); // new rooms wait for the host (decision 76)
     const call = pg.locator('.act.call, .act.check');
     if (await call.count()) await call.first().click().catch(() => {});
     await pg.waitForTimeout(250);

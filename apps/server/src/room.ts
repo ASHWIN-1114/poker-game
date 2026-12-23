@@ -482,6 +482,22 @@ export class Room {
       case "nextHand":
         this.dealNextNow();
         return;
+      case "shuffleSeats": {
+        // Random seating order: the seated players trade places among the seats already taken.
+        if (s.hand && !s.hand.complete) throw new UserError("Shuffle seats between hands");
+        const seated = Object.values(s.members).filter((m) => m.seat !== null);
+        if (seated.length < 2) throw new UserError("Seat at least two players first");
+        const places = seated.map((m) => m.seat!).sort((a, b) => a - b);
+        for (let i = seated.length - 1; i > 0; i--) {
+          const j = Math.floor(this.deps.random() * (i + 1));
+          [seated[i], seated[j]] = [seated[j], seated[i]];
+        }
+        seated.forEach((m, i) => {
+          m.seat = places[i];
+          s.seats[places[i]] = m.id;
+        });
+        return;
+      }
       case "kick": {
         if (!target || target.id === s.hostId) throw new UserError("Can't kick that player");
         if (this.inLiveHand(target)) {

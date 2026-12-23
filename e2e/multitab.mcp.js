@@ -44,6 +44,7 @@ async (page) => {
     await pages[0].waitForTimeout(350);
     for (let i = 0; i < pages.length; i++) {
       const pg = pages[i];
+      const deal = pg.locator('.seat-controls .btn.primary', { hasText: 'Deal next hand' }); if (await deal.count()) await deal.first().click().catch(() => {}); // new rooms wait for the host (decision 76)
       const raise = pg.locator('.act.raise');
       const call = pg.locator('.act.check, .act.call');
       if (await call.count()) {

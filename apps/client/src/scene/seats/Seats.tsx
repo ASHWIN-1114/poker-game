@@ -106,7 +106,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
     return (
       <Label position={pos} center zIndexRange={[10, 0]}>
         <button className="sit-btn" onClick={() => useUi.getState().set({ buyInSeat: seat })}>
-          <span className="sit-plus">+</span> Sit here
+          <span className="sit-plus">+</span> Seat {seat + 1}
         </button>
       </Label>
     );

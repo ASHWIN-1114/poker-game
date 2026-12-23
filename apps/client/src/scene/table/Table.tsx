@@ -10,7 +10,7 @@ import { RAIL_PERIMETER, tableGeometries } from "./tableGeometry";
 /** Felt-edge distance of the printed betting line (inside the rail, between cards and bets). */
 const BET_LINE = -0.31;
 /** Embossed wordmark between the board and the near seats' bets: centre z and size in world units. */
-const LOGO = { z: 0.37, w: 0.72, h: 0.085, text: "THE  VELVET  ROOM" };
+const LOGO = { z: 0.37, w: 0.72, h: 0.085, text: "TUCKER  POKER" };
 
 const NOISE = /* glsl */ `
 float tHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

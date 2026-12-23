@@ -4,13 +4,16 @@ import { freshShuffledDeck } from "@poker/engine";
 import { randomAvatar, type RoomView, type ServerMsg } from "@poker/protocol";
 import { newRoomState, Room } from "../src/room";
 
-export function harness() {
+/** `auto`: the old automatic next hand (most tests); new rooms wait for the host's "Deal next hand". */
+export function harness({ auto = true } = {}) {
   let now = 1_000_000;
   let id = 0;
   let seed = 1;
   const inbox = new Map<string, ServerMsg[]>();
   const closed: string[] = [];
-  const room = new Room(newRoomState("TEST"), {
+  const state = newRoomState("TEST");
+  state.settings.autoNextHand = auto;
+  const room = new Room(state, {
     io: {
       send: (c, m) => inbox.set(c, [...(inbox.get(c) ?? []), m]),
       close: (c) => closed.push(c),

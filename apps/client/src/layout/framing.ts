@@ -28,7 +28,8 @@ export interface FramePoint {
  * HUD safe zones, in CSS pixels: the contract with the HUD layout (plan 2.6).
  * - The top bar is a full-width strip nothing may enter.
  * - The bottom strip (chat button, action bar, emote button; `.bottom-center` in styles.css) owns a
- *   rectangle at the bottom centre. The near rail may pass behind it; no seat badge may enter it.
+ *   rectangle at the bottom centre. Nothing enters it: the near rail stays `railGap` above it, so
+ *   the table sits a little higher with air between it and the buttons (Y12 round 2).
  * - Everything else at the bottom, corners included, belongs to the near-side seat badges.
  */
 export const SAFE = {
@@ -38,6 +39,10 @@ export const SAFE = {
   bottom: 18,
   /** The action bar's rectangle, centred at the bottom of the screen. */
   actionBar: { halfWidth: 280, height: 92 },
+  /** Clear space between the top of the bottom strip and the near rail. */
+  railGap: 22,
+  /** From above only one button (Deal next hand) sits there: the near rail stops just over it. */
+  overviewRailBottom: 60,
 };
 /**
  * Your two cards in the hero layer (plan 2.2), in CSS pixels: big, fanned, just above the bottom
@@ -47,7 +52,7 @@ export const SAFE = {
 export function heroLayout(width: number, height: number) {
   const cardH = Math.round(Math.min(210, Math.max(120, height * 0.2)));
   const cardW = (cardH * CARD.w) / CARD.h;
-  const bottom = height - SAFE.actionBar.height - 6; // lower edge of the pair at rest
+  const bottom = height - SAFE.actionBar.height - 20; // lower edge of the pair at rest
   const spread = cardW * 0.36; // each card's centre from the middle
   const lift = 16; // extra rise on hover
   const top = bottom - cardH - lift - 10;
@@ -226,7 +231,7 @@ export const fitOverview = (spots: SeatSpot[], width: number, height: number) =>
 /** Everything that must stay on screen for a table with these seat spots (`overview`: your own badge too). */
 export function framePoints(spots: SeatSpot[], overview = false): FramePoint[] {
   const out: FramePoint[] = [];
-  const railPad = pad(SAFE.top, SAFE.bottom, SAFE.side);
+  const railPad = pad(SAFE.top, overview ? SAFE.overviewRailBottom : SAFE.actionBar.height + SAFE.railGap, SAFE.side);
   for (let i = 0; i < 32; i++) {
     const { p } = stadium(i / 32, TABLE.rail);
     out.push({ p: p.setY(TABLE.railHeight), pad: railPad });

@@ -20,7 +20,7 @@ export function Home() {
       <div className="home-card panel">
         <h1>
           <span className="brand-mark big" aria-hidden />
-          The Velvet Room
+          Tucker Poker
         </h1>
         <p className="tagline">A private card room for your crew. Texas Hold'em, play chips only.</p>
         <button className="btn primary big" onClick={() => goToRoom(randomCode())}>

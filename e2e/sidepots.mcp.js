@@ -71,6 +71,7 @@ async (page) => {
       if (banner && (await pg.locator('.act').count())) clash++; // plan 2.5: result banner over your turn
       if (banner && !sawBanner) await shortStack();
       sawBanner = banner;
+      const deal = pg.locator('.seat-controls .btn.primary', { hasText: 'Deal next hand' }); if (await deal.count()) await deal.first().click().catch(() => {}); // new rooms wait for the host (decision 76)
       const act = pg.locator('.act.raise, .act.allin, .act.call, .act.check');
       if (await act.count()) await act.first().click().catch(() => {});
       const rebuy = pg.locator('.seat-controls .btn.primary', { hasText: 'Rebuy' });

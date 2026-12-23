@@ -2253,3 +2253,188 @@ kbd {
     opacity: 0;
   }
 }
+
+/* --- Game character (Y12 round 2, decision 76) -----------------------------------------------
+   "Looks like an app, make it a game": chunky outlined buttons with a gloss and a deep lip, panels
+   framed like the table's rail (brass edge + dashed stitching), a stamped gold logo, bold headings
+   with an ink outline, glowing seat spots. Same palette and fonts; only weight and shape change. */
+.btn,
+.act,
+.sit-btn,
+.preset {
+  font-weight: 700;
+}
+.btn {
+  border: 2px solid rgb(var(--shade-rgb) / 0.75);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 0 rgb(var(--white-rgb) / 0.22), inset 0 -3px 0 rgb(var(--shade-rgb) / 0.18), 0 4px 0 var(--lip),
+    0 8px 14px -4px rgb(var(--shade-rgb) / 0.6);
+  text-shadow: 0 1px 0 rgb(var(--shade-rgb) / 0.35);
+}
+.btn.primary {
+  text-shadow: 0 1px 0 rgb(var(--white-rgb) / 0.35);
+}
+.btn:hover:not(:disabled) {
+  box-shadow: inset 0 2px 0 rgb(var(--white-rgb) / 0.22), inset 0 -3px 0 rgb(var(--shade-rgb) / 0.18), 0 5px 0 var(--lip),
+    0 11px 18px -4px rgb(var(--shade-rgb) / 0.6);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(4px) scale(1.02, 0.96);
+  box-shadow: inset 0 2px 0 rgb(var(--white-rgb) / 0.12), 0 0 0 var(--lip), 0 2px 4px -2px rgb(var(--shade-rgb) / 0.5);
+}
+.btn.ghost {
+  border-color: transparent;
+  text-shadow: none;
+}
+.btn.big {
+  font-size: 20px;
+  letter-spacing: 0.03em;
+  border-radius: 16px;
+}
+
+/* The action buttons: taller, outlined, a gloss across the top half, ALL CAPS like an arcade. */
+.act {
+  height: 46px;
+  border: 2.5px solid rgb(var(--shade-rgb) / 0.8);
+  border-radius: 16px;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  box-shadow: 0 5px 0 var(--lip), 0 10px 20px rgb(var(--shade-rgb) / 0.5), inset 0 -3px 0 rgb(var(--shade-rgb) / 0.15);
+}
+.act::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 3px;
+  height: 42%;
+  border-radius: 11px 11px 6px 6px;
+  background: linear-gradient(rgb(var(--white-rgb) / 0.42), rgb(var(--white-rgb) / 0.06));
+  pointer-events: none;
+}
+.act:hover {
+  box-shadow: 0 7px 0 var(--lip), 0 14px 24px rgb(var(--shade-rgb) / 0.5), inset 0 -3px 0 rgb(var(--shade-rgb) / 0.15);
+}
+.act-label,
+.act-amt {
+  position: relative; /* above the gloss */
+}
+
+/* Panels: framed like the table, a brass edge and the rail's dashed stitching just inside it. */
+.panel {
+  border: 2px solid rgb(var(--brass-rgb) / 0.55);
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.12), inset 0 0 0 4px rgb(var(--rail-rgb) / 0.7),
+    0 0 0 3px rgb(var(--rail-rgb) / 0.9), 0 24px 48px -12px rgb(var(--shade-rgb) / 0.75);
+  outline: 1.5px dashed rgb(var(--brass-rgb) / 0.4);
+  outline-offset: -9px;
+}
+.panel h2,
+.home h1 {
+  font-weight: 700;
+  color: var(--gold-hi);
+  -webkit-text-stroke: 5px var(--shade);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--shade), 0 0 18px rgb(var(--gold-rgb) / 0.25);
+}
+.panel h2 {
+  font-size: 26px;
+}
+
+/* The welcome panel: a tilted ribbon title and a big bouncing "Take a seat". */
+.notice h2 {
+  display: inline-block;
+  rotate: -2deg;
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+.notice .sit-down {
+  display: block;
+  margin: 6px auto 4px;
+  min-width: 220px;
+  animation: seat-bounce 1.6s ease-in-out infinite;
+}
+@keyframes seat-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+
+/* The logo: chunky stamped gold, a little tilted; the chip spins on hover. */
+.brand {
+  font-weight: 700;
+  font-size: 21px;
+  color: var(--gold-hi);
+  -webkit-text-stroke: 4px var(--shade);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 var(--shade);
+  rotate: -2deg;
+}
+.brand:hover .brand-mark {
+  animation: spin 0.8s var(--pop);
+}
+.brand-mark {
+  width: 22px;
+  height: 22px;
+}
+.home h1 {
+  font-size: 54px;
+  rotate: -3deg;
+  margin-bottom: 14px;
+}
+.topbar {
+  border: 2px solid rgb(var(--brass-rgb) / 0.5);
+  box-shadow: 0 0 0 3px rgb(var(--rail-rgb) / 0.9), 0 10px 26px rgb(var(--shade-rgb) / 0.5), inset 0 1px 0 rgb(var(--white-rgb) / 0.08),
+    inset 0 -2px 0 rgb(var(--brass-rgb) / 0.35);
+}
+.topbar .btn {
+  font-weight: 700;
+  border-width: 1.5px;
+}
+
+/* Seat pods: a thicker ring in the player's own colour, a bolder stack. */
+.badge {
+  border: 2px solid color-mix(in srgb, var(--accent, var(--brass)) 70%, var(--shade));
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 0 0 2px rgb(var(--shade-rgb) / 0.6), 0 8px 18px rgb(var(--shade-rgb) / 0.5);
+}
+.badge-stack {
+  font-weight: 700;
+  text-shadow: 0 1px 0 var(--shade);
+}
+
+/* Empty seats: solid gold chips that breathe, so they're easy to find. */
+.sit-btn {
+  background: linear-gradient(var(--brass-hi), var(--brass));
+  border: 2px solid var(--shade);
+  color: var(--void);
+  padding: 4px 16px 4px 4px;
+  box-shadow: 0 3px 0 var(--brass-lo), 0 0 0 0 rgb(var(--gold-rgb) / 0.5);
+  animation: seat-glow 1.8s ease-in-out infinite;
+}
+.sit-plus {
+  border: 2px solid var(--void);
+  background: rgb(var(--white-rgb) / 0.3);
+}
+.sit-btn:hover {
+  background: linear-gradient(var(--gold-hi), var(--gold));
+  border-color: var(--shade);
+  color: var(--void);
+}
+@keyframes seat-glow {
+  0%,
+  100% {
+    box-shadow: 0 3px 0 var(--brass-lo), 0 0 0 0 rgb(var(--gold-rgb) / 0.45);
+  }
+  50% {
+    box-shadow: 0 3px 0 var(--brass-lo), 0 0 0 8px rgb(var(--gold-rgb) / 0);
+  }
+}
+.reduce-motion .sit-btn,
+.reduce-motion .notice .sit-down,
+.reduce-motion .brand:hover .brand-mark {
+  animation: none;
+}

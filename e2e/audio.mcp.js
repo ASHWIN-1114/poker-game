@@ -36,6 +36,7 @@ async (page) => {
   await pg.getByRole('button', { name: 'Start game' }).first().click();
   const end = Date.now() + 20000;
   while (Date.now() < end) {
+    const deal = pg.locator('.seat-controls .btn.primary', { hasText: 'Deal next hand' }); if (await deal.count()) await deal.first().click().catch(() => {}); // new rooms wait for the host (decision 76)
     const act = pg.locator('.act.call, .act.check');
     if (await act.count()) await act.first().click().catch(() => {});
     await pg.waitForTimeout(300);

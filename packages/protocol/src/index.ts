@@ -107,7 +107,7 @@ export const DEFAULT_SETTINGS: Settings = {
   allowShowCards: true,
   rabbitHunt: true,
   showAllHands: true,
-  autoNextHand: true,
+  autoNextHand: false,
   showHandStrength: true,
 };
 
@@ -143,7 +143,7 @@ export const ClientMsg = z.discriminatedUnion("t", [
   z.object({ t: z.literal("settings"), patch: SettingsSchema.partial() }),
   z.object({
     t: z.literal("host"),
-    op: z.enum(["start", "pause", "resume", "kick", "transfer", "adjust", "addBot", "removeBots", "endHandsAfterThis", "nextHand"]),
+    op: z.enum(["start", "pause", "resume", "kick", "transfer", "adjust", "addBot", "removeBots", "endHandsAfterThis", "nextHand", "shuffleSeats"]),
     id: z.string().max(64).optional(),
     amount: z.number().int().min(-100_000_000).max(100_000_000).optional(),
   }),

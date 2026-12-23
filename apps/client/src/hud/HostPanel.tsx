@@ -126,7 +126,7 @@ export function HostPanel() {
   }, [draft, view]);
   if (!open || !view) return null;
   const close = () => useUi.getState().set({ hostOpen: false });
-  const host = (op: "start" | "pause" | "resume" | "kick" | "transfer" | "adjust" | "addBot" | "removeBots" | "endHandsAfterThis" | "nextHand", id?: string, amount?: number) =>
+  const host = (op: "start" | "pause" | "resume" | "kick" | "transfer" | "adjust" | "addBot" | "removeBots" | "endHandsAfterThis" | "nextHand" | "shuffleSeats", id?: string, amount?: number) =>
     send({ t: "host", op, id, amount });
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const changed = Object.keys(patch).length;
@@ -143,7 +143,7 @@ export function HostPanel() {
         <section>
           <h3>
             Game{" "}
-            <Help text="Start game deals the first hand. Pause stops the game (timers too) until you resume. Last hand finishes the current hand and then ends the game. Deal next hand appears when hands aren't dealt by themselves. Bots are computer players to fill seats or practise against." />
+            <Help text="Start game deals the first hand. Pause stops the game (timers too) until you resume. Last hand finishes the current hand and then ends the game. Deal next hand appears when hands aren't dealt by themselves. Shuffle seats puts everyone seated in a random order (between hands). Bots are computer players to fill seats or practise against." />
           </h3>
           <div className="btn-row">
             {view.awaitingNext && (
@@ -154,6 +154,11 @@ export function HostPanel() {
             {(view.status === "waiting" || view.status === "ended") && (
               <button className="btn primary" onClick={() => host("start")}>
                 Start game
+              </button>
+            )}
+            {(!view.hand || view.hand.complete) && (
+              <button className="btn" title="Seat everyone in a random order" onClick={() => host("shuffleSeats")}>
+                Shuffle seats
               </button>
             )}
             {view.status === "playing" && (

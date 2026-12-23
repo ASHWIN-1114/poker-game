@@ -368,6 +368,46 @@ describe("time between hands", () => {
     expect(h.view("a").handNo).toBe(v0.handNo + 1);
   });
 
+  it("a new room waits for the host's Deal next hand by default", () => {
+    const h = harness({ auto: false });
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    expect(v0.settings.autoNextHand).toBe(false);
+    h.send(v0.hand!.toAct === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    h.advance(60_000);
+    expect(h.view("a").awaitingNext).toBe(true);
+    expect(h.view("a").handNo).toBe(v0.handNo);
+  });
+
+  it("the host can shuffle who sits where, but not mid-hand", () => {
+    const h = harness();
+    const ids = ["a", "b", "c", "d"].map((c, i) => {
+      const w = h.join(c, c.toUpperCase());
+      h.send(c, { t: "sit", seat: i * 2, buyIn: 1000 });
+      return w.you;
+    });
+    const seatsOf = () => ids.map((id) => h.view("a").members.find((m) => m.id === id)!.seat);
+    const before = seatsOf();
+    h.send("b", { t: "host", op: "shuffleSeats" });
+    expect(h.errors("b")).toContain("Only the host can do that");
+    let moved = false;
+    for (let i = 0; i < 5 && !moved; i++) {
+      h.send("a", { t: "host", op: "shuffleSeats" });
+      moved = seatsOf().some((s, k) => s !== before[k]);
+    }
+    expect(moved).toBe(true);
+    expect([...seatsOf()].sort()).toEqual([0, 2, 4, 6]); // same seats, new order
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    h.send("a", { t: "host", op: "shuffleSeats" });
+    expect(h.errors("a")).toContain("Shuffle seats between hands");
+  });
+
   it("switching autoNextHand back on while waiting carries on by itself", () => {
     const h = harness();
     h.join("a", "A");

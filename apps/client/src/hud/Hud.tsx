@@ -28,7 +28,7 @@ function TopBar() {
     <div className="topbar">
       <div className="brand">
         <span className="brand-mark" aria-hidden />
-        The Velvet Room
+        Tucker Poker
       </div>
       <button
         className="room-code"
@@ -97,16 +97,32 @@ function CenterNotice() {
       </div>
     );
   if (view.status !== "waiting" && view.status !== "ended") return null;
+  const st = view.settings;
+  const free = view.seats.findIndex((id, i) => !id && i < st.maxSeats);
+  // One clear way in (Y12 round 2): a big button that takes the first free seat with the usual
+  // buy-in. The "+" spots round the table still pick a particular seat.
+  const sitDown = () => send({ t: "sit", seat: free, buyIn: Math.min(st.maxBuyIn, Math.max(st.minBuyIn, st.startingStack)) });
   return (
     <div className="notice panel">
-      <h2>{view.status === "ended" ? "Game over" : "Welcome to the table"}</h2>
-      {me?.seat == null && <p>Pick an empty seat to sit down.</p>}
+      <h2>{view.status === "ended" ? "Game over" : "Pull up a chair!"}</h2>
+      {me?.seat == null && free !== -1 && (
+        <>
+          <button className="btn primary big sit-down" onClick={sitDown}>
+            Take a seat
+          </button>
+          <p className="muted small">or tap a glowing + seat on the table</p>
+        </>
+      )}
+      {me?.seat == null && free === -1 && <p>The table is full; you're watching.</p>}
       {me?.isHost ? (
         <>
           <p className="muted">{seated < 2 ? "You need at least 2 players. Invite friends or add a bot." : `${seated} players seated.`}</p>
           <div className="btn-row center">
             <button className="btn" onClick={() => send({ t: "host", op: "addBot" })}>
               Add bot
+            </button>
+            <button className="btn" disabled={seated < 2} title="Seat everyone in a random order" onClick={() => send({ t: "host", op: "shuffleSeats" })}>
+              Shuffle seats
             </button>
             <button className="btn primary" disabled={seated < 2} onClick={() => send({ t: "host", op: "start" })}>
               Start game
@@ -420,10 +436,10 @@ function TurnAlert() {
   useEffect(() => {
     if (myTurn && !prev.current) {
       play("turn");
-      if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Your turn at The Velvet Room");
+      if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Your turn at Tucker Poker");
     }
     prev.current = myTurn;
-    document.title = myTurn ? "● Your turn · The Velvet Room" : "The Velvet Room";
+    document.title = myTurn ? "● Your turn · Tucker Poker" : "Tucker Poker";
   }, [myTurn]);
   useEffect(() => {
     if ("Notification" in window && Notification.permission === "default") {

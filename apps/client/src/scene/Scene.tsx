@@ -153,6 +153,16 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, gl]);
+  // Every new hand starts from the default view, wherever the user looked around during the last one.
+  useEffect(
+    () =>
+      useApp.subscribe((st, prev) => {
+        const n = st.view?.handNo ?? 0;
+        if (n > 0 && n !== (prev.view?.handNo ?? 0)) go();
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const push = useRef<Push | null>(null);
   const baseFov = useRef<number | null>(null);
   useEffect(

@@ -105,3 +105,16 @@ then play a hand.
 | F26 | Too much black space; uneven gaps above and below; the table should fill the screen and the profiles sit close to it | Y12a: badges just outside the rail (leftover room for 3D characters removed), no head-height frame points; table now 66–96 % of the screen width (was ≥ 52–60 %), tested in `framing.test.ts` | built 2026-12-23, waiting for you to see it |
 | F27 | While playing: mostly top-down, a little from your side, not too much | Y12a: play pitch 47° → 60°; camera pushes for big moments made gentler so they no longer crop edge seats | built 2026-12-23, waiting for you to see it |
 | F28 | When the betting and dealing are over: a full top-down view with every player's cards, who won and how | Y12a: stage `overview` (set at showdown/award, cleared on the next deal): camera glides to 86° over the whole table; every face-up hand (yours too, off the hero layer) lies upright facing you; banner + pods name the winner and the hand | built 2026-12-23, waiting for you to see it |
+
+## 2026-12-23: Y12 round 2 notes
+
+| # | What you said | What was built | Status |
+|---|---|---|---|
+| F29 | Action bar, your cards and the table almost overlap: table a little higher | Near rail stays 22 px above the bottom strip (`SAFE.railGap`), cards lifted to 20 px over the bar; from above the rail stops 60 px from the bottom | built 2026-12-23 |
+| F30 | Each new round: camera back to the default view | `CameraRig` glides home whenever the hand number changes | built 2026-12-23 |
+| F31 | Join/seat buttons scattered and hard to find | Welcome panel "Take a seat" (first free seat, usual buy-in); table spots "Seat N", solid gold and glowing | built 2026-12-23 |
+| F32 | Host can randomise the seating order before the game | "Shuffle seats" (welcome panel + Host controls), server op `shuffleSeats`, between hands only | built 2026-12-23 |
+| F33 | Next hand only when the host says Deal next hand, by default | `autoNextHand` default off | built 2026-12-23 |
+| F34 | Rename to Tucker Poker | Title, top bar, home, felt logo | built 2026-12-23 |
+| F35 | UI looks like an iPhone app / pro website: make it a game | Character layer: chunky outlined buttons with gloss, ALL CAPS actions, rail-framed panels with stitching, stamped gold logo and headings, glowing seats | built 2026-12-23, waiting for you to see it |
+
