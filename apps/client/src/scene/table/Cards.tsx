@@ -7,7 +7,7 @@ import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
 import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
-import { Mover } from "../../anim/motion";
+import { Mover, type MoveOpts } from "../../anim/motion";
 import { PALETTE } from "../theme";
 import { cardGeometry, SWEEP_TIME } from "./cardFeel";
 
@@ -110,6 +110,9 @@ const euler = new THREE.Euler(0, 0, 0, "YXZ");
 const q = (x: number, y: number, z = 0) => new THREE.Quaternion().setFromEuler(euler.set(x, y, z, "YXZ"));
 const FACE_UP = -Math.PI / 2;
 const FACE_DOWN = Math.PI / 2;
+/** Extra turns a card unwinds when tossed off the deck: hole cards spin more, the board a touch. */
+const DEAL_SPIN = 1;
+const BOARD_SPIN = 0.25;
 
 interface Props {
   spots: SeatSpot[];
@@ -160,9 +163,13 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         cells.setX(slot, cell);
       };
       const hl = new Set(st.highlight);
-      const place = (slot: number, pos: THREE.Vector3, quat: THREE.Quaternion, scale: number, o: Parameters<Mover["moveTo"]>[4]) => {
-        if (first) movers[slot].snap(pos, quat, scale);
-        else movers[slot].moveTo(pos, quat, scale, now, o);
+      // Every card move may flip (the Mover only does when the card turns over); one that leaves
+      // the deck is tossed with a spin that unwinds as it lands (J.1).
+      const place = (slot: number, pos: THREE.Vector3, quat: THREE.Quaternion, scale: number, o: MoveOpts, spin = 0) => {
+        const mv = movers[slot];
+        if (first) return mv.snap(pos, quat, scale);
+        const fromDeck = mv.toScale === 0 && scale > 0;
+        mv.moveTo(pos, quat, scale, now, { ...o, flipRadius: CARD.h / 2, spin: fromDeck ? spin : 0 });
       };
       // Hole cards
       for (let seat = 0; seat < MAX_SEATS; seat++) {
@@ -195,7 +202,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             pos.y = 0.003 + k * 0.0018;
             const up = card !== null;
-            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), 1, { dur: 0.4, arc: up ? 0.1 : 0.07 });
+            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
           }
         }
       }
@@ -213,7 +220,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         const pos = boardSpot(i);
         // Winning cards rise a little off the felt at showdown.
         pos.y = wins ? 0.03 : 0.003;
-        place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), { dur: i === 4 ? 0.62 : 0.48, arc: wins ? 0.04 : 0.14, overshoot: 1.6 });
+        place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), { dur: i === 4 ? 0.62 : 0.5, arc: wins ? 0.04 : 0.1, overshoot: 1.6 }, BOARD_SPIN);
       }
       cells.needsUpdate = true;
       sweeps.needsUpdate = true;
@@ -249,7 +256,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     for (let i = 0; i < SLOTS; i++) {
       const mv = movers[i];
       const s = Math.max(mv.scale, 0.0001);
-      tmp.m.compose(mv.pos, mv.quat, tmp.s.set(s, s, s));
+      tmp.m.compose(mv.pos, mv.quat, tmp.s.set(s * mv.sx, s * mv.sy, s));
       mesh.current.setMatrixAt(i, tmp.m);
     }
     mesh.current.instanceMatrix.needsUpdate = true;

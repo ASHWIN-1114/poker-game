@@ -105,6 +105,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `net/connection.ts` | WebSocket, token per room in localStorage, rejoin with backoff, ping |
 | `state/store.ts`, `stage.ts`, `ui.ts` | App state + `onBatch`/`onFx`; what the table shows now; dialogs/panels |
 | `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
+| `anim/cardMotion.ts` | Deal toss + spin and flip curves (wind-up, snap, overshoot, squash) used by `Mover` |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
