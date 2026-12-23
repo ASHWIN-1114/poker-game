@@ -342,6 +342,49 @@ describe("time between hands", () => {
     expect(v.nextHandAt! - h.now).toBeGreaterThan(v.settings.nextHandDelay * 1000 + 3000);
   });
 
+  it("with autoNextHand off, the next hand waits for the host, then deals once the show is over", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "settings", patch: { autoNextHand: false } });
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    h.send(v0.hand!.toAct === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    let v = h.view("a");
+    expect(v.awaitingNext).toBe(true);
+    expect(v.nextHandAt).toBeNull();
+    h.advance(60_000);
+    expect(h.view("a").handNo).toBe(v0.handNo); // nothing dealt by itself
+    // Only the host can deal it.
+    h.send("b", { t: "host", op: "nextHand" });
+    expect(h.view("a").awaitingNext).toBe(true);
+    h.send("a", { t: "host", op: "nextHand" });
+    v = h.view("a");
+    expect(v.awaitingNext).toBe(false);
+    h.advance(1000);
+    expect(h.view("a").handNo).toBe(v0.handNo + 1);
+  });
+
+  it("switching autoNextHand back on while waiting carries on by itself", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "settings", patch: { autoNextHand: false } });
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    h.send(v0.hand!.toAct === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    h.advance(20_000);
+    h.send("a", { t: "settings", patch: { autoNextHand: true } });
+    h.advance(1000);
+    expect(h.view("a").handNo).toBe(v0.handNo + 1);
+  });
+
   it("with showAllHands off, folded hands stay hidden", () => {
     const h = harness();
     h.join("a", "A");

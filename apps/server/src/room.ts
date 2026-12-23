@@ -83,6 +83,9 @@ export interface RoomState {
   turn: { seat: number; endsAt: number; total: number; usingTimeBank: boolean; bankStartedAt: number } | null;
   pausedTurnLeft: number | null;
   nextHandAt: number | null;
+  /** autoNextHand off: the hand is over, waiting for the host; `showUntil` = when its show ends. */
+  awaitingNext: boolean;
+  showUntil: number;
   botAt: number | null;
   shown: { seat: number; hole: string[]; handName: string | null }[];
   rabbit: string[] | null;
@@ -114,6 +117,8 @@ export function newRoomState(code: string): RoomState {
     turn: null,
     pausedTurnLeft: null,
     nextHandAt: null,
+    awaitingNext: false,
+    showUntil: 0,
     botAt: null,
     shown: [],
     rabbit: null,
@@ -442,6 +447,8 @@ export class Room {
     if (next.maxSeats <= highest) throw new UserError(`Seat ${highest + 1} is occupied; move players first`);
     if (patch.timeBank !== undefined) for (const m of Object.values(s.members)) m.timeBank = Math.min(m.timeBank, next.timeBank);
     s.settings = next;
+    // Switching back to automatic while the table waits for the host: carry on by itself.
+    if (next.autoNextHand && s.awaitingNext) this.dealNextNow();
   }
 
   private hostOp(op: Extract<ClientMsg, { t: "host" }>["op"], id?: string, amount?: number) {
@@ -450,6 +457,7 @@ export class Room {
     switch (op) {
       case "start":
         s.started = true;
+        s.awaitingNext = false;
         if (s.status === "waiting" || s.status === "ended") s.status = "playing";
         s.endAfterThisHand = false;
         this.maybeStartSoon(500);
@@ -470,6 +478,9 @@ export class Room {
         return;
       case "endHandsAfterThis":
         s.endAfterThisHand = !s.endAfterThisHand;
+        return;
+      case "nextHand":
+        this.dealNextNow();
         return;
       case "kick": {
         if (!target || target.id === s.hostId) throw new UserError("Can't kick that player");
@@ -551,9 +562,17 @@ export class Room {
 
   // --- the hand -------------------------------------------------------------------------
 
+  /** Ends the wait for the host (manual next hand): deals as soon as the last hand's show is over. */
+  private dealNextNow() {
+    const s = this.state;
+    if (!s.awaitingNext) return;
+    s.awaitingNext = false;
+    s.nextHandAt = Math.max(this.deps.now() + 300, s.showUntil);
+  }
+
   private maybeStartSoon(delay = 1200) {
     const s = this.state;
-    if (!s.started || s.status !== "playing") return;
+    if (!s.started || s.status !== "playing" || s.awaitingNext) return;
     if (s.hand && !s.hand.complete) return;
     const at = this.deps.now() + delay;
     if (s.nextHandAt === null || s.nextHandAt > at) s.nextHandAt = at;
@@ -561,7 +580,7 @@ export class Room {
 
   private maybeStartHand() {
     const s = this.state;
-    if (!s.started || s.status !== "playing") return;
+    if (!s.started || s.status !== "playing" || s.awaitingNext) return;
     if (s.hand && !s.hand.complete) return;
     const seated = Object.values(s.members).filter((m) => m.seat !== null && !m.leaving);
     const dealt = dealtInSeats(seated.map((m) => ({ seat: m.seat!, stack: m.stack, sittingOut: m.sittingOut })));
@@ -757,6 +776,13 @@ export class Room {
     // The host's delay is a floor; the next deal also waits for clients to finish showing this
     // hand's end (runout, reveals, one award per pot, the last banner), plus a breath.
     const show = handEndShowMs(this.pending) + SHOW_SLACK_MS;
+    if (!s.settings.autoNextHand) {
+      // The host deals the next hand; it still never starts before this hand's show is over.
+      s.awaitingNext = true;
+      s.showUntil = this.deps.now() + show;
+      s.nextHandAt = null;
+      return;
+    }
     const floor = s.settings.nextHandDelay * 1000 + (res.wentToShowdown ? 2500 : 0);
     s.nextHandAt = this.deps.now() + Math.max(floor, show);
   }
@@ -858,6 +884,7 @@ export class Room {
       hand,
       turn: s.turn ? { seat: s.turn.seat, endsAt: s.turn.endsAt, total: s.turn.total, usingTimeBank: s.turn.usingTimeBank } : null,
       nextHandAt: s.nextHandAt,
+      awaitingNext: s.awaitingNext,
       shown: s.shown,
       rabbit: s.rabbit,
       lastWinners: s.lastWinners,

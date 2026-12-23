@@ -13,6 +13,7 @@ import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
 import { darkTextOn, fmt, monogram, shortHand } from "../../shared/format";
+import { liveHand } from "../../shared/handStrength";
 import { FONT, PALETTE } from "../theme";
 import { PUCK, puckGeometry } from "../table/chipFeel";
 
@@ -69,6 +70,10 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   const youSeated = useApp((s) => s.view?.members.find((m) => m.id === s.you)?.seat != null);
   const st = useStage((s) => s.seats[seat]);
   const toAct = useApp((s) => s.view?.turn?.seat === seat);
+  // Your own best hand right now (host setting), from your cards and the board as the stage shows it.
+  const strengthOn = useApp((s) => !!s.view?.settings.showHandStrength);
+  const board = useStage((s) => s.board);
+  const live = useMemo(() => (mine && strengthOn && st.inHand && !st.folded ? liveHand(st.hole, board) : null), [mine, strengthOn, st.inHand, st.folded, st.hole, board]);
   const won = useStage((s) => (s.award?.seats.includes(seat) ? s.award.id : 0));
   const near = mine || spot.t === 0;
   const pos = useMemo(() => {
@@ -112,6 +117,8 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
           ) : st.handName && st.inHand && (!st.folded || st.shown) ? (
             // Folded hands turned up after the hand show what they'd have had, too.
             <div className="badge-hand" title={st.handName}>{shortHand(st.handName)}</div>
+          ) : live ? (
+            <div className="badge-hand live" title={`You have: ${live}`}>{shortHand(live)}</div>
           ) : (
             action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
           )}

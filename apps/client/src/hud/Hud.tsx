@@ -302,9 +302,19 @@ function SeatControls() {
   const inHand = hand?.players.some((p) => p.seat === me.seat);
   const canShow = s.allowShowCards && hand?.complete && inHand && !hand.revealed.some((r) => r.seat === me.seat) && !view.shown.some((x) => x.seat === me.seat);
   const sittingOut = me.sittingOut && !me.busted;
-  if (!canShow && !me.busted && !sittingOut) return null;
+  // Host setting autoNextHand off: the table waits for the host after each hand.
+  const waiting = view.awaitingNext && view.status === "playing";
+  if (!canShow && !me.busted && !sittingOut && !waiting) return null;
   return (
     <div className="seat-controls">
+      {waiting &&
+        (me.isHost ? (
+          <button className="btn primary" onClick={() => send({ t: "host", op: "nextHand" })}>
+            Deal next hand
+          </button>
+        ) : (
+          <span className="busted-note">Waiting for the host to deal…</span>
+        ))}
       {canShow && (
         <button className="btn" onClick={() => send({ t: "show" })}>
           Show cards
