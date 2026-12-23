@@ -1,7 +1,7 @@
 // Synthesized sounds (Web Audio). Used for the low thump under an all-in, and as the fail-safe for
 // every sound when the sample files can't load (art-direction.md hard rule 6). Everything plays
 // into `dest`, the effects bus.
-import type { Sfx } from "./mixer";
+import { stingNotes, type Sfx } from "./mixer";
 
 let noise: AudioBuffer | null = null;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -59,6 +59,15 @@ export function thump(c: BaseAudioContext, dest: AudioNode, gain: number) {
   burst(c, dest, t, 0.25, 180, 1, gain * 0.7, "lowpass");
 }
 
+/** The rank sting: a soft bell run (stingNotes), each note a sine with a faint octave partial. */
+export function sting(c: BaseAudioContext, dest: AudioNode, tier: number, gain = 1) {
+  const t = c.currentTime + 0.005;
+  for (const n of stingNotes(tier)) {
+    tone(c, dest, t + n.at, n.dur, n.freq, n.gain * gain, "sine");
+    tone(c, dest, t + n.at, n.dur * 0.5, n.freq * 2, n.gain * gain * 0.25, "sine");
+  }
+}
+
 /** The whole placeholder set: plays any sound when the sample sprite is not available. */
 export function fallback(c: BaseAudioContext, dest: AudioNode, name: Sfx, size = 0.3) {
   const t = c.currentTime + 0.005;
@@ -111,6 +120,9 @@ export function fallback(c: BaseAudioContext, dest: AudioNode, name: Sfx, size =
       break;
     case "pop":
       tone(c, dest, t, 0.12, 500, 0.15, "sine", 900);
+      break;
+    case "sting":
+      sting(c, dest, Math.round(size * 9));
       break;
   }
 }

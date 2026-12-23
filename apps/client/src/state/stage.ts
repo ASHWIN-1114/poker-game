@@ -56,6 +56,11 @@ export interface Stage {
   flopPile: boolean;
   /** The river being squeezed: face down, or peeling up off the felt. */
   squeeze: "down" | "peel" | null;
+  /**
+   * A split pot cracking apart (J.5): the pot's chips break into one pile per winner (`amounts`, in
+   * `seats` order) just before they pour out. New id = new crack.
+   */
+  crack: { id: number; seats: number[]; amounts: number[] } | null;
 }
 
 export { MAX_SEATS } from "@poker/protocol";
@@ -93,4 +98,5 @@ export const useStage = create<Stage>(() => ({
   stamp: null,
   flopPile: false,
   squeeze: null,
+  crack: null,
 }));

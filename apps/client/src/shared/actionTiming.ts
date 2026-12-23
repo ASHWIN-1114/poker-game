@@ -22,7 +22,22 @@ export const ACTION_MOTION = {
   sweep: { dur: 0.42, land: 0.55, arc: 0.12 },
   /** Folded cards flicked low to the muck; touches down with the second hit of the fold sound (~140 ms). */
   fold: { dur: 0.5, land: 0.3, arc: 0.05 },
+  /** The pot pouring to a winner (J.5): one chip of the cascade. */
+  cascade: { dur: 0.56, land: 0.6, arc: 0.16 },
 } as const satisfies Record<string, ActionMotion>;
+
+/** The pot cascade (J.5): chips per winner (min..max) and seconds between two chips leaving. */
+export const CASCADE = { min: 4, max: 14, stagger: 0.045 } as const;
+
+/** More chips pour for a bigger share: one more per doubling of the big blind, 4..14. */
+export function cascadeCount(amount: number, bigBlind: number): number {
+  if (amount <= 0) return 0;
+  const bbs = amount / Math.max(1, bigBlind);
+  return Math.max(CASCADE.min, Math.min(CASCADE.max, Math.round(CASCADE.min + Math.log2(Math.max(1, bbs)))));
+}
+
+/** Milliseconds from the start of a cascade of `n` chips to its last touchdown. */
+export const cascadeLastMs = (n: number) => Math.round(Math.max(0, n - 1) * CASCADE.stagger * 1000) + landMs(ACTION_MOTION.cascade);
 
 /** Gap between the two knuckle raps of the check sound (measured from the sprite: ~150 ms). */
 export const KNOCK_GAP = 0.15;

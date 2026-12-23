@@ -43,7 +43,7 @@ async (page) => {
       }
       const rows = pg.locator('.player-row').filter({ has: pg.locator('.adjust') }).filter({ hasNotText: 'Ashwin' });
       for (let i = 0; i < Math.min(3, await rows.count()); i++) {
-        const text = (await rows.nth(i).locator('.muted').textContent()) ?? '';
+        const text = (await rows.nth(i).locator('.pname-meta').textContent()) ?? '';
         const stack = Number((text.match(/([\d,]+)\s*$/) || ['', '0'])[1].replace(/,/g, ''));
         if (stack === TARGET[i]) continue;
         await rows.nth(i).locator('input').fill(String(TARGET[i] - stack));

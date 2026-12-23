@@ -42,6 +42,7 @@ export function stageFromView(st: Stage, v: RoomView): Partial<Stage> {
     // Board drama is over once the batch has played: every card lies where the server says.
     flopPile: false,
     squeeze: null,
+    crack: null,
     ...(sameHand ? {} : { highlight: [], banner: null, award: null }),
   };
 }

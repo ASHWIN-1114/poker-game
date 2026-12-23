@@ -9,7 +9,7 @@ import type { Stage, StageSeat } from "../state/stage";
 import { handTier } from "./handTier";
 import { riverPush, shovePush } from "./drama";
 import { T } from "./timing";
-import { ACTION_MOTION, landMs, type ActionMotion } from "../shared/actionTiming";
+import { ACTION_MOTION, cascadeCount, cascadeLastMs, landMs, type ActionMotion } from "../shared/actionTiming";
 
 export type Step =
   | { kind: "set"; fn: (st: Stage) => Partial<Stage> }
@@ -88,6 +88,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         stamp: null,
         flopPile: false,
         squeeze: null,
+        crack: null,
         seats: st.seats.map((s) => ({
           ...s,
           bet: 0,
@@ -217,9 +218,14 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     }
     case "showdown": {
       yield* gatherBets(ctx, T.gatherFinal, v);
-      for (const r of ev.reveals) {
+      // Turned up one at a time (J.5), each with its rank sting; a held breath before the last one.
+      const last = ev.reveals.length - 1;
+      for (let i = 0; i <= last; i++) {
+        const r = ev.reveals[i];
+        if (i === last && last > 0) yield wait(T.revealLast);
         yield seatPatch(r.seat, { hole: r.hole, handName: r.handName });
         yield sfx("flip");
+        yield sfx("sting", handTier(r.handName) / 9);
         yield wait(T.reveal);
       }
       return;
@@ -227,11 +233,23 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     case "award": {
       yield* gatherBets(ctx, T.gatherFinal, v);
       const winners = ev.winners.map((w) => w.seat);
-      const reveal = v.hand?.revealed.find((r) => winners.includes(r.seat));
+      const shown = (v.hand?.revealed ?? []).filter((r) => winners.includes(r.seat));
+      // Every winner's five glow (a split lights both hands); the rest of the table dims.
+      const highlight = [...new Set(shown.flatMap((r) => r.cards))];
       const id = ctx.nextId();
+      if (winners.length > 1) {
+        // A split pot cracks into one pile per winner first (J.5).
+        yield set(() => ({ crack: { id, seats: winners, amounts: ev.winners.map((w) => w.amount) } }));
+        yield sfx("chip", 0.7);
+        yield wait(T.splitCrack);
+      } else if (shown.length) {
+        // A lone showdown winner: the camera cuts in on them while the pot pours over.
+        yield set(() => ({ focus: { id: ctx.nextId(), seat: winners[0], ms: T.award, windupMs: 0, strength: 0.35 } }));
+      }
       yield set((st) => ({
         pot: Math.max(0, st.pot - ev.amount),
-        highlight: reveal ? reveal.cards : [],
+        highlight,
+        crack: null,
         award: { seats: winners, id },
         banner: {
           id,
@@ -251,9 +269,17 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
       }));
       // Bigger pots and better hands land heavier (a royal flush rings even in a small pot).
       const weight = potWeight(ev.amount, v.settings.bigBlind);
-      yield sfx("chips", weight);
       yield sfx("win", Math.max(weight, handTier(ev.handName) / 9));
-      yield wait(T.award);
+      // The pot pours over (J.5): a clatter as the first chips land, a last chip as the stream ends.
+      const first = landMs(ACTION_MOTION.cascade);
+      const lastLand = Math.min(T.award, cascadeLastMs(Math.max(...ev.winners.map((w) => cascadeCount(w.amount, v.settings.bigBlind)))));
+      yield wait(first);
+      yield sfx("chips", weight);
+      if (lastLand - first > 150) {
+        yield wait(lastLand - first);
+        yield sfx("chip", 0.3);
+      }
+      yield wait(T.award - Math.max(first, lastLand - first > 150 ? lastLand : first));
       return;
     }
     case "show":

@@ -12,7 +12,9 @@ import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
 import { windup } from "../../anim/dramaMotion";
-import { ACTION_MOTION } from "../../shared/actionTiming";
+import { crackSpread, drainLeft } from "../../anim/showdownMotion";
+import { ACTION_MOTION, CASCADE, cascadeCount } from "../../shared/actionTiming";
+import { T } from "@poker/protocol";
 import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
 import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
 
@@ -200,6 +202,23 @@ interface Flight {
   endAt: number;
 }
 
+/**
+ * The pot being paid out (J.5): one pile per winner (`left` of it still in the pot), plus `rest` (the
+ * pots not awarded yet). A split cracks the piles apart over `crackDur` from `start`; each pile then
+ * pours to its winner from `pourAt` (null until the award lands), draining as its `n` chips leave.
+ */
+interface Payout {
+  id: number;
+  start: number;
+  crackDur: number;
+  piles: { seat: number; amount: number; n: number; pourAt: number | null; left: number }[];
+  rest: number;
+  /** Where the winners' piles were laid (indices into `piles`) and their offset from the pot's centre. */
+  ranges: { from: number; to: number; off: THREE.Vector3 }[];
+}
+
+const bigBlind = () => useApp.getState().view?.settings.bigBlind ?? 1;
+
 export function Chips({ spots }: Props) {
   const mesh = useRef<THREE.InstancedMesh>(null!);
   const geometry = useMemo(chipMesh, []);
@@ -221,6 +240,7 @@ export function Chips({ spots }: Props) {
       stackRange: new Map<number, [number, number]>(),
       /** An all-in's stack coiling up before the shove (J.3), seconds on the performance clock. */
       windup: null as { seat: number; start: number; dur: number } | null,
+      payout: null as Payout | null,
     }),
     [],
   );
@@ -263,16 +283,20 @@ export function Chips({ spots }: Props) {
       toss: { m: ACTION_MOTION.toss, stagger: 0.03, tumble: 1, wobble: 0.16, shape: 0.75, overshoot: 0.6 },
       slam: { m: ACTION_MOTION.slam, stagger: 0.008, tumble: 0, wobble: 0.12, shape: 1.8, overshoot: 0.2 },
       sweep: { m: ACTION_MOTION.sweep, stagger: 0.03, tumble: 0, wobble: 0.1, shape: 0.75, overshoot: 0.6 },
+      // The pot pouring to a winner (J.5): a long stream off the top of the pile, each chip half-tumbling.
+      cascade: { m: ACTION_MOTION.cascade, stagger: CASCADE.stagger, tumble: 0.5, wobble: 0.14, shape: 0.9, overshoot: 0.5 },
     };
-    const fly = (from: string, to: string, amount: number, now: number, delay: number, kind: keyof typeof STYLE) => {
+    const fly = (from: string | THREE.Vector3, to: string, amount: number, now: number, delay: number, kind: keyof typeof STYLE, count = 0) => {
       const st = STYLE[kind];
-      const chips = chipBreakdown(amount, 3, 6).slice(0, 6);
-      const a = where(from);
+      const chips = count ? chipBreakdown(amount, count, count).slice(0, count) : chipBreakdown(amount, 3, 6).slice(0, 6);
+      const a = typeof from === "string" ? where(from) : from;
       const b = where(to);
+      // A cascade leaves from the top of the pile down; other moves lift the chips as one little stack.
+      const top = (i: number) => (kind === "cascade" ? chips.length - 1 - i : i);
       chips.forEach((d, i) => {
         const f = state.flights[state.nextFlight++ % FLIERS];
         const off = new THREE.Vector3(jitter(i * 3) * 0.03, 0, jitter(i * 5) * 0.03);
-        f.mover.snap(a.clone().add(off).setY(0.02 + i * CHIP.h), tmp.q.setFromEuler(tmp.e.set(0, jitter(i * 7) * 3, 0)), 1);
+        f.mover.snap(a.clone().add(off).setY(0.02 + top(i) * CHIP.h), tmp.q.setFromEuler(tmp.e.set(0, jitter(i * 7) * 3, 0)), 1);
         const d0 = delay + i * st.stagger;
         f.mover.moveTo(b.clone().add(off).setY(0.01 + i * CHIP.h), tmp.q.setFromEuler(tmp.e.set(0, jitter(i * 11) * 3, 0)), 1, now, {
           dur: st.m.dur,
@@ -291,6 +315,27 @@ export function Chips({ spots }: Props) {
       return delay + (chips.length - 1) * st.stagger + st.m.dur;
     };
 
+    // The award (J.5): each winner's pile (cracked apart already for a split) pours to their stack.
+    const pour = (st: Stage, pours: { seat: number; amount: number }[], now: number) => {
+      let p = state.payout;
+      const cracked = !!p && pours.every((w) => p!.piles.some((x) => x.seat === w.seat && x.pourAt === null));
+      if (!cracked) {
+        p = { id: -1, start: now, crackDur: 0, piles: [], rest: st.pot, ranges: [] };
+        p.piles = pours.map((w) => ({ seat: w.seat, amount: w.amount, n: 0, pourAt: null, left: 1 }));
+        state.payout = p;
+      }
+      const count = p!.piles.length + (p!.rest > 0 ? 1 : 0);
+      for (const w of pours) {
+        const i = p!.piles.findIndex((x) => x.seat === w.seat);
+        const pile = p!.piles[i];
+        pile.n = cascadeCount(w.amount, bigBlind());
+        pile.pourAt = now;
+        const land = fly(potPileSpot(i, count), `s${w.seat}`, w.amount, now, 0, "cascade", pile.n);
+        state.pending.push({ at: now + land, key: `s${w.seat}`, amount: st.seats[w.seat].stack });
+      }
+      state.dirty = true;
+    };
+
     const apply = (st: Stage, prev: Stage | null) => {
       const now = performance.now() / 1000;
       const next = targetOf(st);
@@ -300,6 +345,7 @@ export function Chips({ spots }: Props) {
         let gatherDelay = 0;
         // The pot grows bet by bet as each bet's chips land, never jumping to the total early.
         let potSoFar = prev.pot;
+        const pours: { seat: number; amount: number }[] = [];
         for (const s of st.seats) {
           const p = prev.seats[s.seat];
           if (!spots[s.seat] || !s.memberId || p.memberId !== s.memberId) continue;
@@ -322,11 +368,11 @@ export function Chips({ spots }: Props) {
             state.pending.push({ at: now + land, key: `s${s.seat}`, amount: s.stack });
             next.delete(`s${s.seat}`);
           } else if (dStack > 0 && potDown) {
-            const land = fly("pot", `s${s.seat}`, dStack, now, 0.05, "sweep");
-            state.pending.push({ at: now + land, key: `s${s.seat}`, amount: s.stack });
+            pours.push({ seat: s.seat, amount: dStack });
             next.delete(`s${s.seat}`);
           }
         }
+        if (pours.length) pour(st, pours, now);
       }
       for (const [k, v] of next) state.shown.set(k, v);
       for (const k of [...state.shown.keys()]) if (!targetOf(st).has(k)) state.shown.delete(k);
@@ -346,6 +392,26 @@ export function Chips({ spots }: Props) {
         const f = st.focus;
         if (f === prev.focus || !f || f.seat === null || f.windupMs <= 0) return;
         state.windup = { seat: f.seat, start: performance.now() / 1000, dur: f.windupMs / 1000 };
+      }),
+    [state],
+  );
+
+  // A split pot cracks (the director's crack step): lay one pile per winner and spring them apart.
+  useEffect(
+    () =>
+      useStage.subscribe((st, prev) => {
+        const c = st.crack;
+        if (c === prev.crack || !c) return;
+        const sum = c.amounts.reduce((a, b) => a + b, 0);
+        state.payout = {
+          id: c.id,
+          start: performance.now() / 1000,
+          crackDur: T.splitCrack / 1000,
+          piles: c.seats.map((seat, i) => ({ seat, amount: c.amounts[i], n: 0, pourAt: null, left: 1 })),
+          rest: Math.max(0, st.pot - sum),
+          ranges: [],
+        };
+        state.dirty = true;
       }),
     [state],
   );
@@ -373,6 +439,27 @@ export function Chips({ spots }: Props) {
         state.dirty = true;
       }
     }
+    // The payout: piles drain in steps as their chips pour out; it ends when the last chip has left
+    // (or, after a crack, if no award ever came).
+    const pay = state.payout;
+    let cracking: { spread: number; hop: number } | null = null;
+    if (pay) {
+      let done = true;
+      for (const pl of pay.piles) {
+        const left = pl.pourAt === null ? 1 : drainLeft(now - pl.pourAt, pl.n, CASCADE.stagger);
+        if (left !== pl.left) {
+          pl.left = left;
+          state.dirty = true;
+        }
+        if (left > 0) done = false;
+      }
+      if (done || now - pay.start > 4) {
+        state.payout = null;
+        state.dirty = true;
+      } else if (pay.crackDur > 0 && now - pay.start < pay.crackDur + 0.05) {
+        cracking = crackSpread((now - pay.start) / pay.crackDur);
+      }
+    }
     const flying = state.flights.some((f) => f.endAt > now);
     let coil = 0;
     let shake = 0;
@@ -387,7 +474,7 @@ export function Chips({ spots }: Props) {
         coiled = state.stackRange.get(state.windup.seat);
       }
     }
-    if (!state.dirty && !flying && !state.wasFlying && !coiled) return;
+    if (!state.dirty && !flying && !state.wasFlying && !coiled && !cracking) return;
     state.wasFlying = flying;
     if (state.dirty) {
       state.dirty = false;
@@ -396,6 +483,19 @@ export function Chips({ spots }: Props) {
       let seed = 0;
       for (const [key, amount] of state.shown) {
         seed += 101;
+        if (key === "pot" && state.payout) {
+          // Paying out: each winner's pile (what is left of it), then the pots still to come.
+          const p = state.payout;
+          const amounts = [...p.piles.map((x) => Math.round(x.amount * x.left)), ...(p.rest > 0 ? [p.rest] : [])];
+          p.ranges = [];
+          amounts.forEach((a, i) => {
+            const origin = potPileSpot(i, amounts.length);
+            const from = state.piles.length;
+            layoutPile(a, { origin, tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true, "centre", potPileColumns(amounts.length));
+            if (i < p.piles.length) p.ranges.push({ from, to: state.piles.length, off: origin.sub(POT_SPOT) });
+          });
+          continue;
+        }
         if (amount <= 0) continue;
         if (key === "pot") {
           const piles = splitPot(amount, viewPots());
@@ -422,6 +522,14 @@ export function Chips({ spots }: Props) {
       if (n >= PILE_CAP) break;
       tmp.q.setFromEuler(tmp.e.set(0, jitter(c.seed) * 3, 0));
       let pos = c.pos;
+      if (cracking && state.payout) {
+        // Cracking: the winners' piles start together in the middle and spring out to their spots.
+        const r = state.payout.ranges.find((x) => i >= x.from && i < x.to);
+        if (r) {
+          pos = tmp.v.copy(c.pos).addScaledVector(r.off, cracking.spread - 1);
+          pos.y += cracking.hop * (0.012 + (c.pos.y / CHIP.h) * 0.0008);
+        }
+      }
       if (coiled && i >= coiled[0] && i < coiled[1]) {
         // Coiled: the stack lifts and its chips spread apart a touch, trembling side to side.
         const layer = c.pos.y / CHIP.h;

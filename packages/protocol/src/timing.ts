@@ -27,6 +27,10 @@ export const T = {
   boardCard: 300,
   streetEnd: 250,
   reveal: 600,
+  /** Showdown (J.5): a held breath before the last hand turns up, when more than one is shown. */
+  revealLast: 450,
+  /** A split pot cracks into one pile per winner before the chips pour out (J.5). */
+  splitCrack: 380,
   /** All-in runout: a held breath before each street nobody can bet on any more, then card by card. */
   runoutPause: 1100,
   runoutCard: 600,
@@ -80,10 +84,10 @@ export function showMs(events: readonly RoomEvent[]): number {
         ms += T.showHand;
         break;
       case "showdown":
-        ms += T.gatherFinal + ev.reveals.length * T.reveal;
+        ms += T.gatherFinal + ev.reveals.length * T.reveal + (ev.reveals.length > 1 ? T.revealLast : 0);
         break;
       case "award":
-        ms += T.gatherFinal + T.award;
+        ms += T.gatherFinal + T.award + (ev.winners.length > 1 ? T.splitCrack : 0);
         break;
     }
   }

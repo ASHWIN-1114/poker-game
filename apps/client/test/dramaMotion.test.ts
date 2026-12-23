@@ -88,7 +88,7 @@ describe("board drama in the director script (J.4)", async () => {
   const { T } = await import("@poker/protocol");
   type St = import("../src/state/stage").Stage;
   const base = (pot: number): St =>
-    ({ handNo: 1, button: 0, board: ["Ah", "Kd", "7c", "2s"], pot, potKick: 0, highlight: [], banner: null, award: null, focus: null, stamp: null, flopPile: false, squeeze: null, seats: Array.from({ length: MAX_SEATS }, (_, i) => emptySeat(i)) }) as St;
+    ({ handNo: 1, button: 0, board: ["Ah", "Kd", "7c", "2s"], pot, potKick: 0, highlight: [], banner: null, award: null, focus: null, stamp: null, flopPile: false, squeeze: null, crack: null, seats: Array.from({ length: MAX_SEATS }, (_, i) => emptySeat(i)) }) as St;
   const view = { settings: { bigBlind: 10 }, members: [], seats: [] } as never;
   const play = (ev: object, st: St) => {
     const looks: St[] = [];

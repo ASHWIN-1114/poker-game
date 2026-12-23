@@ -6,7 +6,7 @@
 import { Howl, Howler } from "howler";
 import { SPRITE } from "./sprite";
 import { busGain, jitterRate, parseMix, pickVariant, recipe, Voices, type Layer, type Mix, type Sfx, type SynthLayer } from "./mixer";
-import { fallback, thump } from "./synth";
+import { fallback, sting, thump } from "./synth";
 
 export type { Bus, Mix, Sfx } from "./mixer";
 
@@ -108,7 +108,9 @@ export function play(name: Sfx, size = 0.3) {
     if ("synth" in layer) {
       const out = synthOut();
       if (!out) continue;
-      thump(out.c, out.dest, (layer as SynthLayer).gain);
+      const sl = layer as SynthLayer;
+      if (sl.synth === "sting") sting(out.c, out.dest, sl.tier, sl.gain);
+      else thump(out.c, out.dest, sl.gain);
     } else if (busGain(mix, layer.bus) > 0) playLayer(layer);
   }
 }

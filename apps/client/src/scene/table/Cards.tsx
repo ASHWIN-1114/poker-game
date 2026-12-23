@@ -82,7 +82,7 @@ export function cardMaterial(map: THREE.Texture, gain = 1) {
       // aGlow < 0: a card that didn't play at showdown, dimmed a little so the winners stand out.
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + min(vGlow, 0.0) * 0.32;",
+        "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + min(vGlow, 0.0) * 0.4;",
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -215,9 +215,10 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
             place(slot, pos, q(FACE_DOWN, spot.yaw), 0, { dur: 0.2 });
           } else {
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
-            pos.y = 0.003 + k * 0.0018;
+            // Winning hole cards rise off the felt with the winning board cards (J.5).
+            pos.y = (cardWins ? 0.03 : 0.003) + k * 0.0018;
             const up = card !== null;
-            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
+            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), cardWins ? 1.06 : 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
           }
         }
       }

@@ -5,7 +5,7 @@
 
 export type Sfx =
   | "card" | "flip" | "fold" | "shuffle" | "chip" | "chips" | "check" | "allin" | "win" | "river"
-  | "turn" | "tick" | "click" | "pop";
+  | "turn" | "tick" | "click" | "pop" | "sting";
 /** effects: every action sound. music: the short jingle cues (new hand, river, all-in, the win). */
 export type Bus = "effects" | "music";
 /** Voice groups, each with its own cap (see CAPS). */
@@ -13,8 +13,8 @@ export type Group = "card" | "chip" | "ui" | "cue";
 
 /** One sample to play: a sprite key prefix ("deal" picks deal_1..deal_7), level, delay, pitch spread and bus. */
 export type Layer = { prefix: string; gain: number; delay: number; spread: number; group: Group; bus: Bus };
-/** A sound made by the synthesizer instead of a sample (the low thump under an all-in). */
-export type SynthLayer = { synth: "thump"; gain: number };
+/** A sound made by the synthesizer instead of a sample: the low thump under an all-in, the rank sting. */
+export type SynthLayer = { synth: "thump"; gain: number } | { synth: "sting"; gain: number; tier: number };
 export type Recipe = (Layer | SynthLayer)[];
 
 /** Most voices per group at once, and in total; the oldest is cut when a new one would pass the cap. */
@@ -70,7 +70,44 @@ export function recipe(name: Sfx, size = 0.3): Recipe {
       return [L("click", 0.28, "ui", 0, 0.03)];
     case "pop":
       return [L("pop", 0.34, "ui", 0, 0.06)];
+    case "sting": // a hand turned up at showdown: `size` is its tier / 9 (handTier)
+      return [{ synth: "sting", gain: 1, tier: Math.round(s * 9) }];
   }
+}
+
+/** A major pentatonic run from C5: rarer hands climb higher. */
+const STING_SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98, 1760];
+
+export interface StingNote {
+  /** Seconds after the sting starts. */
+  at: number;
+  freq: number;
+  dur: number;
+  gain: number;
+}
+
+/**
+ * The rank sting played as a hand is turned up (J.5, pair < quads): nothing for high card, then a
+ * short bell run whose length, top note and ring grow with the tier (0..9); a full house and better
+ * add a shimmer an octave above the top note.
+ */
+export function stingNotes(tier: number): StingNote[] {
+  const k = Math.max(0, Math.min(9, Math.round(tier)));
+  if (k === 0) return [];
+  const count = 1 + Math.ceil(k / 2);
+  const gain = 0.06 + 0.012 * k;
+  const dur = 0.35 + 0.05 * k;
+  const notes: StingNote[] = [];
+  for (let i = 0; i < count; i++) {
+    // Evenly from the bottom of the scale up to the tier's own note.
+    const idx = Math.round((i * k) / (count - 1));
+    notes.push({ at: i * 0.065, freq: STING_SCALE[idx], dur, gain: gain * (i === count - 1 ? 1 : 0.7) });
+  }
+  if (k >= 6) {
+    const top = notes[notes.length - 1];
+    notes.push({ at: top.at + 0.03, freq: top.freq * 2, dur: dur * 1.3, gain: gain * 0.45 });
+  }
+  return notes;
 }
 
 /** How big a pot is, 0..1, on a log scale of big blinds: 1 bb → 0, 10 bb → ~0.43, 100 bb → ~0.87, 200+ → 1. */

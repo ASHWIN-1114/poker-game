@@ -108,6 +108,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `anim/cardMotion.ts` | Deal toss + spin and flip curves (wind-up, snap, overshoot, squash) used by `Mover` |
 | `anim/actionMotion.ts` | Chip tumble + settle wobble, felt ripple curve (J.2) |
 | `anim/dramaMotion.ts` | Camera push envelope, all-in wind-up, light flare, river peel pose (J.3, J.4) |
+| `anim/showdownMotion.ts` | Split-pot crack spring, cascade pile drain (J.5); cascade count/timing in `shared/actionTiming.ts`, rank sting notes in `audio/mixer.ts` |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |

@@ -24,6 +24,7 @@ const freshStage = (): Stage => ({
   stamp: null,
   flopPile: false,
   squeeze: null,
+  crack: null,
 });
 
 function playBatch(stage: Stage, view: RoomView, events: RoomEvent[]) {

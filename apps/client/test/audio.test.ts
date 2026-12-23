@@ -8,7 +8,7 @@ const KEYS = Object.keys(SPRITE);
 const layers = (name: Sfx, size?: number) => recipe(name, size).filter((l): l is Layer => "prefix" in l);
 const fx = (name: Sfx, size?: number) => layers(name, size).filter((l) => l.bus === "effects");
 const loudness = (name: Sfx, size?: number) => fx(name, size).reduce((a, l) => a + l.gain, 0);
-const ALL: Sfx[] = ["card", "flip", "fold", "shuffle", "chip", "chips", "check", "allin", "win", "river", "turn", "tick", "click", "pop"];
+const ALL: Sfx[] = ["card", "flip", "fold", "shuffle", "chip", "chips", "check", "allin", "win", "river", "turn", "tick", "click", "pop", "sting"];
 
 describe("recipes", () => {
   it("every sample a recipe asks for exists in the sprite", () => {

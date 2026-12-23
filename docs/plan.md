@@ -10,12 +10,12 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 2: Juice & Animations** in progress (S11–S13 done; S14–S15 to go) |
-| **Current task** | **S14** (showdown, J.5) next |
-| **State** | S13: big moments are stage fields the director sets (decision 72). All-in: 320 ms wind-up (stack coils + trembles in `Chips`), camera push on the shover (`CameraRig`: fov + look turn after OrbitControls), "ALL IN" stamp (`scene/fx/Stamp.tsx`) + key-light flare at touchdown. Flop: face-down pile, then fans out face up. River: big pots push the camera in; an all-in runout river is squeezed (face down, peel about its near edge, snap). New `anim/dramaMotion.ts`, `director/drama.ts`, `test/dramaMotion.test.ts`. 334 tests, typecheck pass; quarter-speed real-GPU runs: wind-up, push, stamp, flop fan, squeeze seen, no console errors |
-| **Next action** | "do S14": ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack |
-| **Waiting on you** | Nothing; optionally go all in once and watch the stamp, push and river squeeze |
-| **Last updated** | 2026-12-23, session 29 (S13) |
+| **Current step** | **Step 2: Juice & Animations** in progress (S11–S14 done; S15 to go) |
+| **Current task** | **S15** (HUD juice + comfort, J.6, J.7) next; it ends with **Y12** |
+| **State** | S14: showdown is staged (decision 73). Reveals one by one with a rank sting each (synth, `stingNotes` in `audio/mixer.ts`), a held breath before the last; every winner's five glow and rise (hole cards too), the rest dim; a lone winner gets a soft camera cut; a split cracks the pot into one pile per winner (stage `crack`, `T.splitCrack`), then each pile pours as a 4–14 chip cascade that drains it. New `anim/showdownMotion.ts`, `test/showdownMotion.test.ts`; `sidepots.mcp.js` selector fixed (`.pname-meta`). 346 tests, typecheck pass; real-GPU run: 3 showdowns, cascade + cut + glow seen, no console errors; split crack only unit-tested |
+| **Next action** | "do S15": button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; then stop for Y12 |
+| **Waiting on you** | Nothing; optionally play to a showdown with sound on (the rank sting is new) and split a pot if you can |
+| **Last updated** | 2026-12-23, session 30 (S14) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
@@ -32,7 +32,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Table & Visual Overhaul | S1–S10 | Y11 look check at S10 | **done**, waiting on Y11 |
-| **2** | Juice & Animations | S11–S15 | Y12 feel check | in progress (S11–S12 done) |
+| **2** | Juice & Animations | S11–S15 | Y12 feel check | in progress (S11–S14 done) |
 | **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
 
 **Step rules**
@@ -100,7 +100,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 | [x] **S11** | **Deal + flip (J.1).** Arc with spin from the dealer spot, stagger; flip squash-snap-overshoot; tweens in `anim/` (pure, tested) | `scene/table/Cards.tsx`, `anim/`, `director/script.ts` (read) | unit tests for curves; 1 short run |
 | [x] **S12** | **Actions (J.2).** Check knock ripple, bet toss + settle, raise slam, fold flick/tumble, each synced to its sound | `Chips.tsx`, `Cards.tsx`, `scene/fx/`, `audio/sfx.ts` (read) | 1 short run |
 | [x] **S13** | **All-in + board drama (J.3, J.4).** Wind-up, stamp, camera push, flare; flop fan, turn pause, slow river + squeeze on big pots | `director/script.ts`, `Scene.tsx` (camera), `scene/fx/` | `director.test.ts`; 1 short run |
-| [ ] **S14** | **Showdown (J.5).** Ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack | `director/`, `Cards.tsx`, `Chips.tsx` | `director.test.ts`; `sidepots.mcp.js` |
+| [x] **S14** | **Showdown (J.5).** Ordered reveals, winning five glow (others dim), rank sting, pot cascade, split crack | `director/`, `Cards.tsx`, `Chips.tsx` | `director.test.ts`; `sidepots.mcp.js` |
 | [ ] **S15** | **HUD juice + comfort (J.6, J.7).** Button springs, count-ups, toast/banner springs, your-turn nudge, timer heartbeat; reduced-motion + shake toggles; GC check; stop for **Y12** | `hud/`, `state/ui.ts`, `anim/` | quick shots; `?perf` |
 
 ### Step 3: Polish & Deploy M1
@@ -172,3 +172,4 @@ design-changing decisions.
 - **S27, S11 (J.1 deal + flip)**: new pure `anim/cardMotion.ts` (`flipTurn`, `flipSquash`, `tossHeight`, `dealSpin`) + `test/cardMotion.test.ts` (11 tests: curve ends, wind-up, overshoot, smoothness, squash bounds, toss peak, spin unwind; Mover flip never puts a corner under the felt). `Mover` gets `spin` and `flipRadius` (flip only when the face turns over; chips unaffected), `sx`/`sy` squash; `Cards.tsx` uses them for every card (hole cards 1 turn of spin off the deck, board 0.25). Real-GPU short run (5 players, 1280×720): spin mid-deal and end-over-end flop flips visible, all land square, no errors. 311 tests, typecheck pass.
 - **S28, S12 (J.2 actions)**: measured the sprite (knock raps ~5 and ~150 ms, fold flick ~15 / landing ~140 ms, chip hits in the first 15 ms), so chip sounds now wait for touchdown. `Mover` gained `land`, `shape`, `tumble`, `wobble`, `tumbleRadius`, `scaleFrom`; `tossHeight(t, land, shape)` (defaults unchanged). Toss / slam / post / sweep chip styles, fold flick, felt ripples (1 draw, hidden idle). 11 new tests (tumble flat at touchdown + rest, wobble bounds, slam peaks later and drops harder, chip never under the felt, late shrink, ripple, timing fits each pause, sound after touchdown with the same total). Real-GPU run at quarter speed (slowed page clock): check ring, slam ring, fold flight, muck clears; rings then brightened. 322 tests, typecheck pass. Note: one `npm test` run failed every suite with "reading 'config'" right after doc writes (OneDrive?); reruns pass.
 - **S29, S13 (J.3 all-in, J.4 board)**: stage `focus`/`stamp`/`flopPile`/`squeeze`, set by the script; new `T.allInWindup`, `flopLand`, `flopFan`, `squeezeLand`, `squeezePeel` (`flopCard` gone), `showMs` matches. Scene: Chips wind-up, CameraRig push, Lights flare, Stamp, Cards pile/fan/peel. 12 new tests (push envelope smooth, wind-up flat at both ends, flare, peel hinge stays on the felt, push strengths, script: flop pile then fan, squeeze order + push length, small river untouched, wind-up before the chips move, stamp id = push id). Real-GPU quarter-speed runs: all seen; your stamp first covered your hero cards, now sits beside them. Then your note: your own bet (chips + pill) moved to the right of your cards (`HERO_BET` in layout.ts, + 1 test); real-GPU shot: clear of the hero hand.
+- **S30, S14 (J.5 showdown)**: ordered reveals with a rank sting each + `T.revealLast` before the last; winners' fives glow (splits light both), others dim 0.4, winning hole cards rise; lone-winner camera cut; split crack (stage `crack`, `T.splitCrack`) then per-winner cascades (`cascadeCount` 4–14, pile drains in 5 steps, clatter at first touchdown, last chip at the end). `showMs` adds the two new beats. 12 new tests (crack spring, hop, cascade count + fit, drain steps, sting growth + recipe, script: order/sting/breath, lone winner, split, fold win). `sidepots.mcp.js` fixed for the S9 host rows (`.muted` → `.pname-meta`), passes at 1280 (no overlaps, banner never over your turn). Real-GPU showdown run: cascade, cut, glow, dim seen; no errors.
