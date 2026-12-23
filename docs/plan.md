@@ -19,7 +19,7 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
-- Ports: an old `npm run dev` from 2026-12-22 23:29 (Vite on 5173 + workerd on 8787) was still running in session 31 and caused SQLITE_BUSY; it was left alone (yours to close). Browser checks used our own pair on 5175/8788 (runbook "Browser checks" step 6).
+- Ports: 5173/8787 are free again (the stale 2026-12-22 dev run was stopped in session 31 at your OK); plain `npm run dev` should work. If SQLITE_BUSY comes back, check for a leftover dev run (runbook "Browser checks" step 6).
 - No Playwright MCP tool in this setup: browser checks run via a scratch Node runner (see runbook "Browser checks", step 2).
 
 **How far along (2026-12-22, rough):** rules, server, play, host panel, ledger, HUD, sound: done. The look is
