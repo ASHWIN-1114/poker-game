@@ -11,6 +11,7 @@ export function Chat() {
   const you = useApp((s) => s.you);
   const send = useApp((s) => s.send);
   const members = useApp((s) => s.view?.members);
+  const tip = useApp((s) => s.toasts.find((t) => t.at === "dock"));
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
@@ -53,6 +54,11 @@ export function Chat() {
         💬
         {unread > 0 && <span className="dock-count">{Math.min(unread, 9)}</span>}
       </button>
+      {tip && !open && (
+        <div className={`dock-pop dock-tip toast hint${tip.out ? " out" : ""}`} role="status">
+          {tip.text}
+        </div>
+      )}
       {open && (
         <div className="dock-pop chat panel">
           <div className="chat-log" ref={log}>

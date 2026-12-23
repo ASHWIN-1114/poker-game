@@ -40,7 +40,7 @@ export function Hints() {
 
   useEffect(() => {
     if (!hint) return;
-    useApp.getState().toast(HINTS[hint], "hint");
+    useApp.getState().toast(HINTS[hint], "hint", hint === "chat" ? "dock" : undefined);
     const next = new Set(seen).add(hint);
     localStorage.setItem(KEY, JSON.stringify([...next]));
     setSeen(next);

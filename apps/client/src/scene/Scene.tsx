@@ -1,7 +1,7 @@
 // The 3D table scene: renderer, lights, generated environment, backdrop, limited camera, post-processing, and all table pieces.
 import { memo, Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
@@ -284,6 +284,30 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
   );
 }
 
+/** Max render resolution: the screen's own ratio, capped at 2 (retina sharp, never 3x). */
+const MAX_DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+
+/**
+ * Automatic resolution drop (S18, decision 80): starts at full resolution; drei's monitor nudges a 0–1
+ * factor down only while fps stays under ~40 (60 Hz) for most of a 2.5 s window, and back up when it
+ * recovers. dpr = 1 + factor × (MAX_DPR − 1), so a laptop that holds its frame rate never changes.
+ * After 4 flips it stops at 1 so a borderline machine doesn't keep re-sharpening.
+ * Sets dpr through the store, so the scene tree never re-renders.
+ */
+function AutoDpr() {
+  const setDpr = useThree((s) => s.setDpr);
+  if (MAX_DPR <= 1) return null;
+  return (
+    <PerformanceMonitor
+      factor={1}
+      step={0.25}
+      flipflops={4}
+      onChange={({ factor }) => setDpr(Math.round((1 + factor * (MAX_DPR - 1)) * 4) / 4)}
+      onFallback={() => setDpr(1)}
+    />
+  );
+}
+
 function PerfMeter() {
   const { gl } = useThree();
   const el = useMemo(() => {
@@ -306,7 +330,7 @@ function PerfMeter() {
     a.time += dt;
     if (a.time >= 0.5) {
       const info = gl.info;
-      el.textContent = `${Math.round(a.frames / a.time)} fps · ${Math.round(info.render.calls / a.frames)} calls · ${Math.round(info.render.triangles / Math.max(1, a.frames)).toLocaleString()} tris · ${info.memory.textures} tex`;
+      el.textContent = `${Math.round(a.frames / a.time)} fps · ${Math.round(info.render.calls / a.frames)} calls · ${Math.round(info.render.triangles / Math.max(1, a.frames)).toLocaleString()} tris · ${info.memory.textures} tex · dpr ${gl.getPixelRatio()}`;
       a.frames = 0;
       a.time = 0;
       info.reset();
@@ -365,7 +389,7 @@ export const TableScene = memo(function TableScene({ idle = false }: { idle?: bo
       className="scene"
       shadows
       flat
-      dpr={[1, 2]}
+      dpr={MAX_DPR}
       gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
       camera={{ fov: FRAMING.fov, near: 0.05, far: 30, position: CAMERA_HOME.position.toArray() }}
     >
@@ -378,6 +402,7 @@ export const TableScene = memo(function TableScene({ idle = false }: { idle?: bo
       <Lights />
       <TablePieces idle={idle} />
       <Prewarm idle={idle} />
+      <AutoDpr />
       {perf && <PerfMeter />}
     </Canvas>
   );

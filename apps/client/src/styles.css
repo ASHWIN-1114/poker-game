@@ -734,6 +734,15 @@ kbd {
   animation: pop-up 0.3s var(--pop);
   z-index: 30;
 }
+/* First-time chat hint (hud/Hints.tsx): a gold callout above the chat button, clear of the seat badges. */
+.dock-pop.dock-tip {
+  width: max-content;
+  max-width: 340px;
+  padding: 8px 16px 8px 12px;
+  pointer-events: none;
+  transform-origin: bottom left;
+  animation: pop-up 0.3s var(--pop);
+}
 .dock-pop.right {
   left: auto;
   right: 0;

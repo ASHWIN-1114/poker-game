@@ -25,6 +25,8 @@ export interface Toast {
   text: string;
   /** hint: a first-time tip (hud/Hints.tsx); stays longer. */
   kind: "info" | "error" | "hint";
+  /** dock: shown as a callout above the chat button instead of top right, where far seat badges sit. */
+  at?: "dock";
   /** Set just before it goes, so it can spring out instead of vanishing. */
   out?: boolean;
 }
@@ -79,7 +81,7 @@ interface AppState {
   enterRoom(code: string): void;
   leaveRoom(): void;
   send(msg: ClientMsg): void;
-  toast(text: string, kind?: Toast["kind"]): void;
+  toast(text: string, kind?: Toast["kind"], at?: Toast["at"]): void;
 }
 
 let conn: RoomConnection | null = null;
@@ -127,9 +129,9 @@ export const useApp = create<AppState>((set, get) => ({
     conn?.send(msg);
   },
 
-  toast(text, kind = "info") {
+  toast(text, kind = "info", at) {
     const id = ++seq;
-    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind }] }));
+    set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind, at }] }));
     const life = kind === "hint" ? 7000 : kind === "error" ? 4200 : 3200;
     setTimeout(() => set((s) => ({ toasts: s.toasts.map((t) => (t.id === id ? { ...t, out: true } : t)) })), life - TOAST_OUT_MS);
     setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), life);
