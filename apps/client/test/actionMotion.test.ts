@@ -126,7 +126,8 @@ describe("action timing", () => {
     const cases: [RoomEvent, number, number][] = [
       [{ type: "action", seat: 2, action: "bet", to: 40, amount: 40, allIn: false } as RoomEvent, landMs(ACTION_MOTION.toss), T.bet],
       [{ type: "action", seat: 2, action: "raise", to: 80, amount: 80, allIn: false } as RoomEvent, landMs(ACTION_MOTION.slam), T.bet],
-      [{ type: "action", seat: 2, action: "raise", to: 1000, amount: 1000, allIn: true } as RoomEvent, landMs(ACTION_MOTION.slam), T.allIn],
+      // An all-in winds up first (J.3), then slams.
+      [{ type: "action", seat: 2, action: "raise", to: 1000, amount: 1000, allIn: true } as RoomEvent, T.allInWindup + landMs(ACTION_MOTION.slam), T.allInWindup + T.allIn],
       [{ type: "post", seat: 1, kind: "bb", amount: 20, allIn: false } as RoomEvent, landMs(ACTION_MOTION.post), T.post],
     ];
     for (const [ev, land, total] of cases) {

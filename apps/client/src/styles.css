@@ -1526,6 +1526,24 @@ kbd {
   pointer-events: none;
   filter: drop-shadow(0 6px 8px rgb(var(--shade-rgb) / 0.4));
 }
+/* The "ALL IN" stamp (J.3): drops from big and tilted, slams flat with a squash, holds, fades. */
+.stamp {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--coral-hi);
+  padding: 2px 14px 4px;
+  border: 3px solid currentColor;
+  border-radius: 10px;
+  background: rgb(var(--shade-rgb) / 0.35);
+  text-shadow: 0 2px 0 rgb(var(--shade-rgb) / 0.5);
+  box-shadow: 0 0 18px rgb(var(--coral-rgb) / 0.45), inset 0 0 10px rgb(var(--coral-rgb) / 0.25);
+  pointer-events: none;
+  animation: stamp-slam 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
 .projectile {
   font-size: 36px;
   pointer-events: none;
@@ -1965,6 +1983,30 @@ kbd {
   50% {
     filter: brightness(1.18);
     transform: scale(1.03);
+  }
+}
+@keyframes stamp-slam {
+  0% {
+    transform: scale(2.6) rotate(-16deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(0.92, 1.08) rotate(-8deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1.06, 0.94) rotate(-8deg);
+  }
+  28% {
+    transform: scale(1) rotate(-8deg);
+  }
+  80% {
+    transform: scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.96) rotate(-8deg) translateY(-6px);
+    opacity: 0;
   }
 }
 @keyframes emote-pop {

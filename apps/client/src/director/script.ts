@@ -7,6 +7,7 @@ import type { Sfx } from "../audio/sfx";
 import { potWeight } from "../audio/mixer";
 import type { Stage, StageSeat } from "../state/stage";
 import { handTier } from "./handTier";
+import { riverPush, shovePush } from "./drama";
 import { T } from "./timing";
 import { ACTION_MOTION, landMs, type ActionMotion } from "../shared/actionTiming";
 
@@ -83,6 +84,10 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         highlight: [],
         banner: null,
         award: null,
+        focus: null,
+        stamp: null,
+        flopPile: false,
+        squeeze: null,
         seats: st.seats.map((s) => ({
           ...s,
           bet: 0,
@@ -136,6 +141,13 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         yield sfx("check");
         yield wait(T.check);
       } else {
+        // An all-in winds up first (J.3): the stack coils and the camera starts pushing in on the shover.
+        const id = ev.allIn ? ctx.nextId() : 0;
+        if (ev.allIn) {
+          const strength = shovePush(ev.to, v.settings.bigBlind);
+          yield set(() => ({ focus: { id, seat: ev.seat, ms: T.allInWindup + T.allIn, windupMs: T.allInWindup, strength } }));
+          yield wait(T.allInWindup);
+        }
         yield seatPatch(ev.seat, (s) => ({
           bet: ev.to,
           stack: s.stack - ev.amount,
@@ -149,7 +161,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         const motion = ev.allIn || ev.action === "raise" ? ACTION_MOTION.slam : ACTION_MOTION.toss;
         if (ev.allIn) {
           const weight = potWeight(pot + ev.to, v.settings.bigBlind);
-          yield* onTouchdown(motion, T.allIn, sfx("allin", weight), sfx("chips", weight));
+          yield* onTouchdown(motion, T.allIn, set(() => ({ stamp: { id, seat: ev.seat } })), sfx("allin", weight), sfx("chips", weight));
         } else yield* onTouchdown(motion, T.bet, sfx("chip", Math.min(1, ev.amount / Math.max(pot, 1))));
       }
       return;
@@ -162,16 +174,43 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     case "street": {
       yield* gatherBets(ctx, T.gather, v);
       if (ev.street === "turn") yield wait(T.turnPause);
+      const squeeze = ev.runout && ev.street === "river";
       if (ev.street === "river") {
+        // The slowest card (J.4): a big pot pushes the camera in on the board for the whole river.
+        const strength = riverPush(ctx.get().pot, v.settings.bigBlind, ev.runout);
+        if (strength > 0) {
+          const ms = T.riverPause + (squeeze ? T.runoutPause + T.squeezeLand + T.squeezePeel + T.runoutCard : T.boardCard) + T.streetEnd;
+          yield set(() => ({ focus: { id: ctx.nextId(), seat: null, ms, windupMs: 0, strength } }));
+        }
         yield sfx("river");
         yield wait(T.riverPause);
       }
       // A runout (nobody can bet): hold the breath, then turn the cards one at a time.
       if (ev.runout) yield wait(T.runoutPause);
-      for (const c of ev.cards) {
-        yield set((st) => ({ board: [...st.board, c] }));
+      if (squeeze) {
+        // All in on the river: it lands face down, peels up slowly, then snaps over.
+        yield set((st) => ({ board: [...st.board, ...ev.cards], squeeze: "down" }));
+        yield sfx("card");
+        yield wait(T.squeezeLand);
+        yield set(() => ({ squeeze: "peel" }));
+        yield wait(T.squeezePeel);
+        yield set(() => ({ squeeze: null }));
         yield sfx("flip");
-        yield wait(ev.runout ? T.runoutCard : ev.street === "flop" ? T.flopCard : T.boardCard);
+        yield wait(T.runoutCard);
+      } else if (ev.street === "flop" && !ev.runout) {
+        // The flop lands as one face-down pile, then fans out face up.
+        yield set((st) => ({ board: [...st.board, ...ev.cards], flopPile: true }));
+        yield sfx("card");
+        yield wait(T.flopLand);
+        yield set(() => ({ flopPile: false }));
+        yield sfx("flip");
+        yield wait(T.flopFan);
+      } else {
+        for (const c of ev.cards) {
+          yield set((st) => ({ board: [...st.board, c] }));
+          yield sfx("flip");
+          yield wait(ev.runout ? T.runoutCard : T.boardCard);
+        }
       }
       yield wait(T.streetEnd);
       return;

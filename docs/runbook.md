@@ -93,7 +93,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
   the server knows only how long a show takes (`showMs` in `protocol/timing.ts`), so it never deals the
   next hand before clients finish showing the last one.
 - **Director:** `script.ts` (pure: event → steps), `timing.ts` (re-exports `T`), `sync.ts` (pure: stage from
-  the server view), `handTier.ts`, `director.ts` (the runner, the one place that touches the store).
+  the server view), `handTier.ts`, `drama.ts` (how hard all-ins and rivers push the camera), `director.ts` (the runner, the one place that touches the store).
   `director.test.ts` plays random real hands through the script and checks the stage lands on the server's
   stacks, bets and pot, and that `showMs` ≥ the script's pauses. Run it after any director or stage change.
 
@@ -107,6 +107,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `anim/motion.ts` | Small tween/spring helpers for per-frame motion |
 | `anim/cardMotion.ts` | Deal toss + spin and flip curves (wind-up, snap, overshoot, squash) used by `Mover` |
 | `anim/actionMotion.ts` | Chip tumble + settle wobble, felt ripple curve (J.2) |
+| `anim/dramaMotion.ts` | Camera push envelope, all-in wind-up, light flare, river peel pose (J.3, J.4) |
 | `layout/layout.ts` | Table size, seat spots (equal arc length, your seat at the bottom), pot/bet spots, camera home |
 | `layout/framing.ts` | Camera fit per screen and seat count; `SAFE` = HUD safe zones (contract with the HUD); `heroLayout()` |
 | `scene/Scene.tsx` | Canvas, lights, Lightformer environment (rendered once), limited camera (V / double-click resets), post (bloom, vignette, AgX), `?perf` |
@@ -117,6 +118,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/seats/Seats.tsx` | Nameplate badges (accent colour, timer ring, status), bet and pot labels, turn marker, dealer button. No bodies |
 | `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
 | `scene/fx/Ripples.tsx` | Felt rings: two per check knock, one brass ring per raise/all-in slam (1 draw, hidden when idle) |
+| `scene/fx/Stamp.tsx` | "ALL IN" stamp at the shover's chips when they land (DOM label, CSS `stamp-slam`) |
 | `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts. The bottom strip must fit `SAFE.actionBar` |
 | `lobby/` | Home (create/join) and profile (name + accent colour) |
 | `audio/` | `sfx.ts` (Howler engine: `play`, mix), `mixer.ts` (pure mix rules), `synth.ts` (fallbacks), `sprite.ts` (generated, don't edit) |

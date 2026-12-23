@@ -11,6 +11,7 @@ import { useStage, type Stage } from "../../state/stage";
 import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
 import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
+import { windup } from "../../anim/dramaMotion";
 import { ACTION_MOTION } from "../../shared/actionTiming";
 import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
 import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
@@ -216,10 +217,14 @@ export function Chips({ spots }: Props) {
       dirty: true,
       wasFlying: false,
       piles: [] as { pos: THREE.Vector3; denom: number; seed: number }[],
+      /** Which piles are each seat's stack (indices into `piles`), for the all-in wind-up. */
+      stackRange: new Map<number, [number, number]>(),
+      /** An all-in's stack coiling up before the shove (J.3), seconds on the performance clock. */
+      windup: null as { seat: number; start: number; dur: number } | null,
     }),
     [],
   );
-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1), e: new THREE.Euler() }), []);
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1), e: new THREE.Euler(), v: new THREE.Vector3() }), []);
 
   useEffect(() => () => {
     geometry.dispose();
@@ -334,6 +339,17 @@ export function Chips({ spots }: Props) {
     });
   }, [spots, state, tmp]);
 
+  // An all-in's wind-up (the director's focus step): the shover's stack coils up and trembles.
+  useEffect(
+    () =>
+      useStage.subscribe((st, prev) => {
+        const f = st.focus;
+        if (f === prev.focus || !f || f.seat === null || f.windupMs <= 0) return;
+        state.windup = { seat: f.seat, start: performance.now() / 1000, dur: f.windupMs / 1000 };
+      }),
+    [state],
+  );
+
   // Side pots appear or change: re-lay the pot piles.
   useEffect(() => {
     let last = JSON.stringify(viewPots());
@@ -358,11 +374,25 @@ export function Chips({ spots }: Props) {
       }
     }
     const flying = state.flights.some((f) => f.endAt > now);
-    if (!state.dirty && !flying && !state.wasFlying) return;
+    let coil = 0;
+    let shake = 0;
+    let coiled: [number, number] | undefined;
+    if (state.windup) {
+      const t = (now - state.windup.start) / state.windup.dur;
+      if (t >= 1) {
+        state.windup = null;
+        state.dirty = true; // one more frame to set the stack back down
+      } else if (t >= 0) {
+        ({ lift: coil, shake } = windup(t));
+        coiled = state.stackRange.get(state.windup.seat);
+      }
+    }
+    if (!state.dirty && !flying && !state.wasFlying && !coiled) return;
     state.wasFlying = flying;
     if (state.dirty) {
       state.dirty = false;
       state.piles = [];
+      state.stackRange.clear();
       let seed = 0;
       for (const [key, amount] of state.shown) {
         seed += 101;
@@ -377,16 +407,30 @@ export function Chips({ spots }: Props) {
         const spot = spots[Number(key.slice(1))];
         if (!spot) continue;
         const isStack = key[0] === "s";
+        const from = state.piles.length;
         layoutPile(amount, { origin: isStack ? spot.stack : spot.bet, tangent: spot.tangent, normal: spot.normal }, state.piles, seed, false, isStack ? "out" : "centre");
+        if (isStack) state.stackRange.set(Number(key.slice(1)), [from, state.piles.length]);
       }
     }
+    // Re-laid this frame: the stack's piles may sit at new indices.
+    if (coiled && state.windup) coiled = state.stackRange.get(state.windup.seat);
     const im = mesh.current;
     const denoms = geometry.attributes.aDenom as THREE.InstancedBufferAttribute;
     let n = 0;
-    for (const c of state.piles) {
+    for (let i = 0; i < state.piles.length; i++) {
+      const c = state.piles[i];
       if (n >= PILE_CAP) break;
       tmp.q.setFromEuler(tmp.e.set(0, jitter(c.seed) * 3, 0));
-      tmp.m.compose(c.pos, tmp.q, tmp.s.set(1, 1, 1));
+      let pos = c.pos;
+      if (coiled && i >= coiled[0] && i < coiled[1]) {
+        // Coiled: the stack lifts and its chips spread apart a touch, trembling side to side.
+        const layer = c.pos.y / CHIP.h;
+        pos = tmp.v.copy(c.pos);
+        pos.y += coil * (0.01 + layer * 0.0022);
+        pos.x += shake * 0.0022 * (1 + layer * 0.15);
+        pos.z += shake * 0.0012 * jitter(c.seed + 3);
+      }
+      tmp.m.compose(pos, tmp.q, tmp.s.set(1, 1, 1));
       im.setMatrixAt(n, tmp.m);
       denoms.setX(n, c.denom);
       n++;

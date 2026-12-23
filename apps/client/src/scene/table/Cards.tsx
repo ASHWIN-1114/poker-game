@@ -11,6 +11,8 @@ import { Mover, type MoveOpts } from "../../anim/motion";
 import { PALETTE } from "../theme";
 import { ACTION_MOTION } from "../../shared/actionTiming";
 import { cardGeometry, SWEEP_TIME } from "./cardFeel";
+import { PEEL_ANGLE, peelOffset } from "../../anim/dramaMotion";
+import { T } from "@poker/protocol";
 
 export { cardGeometry };
 
@@ -165,7 +167,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
 
   useEffect(() => {
     const deckQ = q(FACE_DOWN, 0.4);
-    const apply = (st: Stage, first: boolean) => {
+    const apply = (st: Stage, first: boolean, prev?: Stage) => {
       const now = performance.now() / 1000;
       const cells = geometry.attributes.aCell as THREE.InstancedBufferAttribute;
       const sweeps = geometry.attributes.aSweep as THREE.InstancedBufferAttribute;
@@ -224,16 +226,39 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
         const slot = boardSlot(i);
         const card = st.board[i];
         const wins = !!card && hl.has(card);
-        reveal(slot, card ? cardCell(card) : BACK_CELL, wins, i === 4 ? 0.62 : 0.48);
+        // Face down in the flop pile or the squeeze: printed as a back, so the gloss sweep waits for the flip.
+        const hidden = (st.flopPile && i < 3) || (i === 4 && !!st.squeeze);
+        reveal(slot, card && !hidden ? cardCell(card) : BACK_CELL, wins, i === 4 ? 0.62 : 0.48);
         glow.target[slot] = card && hl.size ? (wins ? 1 : -1) : 0;
         if (!card) {
           place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
           continue;
         }
+        // J.4: the flop first lands as one face-down pile on the first spot, then fans out face up,
+        // left to right; a squeezed river lands face down, peels up slowly about its near edge, then snaps over.
+        if (st.flopPile && i < 3) {
+          const pile = boardSpot(0).setY(0.003 + i * 0.0018);
+          place(slot, pile, q(FACE_DOWN, (i - 1) * 0.04), BOARD_SCALE, { dur: 0.4, arc: 0.1, overshoot: 0.6, delay: i * 0.02 }, BOARD_SPIN);
+          continue;
+        }
+        if (i === 4 && st.squeeze) {
+          const pos = boardSpot(4).setY(0.003);
+          if (st.squeeze === "down") {
+            place(slot, pos, q(FACE_DOWN, 0), BOARD_SCALE, { dur: 0.42, arc: 0.1, overshoot: 0.6 }, BOARD_SPIN);
+          } else {
+            const { dy, dz } = peelOffset(PEEL_ANGLE, (CARD.h / 2) * BOARD_SCALE);
+            pos.y += dy;
+            pos.z += dz;
+            place(slot, pos, q(FACE_DOWN + PEEL_ANGLE, 0), BOARD_SCALE, { dur: T.squeezePeel / 1000, arc: 0, overshoot: 0 });
+          }
+          continue;
+        }
         const pos = boardSpot(i);
         // Winning cards rise a little off the felt at showdown.
         pos.y = wins ? 0.03 : 0.003;
-        place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), { dur: i === 4 ? 0.62 : 0.5, arc: wins ? 0.04 : 0.1, overshoot: 1.6 }, BOARD_SPIN);
+        const fanning = i < 3 && prev?.flopPile;
+        const fan: MoveOpts = fanning ? { dur: 0.46, arc: 0.035, overshoot: 1.2, delay: i * 0.08 } : { dur: i === 4 ? 0.62 : i === 3 ? 0.56 : 0.5, arc: wins ? 0.04 : 0.1, overshoot: 1.6 };
+        place(slot, pos, q(FACE_UP, 0), BOARD_SCALE * (wins ? 1.06 : 1), fan, BOARD_SPIN);
       }
       cells.needsUpdate = true;
       sweeps.needsUpdate = true;
@@ -241,7 +266,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     };
     apply(useStage.getState(), true);
     return useStage.subscribe((st, prev) => {
-      if (st.seats !== prev.seats || st.board !== prev.board || st.highlight !== prev.highlight) apply(st, false);
+      if (st.seats !== prev.seats || st.board !== prev.board || st.highlight !== prev.highlight || st.flopPile !== prev.flopPile || st.squeeze !== prev.squeeze) apply(st, false, prev);
     });
   }, [spots, mySeat, geometry, movers, glow]);
 

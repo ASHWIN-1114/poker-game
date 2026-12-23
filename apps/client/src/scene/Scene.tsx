@@ -14,7 +14,10 @@ import { Ripples } from "./fx/Ripples";
 import { HeroHand } from "./table/HeroHand";
 import { bannerBottom, fitTable, FRAMING, type Framing } from "../layout/framing";
 import { useUi } from "../state/ui";
-import { CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
+import { boardSpot, CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
+import { useStage } from "../state/stage";
+import { flare, pushAmount, PUSH_RELEASE } from "../anim/dramaMotion";
+import { Stamp } from "./fx/Stamp";
 import { Seats } from "./seats/Seats";
 import { Table } from "./table/Table";
 import { PALETTE } from "./theme";
@@ -22,12 +25,22 @@ import { Backdrop, BlobShadows } from "./backdrop/Backdrop";
 
 const DEG = Math.PI / 180;
 
+const KEY_INTENSITY = 30;
+
 function Lights() {
   const spot = useRef<THREE.SpotLight>(null!);
   useEffect(() => {
     spot.current.target.position.set(0, 0, 0);
     spot.current.target.updateMatrixWorld();
   }, []);
+  // The all-in flare (J.3): the key light flashes up as the shove lands, then dies back.
+  const flareAt = useRef(-10);
+  useEffect(() => useStage.subscribe((st, prev) => void (st.stamp && st.stamp !== prev.stamp && (flareAt.current = performance.now() / 1000))), []);
+  useFrame(() => {
+    const f = flare(performance.now() / 1000 - flareAt.current);
+    const next = KEY_INTENSITY * (1 + 0.7 * f);
+    if (spot.current.intensity !== next) spot.current.intensity = next;
+  });
   return (
     <>
       {/* Warm key light from above: soft-edged pool over the felt, the one shadow caster */}
@@ -36,7 +49,7 @@ function Lights() {
         position={[0, 2.5, 0.15]}
         angle={0.78}
         penumbra={0.8}
-        intensity={30}
+        intensity={KEY_INTENSITY}
         decay={2}
         color={PALETTE.keyLight}
         castShadow
@@ -78,9 +91,24 @@ function useHome(spots: SeatSpot[]): Framing {
 }
 
 const sway = new THREE.Vector3();
+const focusPt = new THREE.Vector3();
+const lookPt = new THREE.Vector3();
+const BOARD_CENTRE = boardSpot(2);
 
-/** In the lobby the camera drifts slowly round the empty table; at the table it is the user's. */
-function CameraRig({ home, idle }: { home: Framing; idle: boolean }) {
+interface Push {
+  start: number;
+  life: number;
+  rise: number;
+  seat: number | null;
+  strength: number;
+}
+
+/**
+ * In the lobby the camera drifts slowly round the empty table; at the table it is the user's.
+ * Big moments (the stage's `focus`, J.3/J.4) push it in: it narrows and turns a little toward the
+ * shover or the board, on top of wherever the user has orbited, then eases back.
+ */
+function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean; spots: SeatSpot[]; mySeat: number | null }) {
   const controls = useRef<OrbitControlsImpl>(null!);
   const { camera, gl } = useThree();
   const homeRef = useRef(home);
@@ -114,13 +142,48 @@ function CameraRig({ home, idle }: { home: Framing; idle: boolean }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, gl]);
+  const push = useRef<Push | null>(null);
+  const baseFov = useRef<number | null>(null);
+  useEffect(
+    () =>
+      useStage.subscribe((st, prev) => {
+        const f = st.focus;
+        if (!f || f === prev.focus) return;
+        push.current = { start: performance.now() / 1000, life: f.ms / 1000, rise: f.windupMs > 0 ? f.windupMs / 1000 : 0.35, seat: f.seat, strength: f.strength };
+      }),
+    [],
+  );
+  const applyPush = () => {
+    const p = push.current;
+    if (!p) return;
+    const cam = camera as THREE.PerspectiveCamera;
+    if (baseFov.current === null) baseFov.current = cam.fov;
+    const age = performance.now() / 1000 - p.start;
+    if (idle || age > p.life + PUSH_RELEASE) {
+      cam.fov = baseFov.current;
+      cam.updateProjectionMatrix();
+      camera.lookAt(controls.current.target);
+      baseFov.current = null;
+      push.current = null;
+      return;
+    }
+    const k = p.strength * pushAmount(age, p.life, p.rise);
+    const spot = p.seat !== null ? spots[p.seat] : undefined;
+    focusPt.copy(spot ? spot.bet : BOARD_CENTRE);
+    // Your own seat is right under the camera: turn toward it less, or the table tips away.
+    lookPt.copy(controls.current.target).lerp(focusPt, (p.seat !== null && p.seat === mySeat ? 0.12 : 0.3) * k);
+    camera.lookAt(lookPt);
+    cam.fov = baseFov.current * (1 - 0.12 * k);
+    cam.updateProjectionMatrix();
+  };
   const wasIdle = useRef(idle);
-  useFrame(({ clock }, dt) => {
+  /** The lobby drift, or the glide home after a reset. */
+  const glide = (elapsed: number, dt: number) => {
     if (idle) {
       const h = homeRef.current;
-      const a = Math.sin(clock.elapsedTime * 0.12) * 16 * DEG;
+      const a = Math.sin(elapsed * 0.12) * 16 * DEG;
       sway.subVectors(h.position, h.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, a);
-      camera.position.copy(h.target).add(sway).addScaledVector(THREE.Object3D.DEFAULT_UP, Math.sin(clock.elapsedTime * 0.09) * 0.25);
+      camera.position.copy(h.target).add(sway).addScaledVector(THREE.Object3D.DEFAULT_UP, Math.sin(elapsed * 0.09) * 0.25);
       controls.current.target.copy(h.target);
       controls.current.update();
       wasIdle.current = true;
@@ -139,6 +202,10 @@ function CameraRig({ home, idle }: { home: Framing; idle: boolean }) {
     controls.current.target.lerpVectors(r.fromTarget, h.target, k);
     controls.current.update();
     if (r.t >= 1) reset.current = null;
+  };
+  useFrame(({ clock }, dt) => {
+    glide(clock.elapsedTime, dt);
+    applyPush();
   });
   return (
     <OrbitControls
@@ -201,7 +268,7 @@ function TablePieces({ idle }: { idle: boolean }) {
   const home = useHome(framed);
   return (
     <>
-      <CameraRig home={home} idle={idle} />
+      <CameraRig home={home} idle={idle} spots={spots} mySeat={mySeat} />
       <Post />
       {!idle && (
         <>
@@ -211,6 +278,7 @@ function TablePieces({ idle }: { idle: boolean }) {
           <Ripples spots={spots} />
           <Seats spots={spots} mySeat={mySeat} />
           <Fx spots={spots} mySeat={mySeat} />
+          <Stamp spots={spots} mySeat={mySeat} />
           <HeroHand mySeat={mySeat} />
         </>
       )}

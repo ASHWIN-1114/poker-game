@@ -45,6 +45,17 @@ export interface Stage {
   potKick: number;
   /** Seat that chips stream to (award), with a bump id. */
   award: { seats: number[]; id: number } | null;
+  /**
+   * A big moment (J.3, J.4): the camera pushes toward a shover (`seat`) or the board (`seat` null)
+   * for `ms`, at `strength` 0..1. An all-in's stack coils up for the first `windupMs`. New id = new push.
+   */
+  focus: { id: number; seat: number | null; ms: number; windupMs: number; strength: number } | null;
+  /** An all-in's chips hit the felt: the "ALL IN" stamp and the light flare. New id = new stamp. */
+  stamp: { id: number; seat: number } | null;
+  /** The flop sits as one face-down pile on the first board spot (before it fans out). */
+  flopPile: boolean;
+  /** The river being squeezed: face down, or peeling up off the felt. */
+  squeeze: "down" | "peel" | null;
 }
 
 export { MAX_SEATS } from "@poker/protocol";
@@ -78,4 +89,8 @@ export const useStage = create<Stage>(() => ({
   banner: null,
   potKick: 0,
   award: null,
+  focus: null,
+  stamp: null,
+  flopPile: false,
+  squeeze: null,
 }));

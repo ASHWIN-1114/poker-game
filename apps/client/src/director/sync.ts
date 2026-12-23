@@ -39,6 +39,9 @@ export function stageFromView(st: Stage, v: RoomView): Partial<Stage> {
     board: hand ? [...hand.board, ...(hand.complete ? (v.rabbit ?? []) : [])] : [],
     pot: hand && !hand.complete ? hand.pot.collected : 0,
     seats,
+    // Board drama is over once the batch has played: every card lies where the server says.
+    flopPile: false,
+    squeeze: null,
     ...(sameHand ? {} : { highlight: [], banner: null, award: null }),
   };
 }

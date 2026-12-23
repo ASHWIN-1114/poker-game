@@ -12,6 +12,8 @@ export const T = {
   check: 340,
   bet: 420,
   allIn: 900,
+  /** Before an all-in's chips move: the stack coils up and the camera starts its push (J.3). */
+  allInWindup: 320,
   returnChips: 260,
   /** Bets slide into the pot at the end of a street. */
   gather: 450,
@@ -19,13 +21,18 @@ export const T = {
   gatherFinal: 400,
   turnPause: 350,
   riverPause: 800,
-  flopCard: 170,
+  /** The flop lands as one face-down pile, then fans out face up (J.4). */
+  flopLand: 300,
+  flopFan: 480,
   boardCard: 300,
   streetEnd: 250,
   reveal: 600,
   /** All-in runout: a held breath before each street nobody can bet on any more, then card by card. */
   runoutPause: 1100,
   runoutCard: 600,
+  /** An all-in river is squeezed (J.4): lands face down, peels up slowly, then snaps over (runoutCard). */
+  squeezeLand: 380,
+  squeezePeel: 950,
   /** Rest of the board after a hand ended early ("what would have come"), card by card. */
   rabbitPause: 650,
   rabbitCard: 450,
@@ -55,14 +62,15 @@ export function showMs(events: readonly RoomEvent[]): number {
         ms += ev.seats.length * 2 * T.dealCard + T.dealEnd;
         break;
       case "action":
-        ms += ev.action === "fold" ? T.fold : ev.action === "check" ? T.check : ev.allIn ? T.allIn : T.bet;
+        ms += ev.action === "fold" ? T.fold : ev.action === "check" ? T.check : ev.allIn ? T.allInWindup + T.allIn : T.bet;
         break;
       case "return":
         ms += T.returnChips;
         break;
       case "street":
         ms += T.gather + (ev.street === "turn" ? T.turnPause : ev.street === "river" ? T.riverPause : 0);
-        ms += ev.runout ? T.runoutPause + ev.cards.length * T.runoutCard : ev.cards.length * (ev.street === "flop" ? T.flopCard : T.boardCard);
+        if (ev.runout) ms += T.runoutPause + ev.cards.length * T.runoutCard + (ev.street === "river" ? T.squeezeLand + T.squeezePeel : 0);
+        else ms += ev.street === "flop" ? T.flopLand + T.flopFan : ev.cards.length * T.boardCard;
         ms += T.streetEnd;
         break;
       case "rabbit":
