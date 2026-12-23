@@ -13,7 +13,7 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
 | **Current task** | **S18**: perf on your GPU + deploy (needs Y6, Y7) |
 | **State** | S17 done: `npm run e2e` runs `e2e/multitab.spec.ts` (@playwright/test): 3 players, 2 hands, hole cards private in every frame, per-player screenshots not blank, no console errors; passes in ~55 s (decision 79). Old `multitab.mcp.js` deleted |
-| **Next action** | S18: stop for Y6 (`?perf&perf` fps with 9–12 players on your laptop) and Y7 (Cloudflare account + `npx wrangler login`), then fix fps and deploy |
+| **Next action** | S18: stop for Y6 (`&perf` fps with 9–12 players on your laptop) and Y7 (Cloudflare account + `npx wrangler login`), then fix fps and deploy |
 | **Waiting on you** | **Y6** and **Y7** before S18 can start |
 | **Last updated** | 2026-12-23, session 35 (S17 done) |
 
