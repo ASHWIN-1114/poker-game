@@ -51,17 +51,24 @@ export function heroLayout(width: number, height: number) {
   const spread = cardW * 0.36; // each card's centre from the middle
   const lift = 16; // extra rise on hover
   const top = bottom - cardH - lift - 10;
+  // Your pod (left) and your cards (right) are centred together as one group (Y12).
+  const podW = 2 * BADGE_HALF.w;
+  const gap = 10;
+  const groupHalf = (2 * (spread + cardW / 2) + gap + podW) / 2;
   return {
     cardH,
     cardW,
-    cx: width / 2,
+    /** Centre of the pair of cards: right of the screen centre, to make room for your pod. */
+    cx: width / 2 + (podW + gap) / 2,
     cy: bottom - cardH / 2,
     spread,
     roll: 7 * DEG,
     lift,
-    /** Centre of your nameplate, across the bottom of the cards. */
-    plateY: bottom - 20,
-    zone: { halfWidth: spread + cardW / 2 + 12, height: height - top },
+    /** Centre of your hand label ("Pair (8s)"), across the bottom of the cards. */
+    labelY: bottom - 20,
+    /** Centre of your own seat pod (name, stack, timer): to the left of your cards (Y12). */
+    plate: { x: width / 2 - groupHalf + BADGE_HALF.w, y: bottom - BADGE_HALF.h - 4 },
+    zone: { halfWidth: groupHalf + 12, height: height - top },
   };
 }
 
@@ -76,8 +83,10 @@ export const BADGE_HALF = { w: 60, h: 32 };
 export const FRAMING = {
   /** Vertical field of view, degrees. */
   fov: 30,
-  /** How far below horizontal the camera looks, degrees. */
-  pitch: 47,
+  /** How far below horizontal the camera looks while the hand is played: mostly top-down, from your side (Y12). */
+  pitch: 60,
+  /** Once the betting is over (showdown, award): straight down on the table, every hand readable (Y12). */
+  overviewPitch: 86,
 };
 
 export interface Framing {
@@ -187,9 +196,10 @@ const badgePad = (bottom: number = SAFE.bottom) => pad(SAFE.top + BADGE_HALF.h, 
  * so this re-fits until nothing changes. It always settles: clearance is only ever added, and moving
  * the camera closer only pushes badges outwards.
  */
-export function fitTable(spots: SeatSpot[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch): Framing {
-  const pts = framePoints(spots);
-  const zones = bottomZones(width, height);
+export function fitTable(spots: SeatSpot[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch, overview = false): Framing {
+  const pts = framePoints(spots, overview);
+  // From above, your cards lie on the table with everyone's: only the bottom strip stays reserved.
+  const zones = overview ? bottomZones(width, height).slice(0, 1) : bottomZones(width, height);
   let f = fitCamera(pts, width, height, fov, pitch);
   for (let pass = 0; pass < 8; pass++) {
     let changed = false;
@@ -210,8 +220,11 @@ export function fitTable(spots: SeatSpot[], width: number, height: number, fov =
   return f;
 }
 
-/** Everything that must stay on screen for a table with these seat spots. */
-export function framePoints(spots: SeatSpot[]): FramePoint[] {
+/** The overview home (Y12): straight down on the whole table, your own seat included. */
+export const fitOverview = (spots: SeatSpot[], width: number, height: number) => fitTable(spots, width, height, FRAMING.fov, FRAMING.overviewPitch, true);
+
+/** Everything that must stay on screen for a table with these seat spots (`overview`: your own badge too). */
+export function framePoints(spots: SeatSpot[], overview = false): FramePoint[] {
   const out: FramePoint[] = [];
   const railPad = pad(SAFE.top, SAFE.bottom, SAFE.side);
   for (let i = 0; i < 32; i++) {
@@ -219,10 +232,8 @@ export function framePoints(spots: SeatSpot[]): FramePoint[] {
     out.push({ p: p.setY(TABLE.railHeight), pad: railPad });
   }
   for (const s of spots) {
-    if (s.t === 0) continue; // the viewer's own seat: badge and cards belong to the hero layer (2.2)
+    if (s.t === 0 && !overview) continue; // the viewer's own seat: badge and cards belong to the hero layer (2.2)
     out.push({ p: s.badge.clone(), pad: badgePad(), badge: true });
-    // Far-side characters: keep the top of the head in frame too.
-    if (s.normal.z <= 0.35) out.push({ p: s.character.clone().setY(0.62), pad: railPad });
   }
   return out;
 }

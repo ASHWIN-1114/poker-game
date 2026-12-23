@@ -12,7 +12,7 @@ import { Chips } from "./table/Chips";
 import { Fx } from "./fx/Fx";
 import { Ripples } from "./fx/Ripples";
 import { HeroHand } from "./table/HeroHand";
-import { bannerBottom, fitTable, FRAMING, type Framing } from "../layout/framing";
+import { bannerBottom, fitOverview, fitTable, FRAMING, type Framing } from "../layout/framing";
 import { useUi } from "../state/ui";
 import { boardSpot, CAMERA_HOME, seatSpots, type SeatSpot } from "../layout/layout";
 import { useStage } from "../state/stage";
@@ -80,11 +80,18 @@ function Studio() {
   );
 }
 
-/** The camera's home is fitted to the screen size and the table (plan 2.1, layout/framing.ts). */
+/**
+ * The camera's home is fitted to the screen size and the table (plan 2.1, layout/framing.ts): a
+ * mostly top-down view from your side while the hand is played, straight down once the betting is
+ * over (the stage's `overview`, Y12).
+ */
 function useHome(spots: SeatSpot[]): Framing {
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
-  const home = useMemo(() => fitTable(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+  const overview = useStage((s) => s.overview);
+  const play = useMemo(() => fitTable(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+  const above = useMemo(() => fitOverview(spots, Math.max(1, width), Math.max(1, height)), [spots, width, height]);
+  const home = overview ? above : play;
   // The HUD's result banner sits just above the board, under every seat badge.
   useEffect(() => useUi.getState().set({ bannerY: Math.round(bannerBottom(home, Math.max(1, width), Math.max(1, height))) }), [home, width, height]);
   return home;
@@ -153,6 +160,8 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
       useStage.subscribe((st, prev) => {
         const f = st.focus;
         if (!f || f === prev.focus || useUi.getState().reduceMotion) return;
+        // From straight above a sideways look spins the whole view: the winner pan is left out there (Y12).
+        if (st.overview && f.seat !== null && f.windupMs === 0) return;
         push.current = { start: performance.now() / 1000, life: f.ms / 1000, rise: f.windupMs > 0 ? f.windupMs / 1000 : 0.35, seat: f.seat, strength: f.strength, pan: f.seat !== null && f.windupMs === 0 };
       }),
     [],
@@ -201,11 +210,12 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     const spot = p.seat !== null ? spots[p.seat] : undefined;
     focusPt.copy(spot ? spot.bet : BOARD_CENTRE);
     // Your own seat is right under the camera: turn toward it less, or the table tips away.
-    lookPt.copy(controls.current.target).lerp(focusPt, (p.seat !== null && p.seat === mySeat ? 0.12 : 0.3) * k);
+    lookPt.copy(controls.current.target).lerp(focusPt, (p.seat !== null && p.seat === mySeat ? 0.12 : 0.2) * k);
     if (p.pan) lookPt.y = controls.current.target.y;
     if (p.pan) lookPt.z = controls.current.target.z;
     camera.lookAt(lookPt);
-    cam.fov = baseFov.current * (1 - (p.pan ? 0 : 0.12) * k);
+    // Gentle (Y12): the table now fills the screen, so a deep push would crop the seats at the edges.
+    cam.fov = baseFov.current * (1 - (p.pan ? 0 : 0.06) * k);
     cam.updateProjectionMatrix();
   };
   const wasIdle = useRef(idle);
@@ -228,8 +238,8 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     const r = reset.current;
     if (!r) return;
     const h = homeRef.current;
-    r.t = Math.min(1, r.t + dt / 0.6);
-    const k = 1 - Math.pow(1 - r.t, 3);
+    r.t = Math.min(1, r.t + dt / 0.9); // a calm move between the play view and the view from above
+    const k = r.t < 0.5 ? 4 * r.t ** 3 : 1 - Math.pow(-2 * r.t + 2, 3) / 2; // ease in and out
     camera.position.lerpVectors(r.fromPos, h.position, k);
     controls.current.target.lerpVectors(r.fromTarget, h.target, k);
     controls.current.update();
@@ -251,8 +261,8 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
       zoomSpeed={0.6}
       minAzimuthAngle={-28 * DEG}
       maxAzimuthAngle={28 * DEG}
-      minPolarAngle={(90 - 62) * DEG}
-      maxPolarAngle={(90 - 30) * DEG}
+      minPolarAngle={(90 - FRAMING.overviewPitch - 1) * DEG}
+      maxPolarAngle={(90 - 40) * DEG}
       minDistance={home.distance * 0.85}
       maxDistance={home.distance * 1.15}
     />

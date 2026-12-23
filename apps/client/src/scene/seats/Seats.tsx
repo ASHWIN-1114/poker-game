@@ -13,7 +13,7 @@ import { beatPhase, beatScale, LOW_MS } from "../../shared/hudMotion";
 import { heroLayout } from "../../layout/framing";
 import { betLabelSpot, POT_SPOT, potLabelSpot, potPileGap, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { splitPot } from "../../shared/chips";
-import { darkTextOn, fmt, monogram, shortHand } from "../../shared/format";
+import { darkTextOn, fmt, handLabel, monogram, shortHand } from "../../shared/format";
 import { liveHand } from "../../shared/handStrength";
 import { FONT, PALETTE } from "../theme";
 import { PUCK, puckGeometry } from "../table/chipFeel";
@@ -85,16 +85,21 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   const board = useStage((s) => s.board);
   const live = useMemo(() => (mine && strengthOn && st.inHand && !st.folded ? liveHand(st.hole, board) : null), [mine, strengthOn, st.inHand, st.folded, st.hole, board]);
   const won = useStage((s) => (s.award?.seats.includes(seat) ? s.award.id : 0));
-  const near = mine || spot.t === 0;
-  const pos = useMemo(() => {
-    if (!near) return spot.badge;
-    return spot.cards.clone().addScaledVector(spot.normal, 0.16).setY(0.1);
-  }, [spot, near]);
-  // Your own pod is a nameplate pinned across the bottom of your hero cards (screen pixels).
+  // While the hand is played your pod sits beside your hero cards (screen pixels, Y12); from above
+  // (overview) it is back at your seat, like everyone's.
+  const overview = useStage((s) => s.overview);
+  const hero = mine && !overview;
   const pinned = useMemo(
-    () => (mine ? (_el: object, _cam: object, size: { width: number; height: number }) => [size.width / 2, heroLayout(size.width, size.height).plateY] : undefined),
-    [mine],
+    () =>
+      hero
+        ? (_el: object, _cam: object, size: { width: number; height: number }) => {
+            const { plate } = heroLayout(size.width, size.height);
+            return [plate.x, plate.y];
+          }
+        : undefined,
+    [hero],
   );
+  const pos = spot.badge;
 
   if (!member) {
     if (youSeated) return null;
@@ -108,7 +113,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   }
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
-  const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine"].filter(Boolean).join(" ");
+  const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine", hero && "hero"].filter(Boolean).join(" ");
   return (
     <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
       <div className={cls} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
@@ -124,6 +129,9 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
           {/* One line under the stack, so the pod stays a fixed, small size (BADGE_HALF in framing.ts). */}
           {status ? (
             <div className="badge-status">{status}</div>
+          ) : hero ? (
+            // Your hand's name lives on your cards (HeroHandLabel); here, only what you just did.
+            action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
           ) : st.handName && st.inHand && (!st.folded || st.shown) ? (
             // Folded hands turned up after the hand show what they'd have had, too.
             <div className="badge-hand" title={st.handName}>{shortHand(st.handName)}</div>
@@ -133,6 +141,37 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
             action && <div className={`badge-action k-${action.kind}`}>{action.label}</div>
           )}
         </div>
+      </div>
+    </Label>
+  );
+}
+
+/**
+ * Your best hand right now, in proper words ("Pair (8s)", "Flush (K high)", Y12), alone on a pill
+ * across the bottom of your hero cards. From your cards and the board as the stage shows them (host
+ * setting showHandStrength), or the name the server gave at showdown.
+ */
+function HeroHandLabel({ spot }: { spot: SeatSpot }) {
+  const st = useStage((s) => s.seats[spot.seat]);
+  const board = useStage((s) => s.board);
+  const overview = useStage((s) => s.overview);
+  const strengthOn = useApp((s) => !!s.view?.settings.showHandStrength);
+  const name = useMemo(() => {
+    if (!st.inHand || st.folded || st.dealt < 2) return null;
+    return st.handName ?? (strengthOn ? liveHand(st.hole, board) : null);
+  }, [st.inHand, st.folded, st.dealt, st.handName, st.hole, board, strengthOn]);
+  const pinned = useMemo(
+    () => (_el: object, _cam: object, size: { width: number; height: number }) => {
+      const L = heroLayout(size.width, size.height);
+      return [L.cx, L.labelY];
+    },
+    [],
+  );
+  if (!name || overview) return null;
+  return (
+    <Label position={spot.cards} center zIndexRange={[22, 20]} calculatePosition={pinned}>
+      <div className="hero-hand" key={name} title={name}>
+        {handLabel(name)}
       </div>
     </Label>
   );
@@ -265,6 +304,7 @@ export function Seats({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | n
       {spots.map((spot) => (
         <group key={spot.seat}>
           <Badge spot={spot} mine={spot.seat === mySeat} />
+          {spot.seat === mySeat && <HeroHandLabel spot={spot} />}
           <BetLabel spot={spot} />
         </group>
       ))}

@@ -33,3 +33,36 @@ export function shortHand(name: string): string {
   if (head === "Straight Flush") return "Str. Flush";
   return head;
 }
+
+const RANK_ONE: Record<string, string> = {
+  Ace: "A", King: "K", Queen: "Q", Jack: "J", Ten: "10", Nine: "9", Eight: "8",
+  Seven: "7", Six: "6", Five: "5", Four: "4", Three: "3", Two: "2",
+};
+/**
+ * The hand label on your cards (Y12): the proper name, with what makes it in brackets.
+ * "King-high" → "High card (K)", "Pair of Eights" → "Pair (8s)", "Two Pair, Queens and Sixes" →
+ * "Two pair (Qs, 6s)", "Flush, Ace-high" → "Flush (A high)", "Full House, Kings full of Nines" →
+ * "Full house (Ks over 9s)", "Royal Flush" stays as it is.
+ */
+export function handLabel(name: string): string {
+  const [head, rest = ""] = name.split(", ");
+  const many = (w: string) => RANK_SHORT[w] ?? w;
+  const one = (w: string) => RANK_ONE[w] ?? w;
+  if (head.endsWith("-high") && !rest) return `High card (${one(head.slice(0, -5))})`;
+  if (head.startsWith("Pair of ")) return `Pair (${many(head.slice(8))})`;
+  if (head === "Two Pair") {
+    const [a, b] = rest.split(" and ");
+    return `Two pair (${many(a)}, ${many(b)})`;
+  }
+  if (head === "Three of a Kind") return `Three of a kind (${many(rest)})`;
+  if (head === "Four of a Kind") return `Four of a kind (${many(rest)})`;
+  if (head === "Full House") {
+    const [a, b] = rest.split(" full of ");
+    return `Full house (${many(a)} over ${many(b)})`;
+  }
+  if (head === "Straight" || head === "Flush" || head === "Straight Flush") {
+    const label = head === "Straight Flush" ? "Straight flush" : head;
+    return rest.endsWith("-high") ? `${label} (${one(rest.slice(0, -5))} high)` : label;
+  }
+  return head === "Royal Flush" ? "Royal flush" : name;
+}

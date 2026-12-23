@@ -1368,38 +1368,33 @@ kbd {
 .k-timeout {
   color: rgb(var(--ivory-rgb) / 0.6);
 }
-/* Your own pod: a one-line nameplate across the bottom of your hero cards (plan 2.2). */
+/* Your own pod (Y12): a seat pod like everyone's, with a brass edge, beside your hero cards
+   (heroLayout().plate); from above it sits at your seat. Your hand's name is on .hero-hand. */
 .badge.mine {
-  gap: 8px;
-  width: auto;
-  padding: 3px 14px 3px 3px;
   border-color: var(--brass);
-}
-.badge.mine .pod-disc {
-  width: 28px;
-  height: 28px;
-}
-.badge.mine .pod-mono {
-  font-size: 12px;
-}
-.badge.mine .pod-body {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.badge.mine .badge-name {
-  max-width: 90px;
-}
-.badge.mine .badge-stack {
-  font-size: 16px;
-}
-.badge.mine .badge-action,
-.badge.mine .badge-status,
-.badge.mine .badge-hand {
-  max-width: 120px;
 }
 .badge.mine.folded {
   transform: translateY(3px);
+}
+/* Your best hand, alone on your cards: "Pair (8s)", "Flush (K high)". */
+.hero-hand {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--mint);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.9), rgb(var(--ink-rgb) / 0.96));
+  border: 1px solid rgb(var(--brass-rgb) / 0.55);
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.08), 0 6px 16px rgb(var(--shade-rgb) / 0.5);
+  animation: num-pop 0.35s var(--pop);
+  pointer-events: none;
+  user-select: none;
+}
+.reduce-motion .hero-hand {
+  animation: none;
 }
 .side-pot-pill {
   padding: 1px 7px;

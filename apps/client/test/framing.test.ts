@@ -1,7 +1,7 @@
 // Camera framing (plan 2.1): at every laptop size and table size, everything that matters is on
 // screen inside the HUD-safe area, and the table fills the frame (no big wasted margins).
 import { describe, expect, it } from "vitest";
-import { BADGE_HALF, BANNER, bannerBottom, bottomZones, fitCamera, fitTable, framePoints, heroLayout, project, SAFE } from "../src/layout/framing";
+import { BADGE_HALF, BANNER, bannerBottom, bottomZones, fitCamera, fitOverview, fitTable, framePoints, FRAMING, heroLayout, project, SAFE } from "../src/layout/framing";
 import * as THREE from "three";
 import { BOARD_SCALE, boardSpot, CARD, seatSpots, TABLE } from "../src/layout/layout";
 
@@ -79,9 +79,9 @@ describe("fitCamera", () => {
         }
       });
 
-  // Up to 10 seats (the usual crew) the rail spans ≥ 60% of the screen width at every size; 11–12 seats
-  // crowd the screen and get ≥ 52% (their board readability comes from bigger cards in plan 2.3).
-  it("the table fills the frame (≥ 60% wide up to 10 seats, ≥ 52% at 12) and board cards are big (≥ 44 px wide up to 10 seats, ≥ 40 at 12)", () => {
+  // Y12 (too much black round the table): up to 10 seats the rail spans ≥ 66% of the screen width at
+  // every size, 11–12 seats ≥ 64%.
+  it("the table fills the frame (≥ 66% wide up to 10 seats, ≥ 64% at 12) and board cards are big (≥ 44 px wide up to 10 seats, ≥ 40 at 12)", () => {
     const rows: string[] = [];
     for (const [w, h] of SIZES)
       for (const n of TABLES) {
@@ -91,10 +91,31 @@ describe("fitCamera", () => {
         const bw = (CARD.w * BOARD_SCALE) / 2;
         const card = project(f, new THREE.Vector3(bw, 0, 0), w, h).x - project(f, new THREE.Vector3(-bw, 0, 0), w, h).x;
         rows.push(`${n}p ${w}x${h}: fill ${fill.toFixed(2)} card ${card.toFixed(0)}px`);
-        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.6 : 0.52);
+        expect(fill, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 0.66 : 0.64);
         expect(card, rows.at(-1)).toBeGreaterThanOrEqual(n <= 10 ? 44 : 40);
       }
   });
+});
+
+describe("overview (Y12: straight down once the betting is over)", () => {
+  for (const [w, h] of SIZES)
+    for (const n of TABLES)
+      it(`${n} seats at ${w}×${h}: every badge (yours too) on screen, clear of the bottom strip, table ≥ 55% wide`, () => {
+        const spots = seatSpots(n, 0);
+        const f = fitOverview(spots, w, h);
+        const fov = FRAMING.fov;
+        for (const s of spots) {
+          const p = project(f, s.badge, w, h, fov);
+          expect(p.x - BADGE_HALF.w).toBeGreaterThanOrEqual(SAFE.side - 0.5);
+          expect(p.x + BADGE_HALF.w).toBeLessThanOrEqual(w - SAFE.side + 0.5);
+          expect(p.y - BADGE_HALF.h, `seat ${s.seat}`).toBeGreaterThanOrEqual(SAFE.top - 0.5);
+          const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w;
+          expect(p.y + BADGE_HALF.h, `seat ${s.seat}`).toBeLessThanOrEqual(h - (overBar ? SAFE.actionBar.height : SAFE.bottom) + 0.5);
+        }
+        const edge = TABLE.half + TABLE.radius + TABLE.rail;
+        const fill = (project(f, new THREE.Vector3(edge, 0, 0), w, h).x - project(f, new THREE.Vector3(-edge, 0, 0), w, h).x) / w;
+        expect(fill).toBeGreaterThanOrEqual(0.55);
+      });
 });
 
 describe("bannerBottom", () => {

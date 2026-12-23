@@ -61,6 +61,11 @@ export interface Stage {
    * `seats` order) just before they pour out. New id = new crack.
    */
   crack: { id: number; seats: number[]; amounts: number[] } | null;
+  /**
+   * The betting is over (showdown or award, Y12): the camera looks straight down on the whole table and
+   * every hand, yours included, lies face up on the felt. Cleared when the next hand starts.
+   */
+  overview: boolean;
 }
 
 export { MAX_SEATS } from "@poker/protocol";
@@ -94,6 +99,7 @@ export const useStage = create<Stage>(() => ({
   banner: null,
   potKick: 0,
   award: null,
+  overview: false,
   focus: null,
   stamp: null,
   flopPile: false,

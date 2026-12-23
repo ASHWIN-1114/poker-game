@@ -110,6 +110,7 @@ export function cardMaterial(map: THREE.Texture, gain = 1) {
 }
 
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
+const FAN_X = new THREE.Vector3();
 const q = (x: number, y: number, z = 0) => new THREE.Quaternion().setFromEuler(euler.set(x, y, z, "YXZ"));
 const FACE_UP = -Math.PI / 2;
 const FACE_DOWN = Math.PI / 2;
@@ -207,18 +208,20 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
             continue;
           }
           const side = k === 0 ? -1 : 1;
-          if (seat === mySeat && !(s.folded && s.shown)) {
+          if (seat === mySeat && !(s.folded && s.shown) && !(st.overview && card)) {
             // Your own cards live in the hero layer (HeroHand). Here they wait, hidden, at your rail
             // spot, so a fold still tosses them from there into the muck.
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             pos.y = 0.003 + k * 0.0018;
             place(slot, pos, q(FACE_DOWN, spot.yaw), 0, { dur: 0.2 });
           } else {
-            const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
+            const up = card !== null;
+            // Face up, a hand turns to face you and fans left to right, so it reads like the board
+            // from any seat (Y12: a far seat's 6 no longer reads as a 9). Face down it points at its player.
+            const pos = up ? spot.cards.clone().add(FAN_X.set(side * 0.05, 0, 0)) : spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             // Winning hole cards rise off the felt with the winning board cards (J.5).
             pos.y = (cardWins ? 0.03 : 0.003) + k * 0.0018;
-            const up = card !== null;
-            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, spot.yaw - side * 0.09), cardWins ? 1.06 : 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
+            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, up ? -side * 0.09 : spot.yaw - side * 0.09), cardWins ? 1.06 : 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
           }
         }
       }
@@ -267,7 +270,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     };
     apply(useStage.getState(), true);
     return useStage.subscribe((st, prev) => {
-      if (st.seats !== prev.seats || st.board !== prev.board || st.highlight !== prev.highlight || st.flopPile !== prev.flopPile || st.squeeze !== prev.squeeze) apply(st, false, prev);
+      if (st.seats !== prev.seats || st.board !== prev.board || st.highlight !== prev.highlight || st.flopPile !== prev.flopPile || st.squeeze !== prev.squeeze || st.overview !== prev.overview) apply(st, false, prev);
     });
   }, [spots, mySeat, geometry, movers, glow]);
 

@@ -89,6 +89,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
         flopPile: false,
         squeeze: null,
         crack: null,
+        overview: false,
         seats: st.seats.map((s) => ({
           ...s,
           bet: 0,
@@ -218,6 +219,8 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     }
     case "showdown": {
       yield* gatherBets(ctx, T.gatherFinal, v);
+      // Betting's done: look down on the whole table before the hands turn up (Y12).
+      yield set(() => ({ overview: true }));
       // Turned up one at a time (J.5), each with its rank sting; a held breath before the last one.
       const last = ev.reveals.length - 1;
       for (let i = 0; i <= last; i++) {
@@ -232,6 +235,7 @@ export function* script(ev: RoomEvent, v: RoomView, ctx: ScriptCtx): Generator<S
     }
     case "award": {
       yield* gatherBets(ctx, T.gatherFinal, v);
+      yield set(() => ({ overview: true }));
       const winners = ev.winners.map((w) => w.seat);
       const shown = (v.hand?.revealed ?? []).filter((r) => winners.includes(r.seat));
       // Every winner's five glow (a split lights both hands); the rest of the table dims.

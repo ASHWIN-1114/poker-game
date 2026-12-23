@@ -117,8 +117,12 @@ describe("showdown in the director script (J.5)", () => {
   it("turns hands up in order, each with its sting, holding a breath before the last", () => {
     const reveals = [reveal(1, "Pair of Nines", ["9c", "3d"]), reveal(2, "Two Pair", ["Kc", "7d"]), reveal(0, "Four of a Kind", ["9s", "9d"])];
     const { steps, ms } = play({ type: "showdown", reveals }, base(300), view([]));
-    // Each set turns up exactly the next hand in the server's order.
-    const upAfter = steps.filter((x) => x.step.kind === "set").map((x) => x.st.seats.filter((s) => s.hole).map((s) => s.seat));
+    // First the camera goes up over the table (Y12), with no hand turned up yet...
+    const sets = steps.filter((x) => x.step.kind === "set");
+    expect(sets[0].st.overview).toBe(true);
+    expect(sets[0].st.seats.some((s) => s.hole)).toBe(false);
+    // ...then each set turns up exactly the next hand in the server's order.
+    const upAfter = sets.slice(1).map((x) => x.st.seats.filter((s) => s.hole).map((s) => s.seat));
     expect(upAfter.map((u) => u.length)).toEqual([1, 2, 3]);
     expect(upAfter[0]).toEqual([1]);
     expect(upAfter[1]).toEqual([1, 2]);
@@ -131,10 +135,19 @@ describe("showdown in the director script (J.5)", () => {
     expect(steps[lastSet - 1].step).toEqual({ kind: "wait", ms: T.revealLast });
   });
 
+  it("the view from above (Y12) lasts until the next hand is dealt", () => {
+    const { st } = play({ type: "award", pot: 0, amount: 60, winners: [{ seat: 0, amount: 60 }], handName: null }, base(60), view([]));
+    expect(st.overview).toBe(true);
+    const dealt = { settings: { bigBlind: 10 }, members: [], seats: [], hand: { revealed: [], players: [], button: 0 } } as never;
+    const next = play({ type: "handStart", handNo: 2 }, st, dealt);
+    expect(next.st.overview).toBe(false);
+  });
+
   it("a lone showdown winner: the camera cuts in, their five glow, the pot pours for the whole award", () => {
     const win = reveal(2, "Two Pair", ["Kc", "7d", "Ah", "Kd", "7c"]);
     const { st, ms, steps } = play({ type: "award", pot: 0, amount: 300, winners: [{ seat: 2, amount: 300 }], handName: "Two Pair" }, base(300), view([win, reveal(1, "Pair", ["9c", "3d", "Ah", "Kd", "9h"])]));
     expect(st.focus?.seat).toBe(2);
+    expect(st.overview).toBe(true);
     expect(st.highlight).toEqual(win.cards);
     expect(st.crack).toBeNull();
     expect(steps.every((x) => x.st.crack === null)).toBe(true);

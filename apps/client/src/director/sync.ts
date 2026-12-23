@@ -43,6 +43,7 @@ export function stageFromView(st: Stage, v: RoomView): Partial<Stage> {
     flopPile: false,
     squeeze: null,
     crack: null,
-    ...(sameHand ? {} : { highlight: [], banner: null, award: null }),
+    // A finished hand is looked at from above (Y12); one still being played is not.
+    ...(sameHand ? {} : { highlight: [], banner: null, award: null, overview: !!hand?.complete }),
   };
 }

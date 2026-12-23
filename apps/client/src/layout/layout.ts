@@ -110,6 +110,9 @@ export function seatTs(count: number, anchor: number, occupied?: readonly boolea
   return ts;
 }
 
+/** How far outside the rail a seat badge's centre sits: `ends` at the top and bottom, plus `sides` at the sides. */
+export const BADGE_GAP = { ends: 0.13, sides: 0.07 };
+
 /** Where the bottom (your) seat's bet goes: beside the hero cards, toward its stack side. */
 export const HERO_BET = { inward: -0.36, side: 0.62 };
 
@@ -139,9 +142,9 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
       bet: seat === anchor ? at(HERO_BET.inward, HERO_BET.side, 0) : at(-0.46, 0, 0),
       stack: at(-0.07, 0.2, 0),
       button: at(-0.3, -0.21, 0),
-      // Near-side seats (facing the camera) show their badge below the character, so it never
-      // covers the felt; far-side seats show it above the head.
-      badge: n.z > 0.35 ? at(TABLE.rail + 0.62, 0, 0.0) : at(TABLE.rail + 0.3, 0, 0.6),
+      // Just outside the rail, on the floor (Y12: no characters any more, so no room kept for one).
+      // Side seats sit a little further out: a badge is wider than it is tall.
+      badge: at(TABLE.rail + BADGE_GAP.ends + BADGE_GAP.sides * Math.abs(n.x), 0, 0),
     });
   }
   return out;

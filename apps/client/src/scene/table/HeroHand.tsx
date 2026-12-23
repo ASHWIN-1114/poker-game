@@ -168,7 +168,8 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
         if (!first && card && (cells.getX(k) !== cell || (wins && glow.current.target[k] <= 0))) sweeps.setX(k, now + 0.25);
         cells.setX(k, cell);
         glow.current.target[k] = card && hl.size ? (wins ? 1 : -1) : 0;
-        if (dealt && !s.folded) {
+        // From above (overview, Y12) your cards lie face up at your seat with everyone's instead.
+        if (dealt && !s.folded && !(st.overview && card)) {
           if (!a.shown) {
             // Pop up from just below the screen, still face down, then turn over.
             a.y.snap(off);
@@ -182,7 +183,7 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
           a.roll.target = -side * live.current.L.roll;
           a.flip.target = card ? 1 : 0;
         } else {
-          // Folded or hand over: drop out of sight, with a little toss for a fold.
+          // Folded, hand over or the view from above: drop out of sight, with a little toss for a fold.
           a.y.target = off;
           a.roll.target = s.folded ? -side * 0.6 : a.roll.target;
           a.x.target = s.folded ? side * live.current.L.spread * 1.6 : a.x.target;
@@ -197,7 +198,7 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
     };
     apply(true);
     return useStage.subscribe((st, prev) => {
-      if (st.seats[seat] !== prev.seats[seat] || st.highlight !== prev.highlight) apply(false);
+      if (st.seats[seat] !== prev.seats[seat] || st.highlight !== prev.highlight || st.overview !== prev.overview) apply(false);
     });
   }, [seat, geometry, anim]);
 
