@@ -12,10 +12,10 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 |---|---|
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
 | **Current task** | **S19**: friends night (needs Y8) |
-| **State** | S18 done: live at **https://poker-game.ashwinsup.workers.dev** (Cloudflare Workers, free). `npm run e2e` with `BASE_URL` set to it passes (3 players, 2 hands, hole cards private, no console errors). No automatic resolution drop (decision 80); first chat hint is one line left of the chat button. Since then (F37, not yet deployed): folded cards stay blacked out, "Show the rest" button, time bank default 0 |
+| **State** | S18 done: live at **https://poker-game.ashwinsup.workers.dev** (Cloudflare Workers, free). `npm run e2e` with `BASE_URL` set to it passes (3 players, 2 hands, hole cards private, no console errors). No automatic resolution drop (decision 80); first chat hint is one line left of the chat button. Since then (F37, deployed 2026-12-23, live e2e passes): folded cards stay blacked out, "Show the rest" button, time bank default 0 |
 | **Next action** | S19: stop for Y8 (play a real night on the live URL). Then put your notes in feedback.md and fix them one at a time; redeploy after each batch, never during a game |
 | **Waiting on you** | **Y8**: play a real night with friends on the live URL, tell me what broke or felt off |
-| **Last updated** | 2026-12-23, session 37 (F37 table notes built, not deployed) |
+| **Last updated** | 2026-12-23, session 37 (F37 table notes built and deployed) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
@@ -170,4 +170,4 @@ design-changing decisions.
 - S34 (2026-12-23): S16. Loading veil + `Prewarm` (compileAsync, textures, ~3.6 s cold on dev), hints as gold toasts (`shared/hints.ts` + test), 4-colour in ⚙, focus ring, aria-live toasts; server host handover after 90 s away (3 tests, `host` event). Short run: veil, turn hint, 4-colour, focus ring all seen, no console errors.
 - S35 (2026-12-23): S17. `@playwright/test` 1.66.1 + `e2e/playwright.config.ts` (reuses a running dev server, finds a cached Chromium), `e2e/multitab.spec.ts` checks hole-card privacy on WebSocket frames, screenshots per player at each banner (waits for that player's own banner: clients lag under SwiftShader). Passes, 55 s. Seen: the first chat hint toast covers the top-right badge at 1280×800.
 - S36 (2026-12-23): S18 code. resolution drop built then removed at your request (decision 80), dpr in `?perf`, chat hint callout above the chat button. 395 tests, typecheck, build pass. Deploy stopped: no workers.dev subdomain on the account (Y7b). Then: subdomain was already set (ashwinsup); deployed; live e2e passed twice; chat hint moved to one line left of the chat button after the live shot showed it covering your badge. S18 done.
-- S37 (2026-12-23): your table notes (F37, decision 81): folded cards stay blacked out, "Show the rest" button (auto as a host option, off), time bank default 0 (the timer now checks or folds at once). 398 tests, typecheck, e2e pass; fold/button looks checked in a scratch run. Not deployed yet.
+- S37 (2026-12-23): your table notes (F37, decision 81): folded cards stay blacked out, "Show the rest" button (auto as a host option, off), time bank default 0 (the timer now checks or folds at once). 398 tests, typecheck, e2e pass; fold/button looks checked in a scratch run. Deployed; live 3-player e2e passes.
