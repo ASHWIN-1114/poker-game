@@ -255,10 +255,14 @@ function CameraRig({ home, idle, spots, mySeat }: { home: Framing; idle: boolean
     controls.current.update();
     if (r.t >= 1) reset.current = null;
   };
+  // `data-cam` on <body>: "moving" during a glide, push or shake, "home" at rest (for e2e/shots.mcp.js).
+  const camState = useRef("");
   useFrame(({ clock }, dt) => {
     glide(clock.elapsedTime, dt);
     applyPush();
     applyShake();
+    const now = idle ? "idle" : reset.current || push.current || shake.current.strength > 0 ? "moving" : "home";
+    if (now !== camState.current) document.body.dataset.cam = camState.current = now;
   });
   return (
     <OrbitControls

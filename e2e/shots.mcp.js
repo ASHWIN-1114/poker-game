@@ -9,7 +9,7 @@
 // (layout/framing.ts), anything off screen, and console errors.
 async (page) => {
   const PORT = 5173;
-  const BAR = { w: 560, h: 92 }; // SAFE.actionBar in layout/framing.ts (half-width 280)
+  const BAR = { w: 560, h: 100 }; // SAFE.actionBar in layout/framing.ts (half-width 280)
   const OUT = 'docs/shots/framing';
   const MODE = 'quick';
   const TABLES = MODE === 'full' ? [3, 8, 12] : [8, 12];
@@ -23,8 +23,13 @@ async (page) => {
   await page.goto('about:blank');
   const log = [];
 
-  // Layout problems on the current frame, as short strings.
-  const measure = (pg) => pg.evaluate((BAR) => {
+  // Layout problems on the current frame, as short strings. Measured with the camera at home: a push
+  // (all-in, river) or a glide moves seats on purpose for a moment (body[data-cam], scene/Scene.tsx).
+  const measure = async (pg) => {
+    await pg.waitForFunction(() => document.body.dataset.cam === 'home', null, { timeout: 4000, polling: 50 }).catch(() => {});
+    return measureNow(pg);
+  };
+  const measureNow = (pg) => pg.evaluate((BAR) => {
     const out = [];
     const W = innerWidth, H = innerHeight;
     const rect = (el) => el.getBoundingClientRect();
@@ -40,7 +45,7 @@ async (page) => {
     for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) if (hit(badges[i].r, badges[j].r)) out.push(`${badges[i].n} overlaps ${badges[j].n}`);
     // Your hero cards: same maths as heroLayout() in layout/framing.ts (keep in step).
     const cardH = Math.round(Math.min(210, Math.max(120, H * 0.2))), cardW = cardH * 0.17 / 0.238;
-    const heroHalf = cardW * 0.36 + cardW / 2 + 12, heroTop = H - BAR.h - 6 - cardH - 26;
+    const heroHalf = cardW * 0.36 + cardW / 2 + 12, heroTop = H - BAR.h - 12 - cardH - 26;
     const hero = { left: W / 2 - heroHalf, right: W / 2 + heroHalf, top: heroTop, bottom: H };
     for (const b of badges) if (hit(b.r, hero)) out.push(`${b.n} over your cards`);
     const top = document.querySelector('.topbar');

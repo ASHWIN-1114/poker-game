@@ -38,9 +38,9 @@ export const SAFE = {
   /** Thin bottom margin for the rail and for badges outside the action bar. */
   bottom: 18,
   /** The action bar's rectangle, centred at the bottom of the screen. */
-  actionBar: { halfWidth: 280, height: 92 },
+  actionBar: { halfWidth: 280, height: 100 },
   /** Clear space between the top of the bottom strip and the near rail. */
-  railGap: 22,
+  railGap: 14,
   /** From above only one button (Deal next hand) sits there: the near rail stops just over it. */
   overviewRailBottom: 60,
 };
@@ -52,7 +52,7 @@ export const SAFE = {
 export function heroLayout(width: number, height: number) {
   const cardH = Math.round(Math.min(210, Math.max(120, height * 0.2)));
   const cardW = (cardH * CARD.w) / CARD.h;
-  const bottom = height - SAFE.actionBar.height - 20; // lower edge of the pair at rest
+  const bottom = height - SAFE.actionBar.height - 12; // lower edge of the pair at rest
   const spread = cardW * 0.36; // each card's centre from the middle
   const lift = 16; // extra rise on hover
   const top = bottom - cardH - lift - 10;

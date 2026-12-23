@@ -665,7 +665,7 @@ kbd {
 }
 
 /* Bottom strip: [chat] [seat controls / action bar] [emotes]. It must stay inside SAFE.actionBar
-   (scene/framing.ts: 560 × 92 px at the bottom centre), the one rectangle seat badges keep out of. */
+   (layout/framing.ts: 560 × 100 px at the bottom centre), the one rectangle seat badges keep out of. */
 .bottom-center {
   position: absolute;
   left: 50%;

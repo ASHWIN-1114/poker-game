@@ -65,6 +65,7 @@ When to run which is in `docs/plan.md` "How much to test"; most changes need no 
    --ignore-gpu-blocklist`): SwiftShader hid a GPU-only black screen (NaN from the rail shader under MSAA,
    smeared by bloom; decision 64). It is much faster too, so timeouts mostly go away.
 5. A "timeout" line means no screenshot was taken in time (slow 12-player hands), not a broken layout.
+   Layout is measured with the camera at rest (`document.body.dataset.cam === 'home'`): pushes and glides are skipped.
 6. **Stale dev servers** (an old `npm run dev` still holding 5173/8787) make the local room storage fail with
    `SQLITE_BUSY`. Don't kill them without asking; run your own pair instead: in `apps/server`
    `npx wrangler dev --port 8788 --persist-to <scratch dir>`, in `apps/client`

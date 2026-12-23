@@ -10,12 +10,12 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 
 | | |
 |---|---|
-| **Current step** | **Step 2: Juice & Animations**: all tasks done (S11–S15); Y12 round 1 + 2 notes (F25–F35) built; **waiting on you** to replay before it closes |
-| **Current task** | **Y12** round 3: you look at Y12b (spacing, seat flow, shuffle, Deal next hand default, Tucker Poker, game look), then close step 2 |
-| **State** | Y12b (decision 76): table higher with a gap over the bottom strip; camera home every hand; "Take a seat" + glowing "Seat N" spots; host Shuffle seats (`shuffleSeats`); `autoNextHand` default off (e2e loops press Deal); renamed Tucker Poker; game-character CSS layer. 389 tests, typecheck pass; real-GPU runs 1280×720 and 1920×1080 (home, welcome, seated, my turn, waiting for Deal, next), no errors. Shots in `docs/shots/y12b/` |
-| **Next action** | Your Y12b replay notes → fix; then close step 2: `shots.mcp.js` `MODE = 'full'` + `multitab.mcp.js`, archive the step's session log, marker → **Step 3, S16** |
-| **Waiting on you** | **Y12 round 3**: play a few hands: enough room above the buttons? the game look right (more or less)? the name spelled right? |
-| **Last updated** | 2026-12-23, session 32 (Y12b) |
+| **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
+| **Current task** | **S16**: loading screen, first-time hints, accessibility, host recovery |
+| **State** | Step 2 done: full `shots.mcp.js` 15/15 layout ok, `multitab.mcp.js` 2 hands ok, 389 tests, typecheck pass. Look and feel approved by you (Y12) |
+| **Next action** | S16, top to bottom: prewarm + loading screen (`main.tsx`, `scene/Scene.tsx`), first-time hints, keyboard play / 4-colour deck / contrast (`hud/`), host recovery (server + test) |
+| **Waiting on you** | Nothing for S16–S17. Before S18: Y6 (fps with `&perf`, 9–12 players) and Y7 (Cloudflare account + `npx wrangler login`) |
+| **Last updated** | 2026-12-23, session 33 (step 2 closed) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1` and your untracked `docs/offload.md` (never commit either).
@@ -32,8 +32,8 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Step | What | Tasks | Needs you | Status |
 |---|---|---|---|---|
 | **1** | Table & Visual Overhaul | S1–S10 | Y11 look check at S10 | **done**, waiting on Y11 |
-| **2** | Juice & Animations | S11–S15 | Y12 feel check | tasks done, waiting on Y12 |
-| **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | not started |
+| **2** | Juice & Animations | S11–S15 | Y12 feel check | **done** (Y12 answered 2026-12-23) |
+| **3** | Polish & Deploy M1 | S16–S19 | Y6 fps, Y7 Cloudflare, Y8 real night | **next** |
 
 **Step rules**
 - External AI offloads (see `docs/offload.md`) are optional drafts only: Claude still verifies layer rules, `director.test.ts`, `npm test`, `npm run typecheck`, required `e2e/*.mcp.js` checks, `credits.md`, and `MARKER` updates.
@@ -57,13 +57,12 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 
 | # | What | Why | Needed by | Status |
 |---|---|---|---|---|
-| Y11 | Look at the overhauled table (screenshots in `docs/shots/framing/`, then play a hand) | Proves the look before juice is layered on | S10 | **answered 2026-12-23** ("looks good" + F17–F21) |
-| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | **open now** |
+| Y12 | Play a few hands and say what feels flat or slow | Feel can't be unit-tested | S15 | **answered 2026-12-23** (F25–F35, then "beautiful") |
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | later |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | later |
 | Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | later |
 
-Closed: Y10 approved 2026-12-22 (v5, teal felt, Fredoka + Inter). Y1–Y5, Y9 are in the archive.
+Closed: Y11, Y12 answered 2026-12-23. Y10 approved 2026-12-22 (v5, teal felt, Fredoka + Inter). Y1–Y5, Y9 are in the archive.
 
 ---
 
@@ -106,7 +105,7 @@ deleted in the task that replaces them, so nothing old is left by S10.
 ### Step 3: Polish & Deploy M1
 | # | Task | Open only | Check |
 |---|---|---|---|
-| [ ] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
+| [ ] **S16** | **Loading + hints + accessibility (P.1, P.5).** Prewarm shaders/atlases behind a loading screen; first-time hints; keyboard play, 4-colour default option, contrast. Plus: a room whose host lost their browser token can get a host back (decide: hand over after the host is away a while, or a host link) | `main.tsx`, `scene/Scene.tsx`, `hud/` | 1 short run |
 | [ ] **S17** | **Playwright port (P.3).** `multitab` to `@playwright/test` with screenshot checks | `e2e/` | the new test passes |
 | [ ] **S18** | **Perf on your GPU + deploy (P.2, P.4).** Fix anything under 60 fps (Y6); Cloudflare deploy + 3-tab smoke on the live URL (Y7) | `apps/server/wrangler.jsonc`, `?perf` | live smoke |
 | [ ] **S19** | **Friends night (P.6).** Your notes (Y8) → feedback.md → fixes. **M1 done** | feedback.md | per fix |
@@ -166,13 +165,4 @@ design-changing decisions.
 ## Session log (newest last; moved to the archive when a step closes)
 
 - Step 1 (S1–S10, sessions 16–26) logs are in [archive/history.md](archive/history.md).
-- **S26b, GPU black screen**: your browser showed only the HUD and hero cards. Reproduced on the Intel UHD GPU (headless Chromium with D3D11; SwiftShader never showed it): MSAA + bloom together → black. A float-target scan per object found the leather rail writing NaN (`pow` of a negative `sin` when MSAA shades past the edge; `tBump` `normalize(0)` guarded too). Fixed in `Table.tsx`; real GPU now renders the table at 41 fps (1600×900, headless). Runbook: one real-GPU shot per visual check. 286 tests, typecheck pass.
-- **S26c, S10b (your Y11 notes F17–F21)**: raise box (text input, − / +, Enter raises; decision 67); even seat spacing (`seatTs` + 5 tests, camera frames seated seats only; decision 65); end of hand: automatic rest of the board + every hand turned up with its name (`showAllHands` host switch, default on; `runout` street flag + slow flips; folded hands back face up; `shortHand` pod names + test; decision 66). New engine, server (fold-out reveal, switch off) tests. Real-GPU checks: 6p scenario (spacing, typing 150, fold → board + all hands), `shots.mcp.js` quick 4/4 ok. 295 tests, typecheck pass.
-- **S26d, S10c (your notes F22–F24)**: ⓘ explanations on every host control (hover/focus/tap); settings regrouped with a "Hands" section; `autoNextHand` + Deal next hand (server `awaitingNext`, host op `nextHand`, 2 new server tests); `showHandStrength` live hand on your nameplate (`handStrength.ts` + 3 tests). Real-GPU run: tips, click doesn't flip the switch, live "Eight-high", waits on hand #1 until Deal → hand #2, no errors. 300 tests, typecheck pass.
-- **S27, S11 (J.1 deal + flip)**: new pure `anim/cardMotion.ts` (`flipTurn`, `flipSquash`, `tossHeight`, `dealSpin`) + `test/cardMotion.test.ts` (11 tests: curve ends, wind-up, overshoot, smoothness, squash bounds, toss peak, spin unwind; Mover flip never puts a corner under the felt). `Mover` gets `spin` and `flipRadius` (flip only when the face turns over; chips unaffected), `sx`/`sy` squash; `Cards.tsx` uses them for every card (hole cards 1 turn of spin off the deck, board 0.25). Real-GPU short run (5 players, 1280×720): spin mid-deal and end-over-end flop flips visible, all land square, no errors. 311 tests, typecheck pass.
-- **S28, S12 (J.2 actions)**: measured the sprite (knock raps ~5 and ~150 ms, fold flick ~15 / landing ~140 ms, chip hits in the first 15 ms), so chip sounds now wait for touchdown. `Mover` gained `land`, `shape`, `tumble`, `wobble`, `tumbleRadius`, `scaleFrom`; `tossHeight(t, land, shape)` (defaults unchanged). Toss / slam / post / sweep chip styles, fold flick, felt ripples (1 draw, hidden idle). 11 new tests (tumble flat at touchdown + rest, wobble bounds, slam peaks later and drops harder, chip never under the felt, late shrink, ripple, timing fits each pause, sound after touchdown with the same total). Real-GPU run at quarter speed (slowed page clock): check ring, slam ring, fold flight, muck clears; rings then brightened. 322 tests, typecheck pass. Note: one `npm test` run failed every suite with "reading 'config'" right after doc writes (OneDrive?); reruns pass.
-- **S29, S13 (J.3 all-in, J.4 board)**: stage `focus`/`stamp`/`flopPile`/`squeeze`, set by the script; new `T.allInWindup`, `flopLand`, `flopFan`, `squeezeLand`, `squeezePeel` (`flopCard` gone), `showMs` matches. Scene: Chips wind-up, CameraRig push, Lights flare, Stamp, Cards pile/fan/peel. 12 new tests (push envelope smooth, wind-up flat at both ends, flare, peel hinge stays on the felt, push strengths, script: flop pile then fan, squeeze order + push length, small river untouched, wind-up before the chips move, stamp id = push id). Real-GPU quarter-speed runs: all seen; your stamp first covered your hero cards, now sits beside them. Then your note: your own bet (chips + pill) moved to the right of your cards (`HERO_BET` in layout.ts, + 1 test); real-GPU shot: clear of the hero hand.
-- **S30, S14 (J.5 showdown)**: ordered reveals with a rank sting each + `T.revealLast` before the last; winners' fives glow (splits light both), others dim 0.4, winning hole cards rise; lone-winner camera cut; split crack (stage `crack`, `T.splitCrack`) then per-winner cascades (`cascadeCount` 4–14, pile drains in 5 steps, clatter at first touchdown, last chip at the end). `showMs` adds the two new beats. 12 new tests (crack spring, hop, cascade count + fit, drain steps, sting growth + recipe, script: order/sting/breath, lone winner, split, fold win). `sidepots.mcp.js` fixed for the S9 host rows (`.muted` → `.pname-meta`), passes at 1280 (no overlaps, banner never over your turn). Real-GPU showdown run: cascade, cut, glow, dim seen; no errors.
-- **S31, S15 (J.6 HUD juice, J.7 comfort)**: `shared/hudMotion.ts` (`beatIndex`/`beatPhase`/`beatScale`, `countMs`, `bigGrowth`) + `shakeAngles` in `anim/dramaMotion.ts`, 9 tests. CountUp scales with the jump, pops big or dips; toasts/banner spring out; action buttons spring in + squash; turn nudge (CSS); seat ring heartbeat + HUD `TimerTicks`; ⚙ `ComfortMenu` (`useUi.reduceMotion`/`shake`, saved; `.reduce-motion` on `<html>`); CameraRig skips pushes under reduce motion and shakes on stamp / tier ≥ 7. Shots found the S14 winner cut pushing bottom seats off screen at 1920 → pan only. `shots.mcp.js` + `hud.mcp.js` "Seats" selector fixed (the ⓘ tip joined its label in S10c; 12p shots had silently failed since). A stale dev pair from session 30 held 5173/8787 (SQLITE_BUSY): ran our own on 5175/8788 (runbook step 6). Quick shots 4/4 layout ok, no errors.
-- **S31b, Y12a (your notes F25–F28)**: `handLabel()` + test; hero pod left of the cards (`heroLayout` plate/labelY, cards right of centre), `HeroHandLabel`; badges at the rail (`BADGE_GAP`), head points gone; pitch 60°, `fitOverview` 86° + stage `overview` (director showdown/award, cleared at handStart, sync on rebuild); hero cards leave the hero layer from above and lie face up at your seat; face-up hands upright toward you; pushes gentler, no pan from above. Tests: overview framing at 5 sizes × 6 tables, fill ≥ 66 %/64 %, overview set/cleared. Your own `npm run dev` (02:35) holds 5173/8787: checks ran on 5175/8788 (mine stopped once it hit your SQLite).
-- **S32, Y12b (your notes F29–F35)**: server `shuffleSeats` + `autoNextHand` default off (2 new server tests; harness `auto` option); framing `railGap`/`overviewRailBottom`, hero cards up 6 px; camera home on each new hand; welcome panel Take a seat / Shuffle seats; Seat N spots; Tucker Poker; game-character CSS layer; e2e scripts press Deal next hand. Real-GPU scratch runs at 1280 and 1920, no errors. 389 tests, typecheck pass.
+- Step 2 (S11–S15 + Y12, sessions 27–33) logs are in [archive/history.md](archive/history.md).

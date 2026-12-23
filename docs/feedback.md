@@ -87,24 +87,24 @@ then play a hand.
 
 | # | What you said | Task | Closed |
 |---|---|---|---|
-| F17 | Raising/betting should be more polished: the field for entering how much to raise should be bigger and easier to use | S10b: bigger amount box with − / + (one big blind), type freely (clamped on Enter/blur), Enter raises | built 2026-12-23, waiting for you to see it |
-| F18 | With 6–7 players they all sit on one side; seats should be spread uniformly round the table | S10b: seated players spread evenly (`seatTs`), camera frames seated players only | built 2026-12-23, waiting for you to see it |
-| F19 | After a hand, all cards should open and show what each player had (e.g. pair); the host can turn this on/off | S10b: host switch "Show every hand at the end" (`showAllHands`, on by default): every dealt hand, folded ones too, turns up after the award with its name | built 2026-12-23, waiting for you to see it |
+| F17 | Raising/betting should be more polished: the field for entering how much to raise should be bigger and easier to use | S10b: bigger amount box with − / + (one big blind), type freely (clamped on Enter/blur), Enter raises | built 2026-12-23, approved ("beautiful") |
+| F18 | With 6–7 players they all sit on one side; seats should be spread uniformly round the table | S10b: seated players spread evenly (`seatTs`), camera frames seated players only | built 2026-12-23, approved ("beautiful") |
+| F19 | After a hand, all cards should open and show what each player had (e.g. pair); the host can turn this on/off | S10b: host switch "Show every hand at the end" (`showAllHands`, on by default): every dealt hand, folded ones too, turns up after the award with its name | built 2026-12-23, approved ("beautiful") |
 | F20 | Suspense when nobody can act and cards are left: turn them slowly, one by one | S10b: runout streets pause, then flip card by card (`T.runoutPause/runoutCard`); more drama (camera push, squeeze) stays in S13 | built 2026-12-23 (basic), S13 adds more |
-| F21 | If everyone folds before the board is out, still flip the rest of the board one by one | S10b: rabbit hunt is automatic (host switch "Finish the board when all fold") | built 2026-12-23, waiting for you to see it |
-| F22 | Every host control needs an explanation (icon; hover or click) so someone who doesn't know poker understands it (timer, ante...) | S10c: ⓘ on every setting and on the Game/Players sections, plain-words text (`Help` in HostPanel.tsx) | built 2026-12-23, waiting for you to see it |
-| F23 | Choose: deal the next hand automatically after N seconds, or wait until the host presses "next hand"; switch for showing cards at the end | S10c: "Deal the next hand by itself" (`autoNextHand`) + "Pause between hands (s)" + Deal next hand button (HUD and Host); show-cards switch is in the new "Hands" section | built 2026-12-23, waiting for you to see it |
-| F24 | Host switch: show each player the best hand they hold right now (high card, pair, flush...), for all players | S10c: "Show each player their hand" (`showHandStrength`, default on): each player sees **their own** live hand on their nameplate (others' cards are secret, so it can't be shown for them) | built 2026-12-23, waiting for you to see it |
+| F21 | If everyone folds before the board is out, still flip the rest of the board one by one | S10b: rabbit hunt is automatic (host switch "Finish the board when all fold") | built 2026-12-23, approved ("beautiful") |
+| F22 | Every host control needs an explanation (icon; hover or click) so someone who doesn't know poker understands it (timer, ante...) | S10c: ⓘ on every setting and on the Game/Players sections, plain-words text (`Help` in HostPanel.tsx) | built 2026-12-23, approved ("beautiful") |
+| F23 | Choose: deal the next hand automatically after N seconds, or wait until the host presses "next hand"; switch for showing cards at the end | S10c: "Deal the next hand by itself" (`autoNextHand`) + "Pause between hands (s)" + Deal next hand button (HUD and Host); show-cards switch is in the new "Hands" section | built 2026-12-23, approved ("beautiful") |
+| F24 | Host switch: show each player the best hand they hold right now (high card, pair, flush...), for all players | S10c: "Show each player their hand" (`showHandStrength`, default on): each player sees **their own** live hand on their nameplate (others' cards are secret, so it can't be shown for them) | built 2026-12-23, approved ("beautiful") |
 
 
 ## 2026-12-23: after playing the juiced table (Y12, first notes)
 
 | # | What you said | Task | Closed |
 |---|---|---|---|
-| F25 | Your name, balance and profile shouldn't sit on your cards; on the cards only your best hand, in proper words with what makes it in brackets ("High card (K)", "Pair (4s)") | Y12a: your pod (name, stack, timer) left of your cards (`heroLayout().plate`, cards shifted right so the pair stays centred); `handLabel()` pill alone on the cards ("High card (K)", "Pair (8s)", "Two pair (Qs, 6s)", "Flush (K high)", "Full house (10s over 9s)"…) | built 2026-12-23, waiting for you to see it |
-| F26 | Too much black space; uneven gaps above and below; the table should fill the screen and the profiles sit close to it | Y12a: badges just outside the rail (leftover room for 3D characters removed), no head-height frame points; table now 66–96 % of the screen width (was ≥ 52–60 %), tested in `framing.test.ts` | built 2026-12-23, waiting for you to see it |
-| F27 | While playing: mostly top-down, a little from your side, not too much | Y12a: play pitch 47° → 60°; camera pushes for big moments made gentler so they no longer crop edge seats | built 2026-12-23, waiting for you to see it |
-| F28 | When the betting and dealing are over: a full top-down view with every player's cards, who won and how | Y12a: stage `overview` (set at showdown/award, cleared on the next deal): camera glides to 86° over the whole table; every face-up hand (yours too, off the hero layer) lies upright facing you; banner + pods name the winner and the hand | built 2026-12-23, waiting for you to see it |
+| F25 | Your name, balance and profile shouldn't sit on your cards; on the cards only your best hand, in proper words with what makes it in brackets ("High card (K)", "Pair (4s)") | Y12a: your pod (name, stack, timer) left of your cards (`heroLayout().plate`, cards shifted right so the pair stays centred); `handLabel()` pill alone on the cards ("High card (K)", "Pair (8s)", "Two pair (Qs, 6s)", "Flush (K high)", "Full house (10s over 9s)"…) | built 2026-12-23, approved ("beautiful") |
+| F26 | Too much black space; uneven gaps above and below; the table should fill the screen and the profiles sit close to it | Y12a: badges just outside the rail (leftover room for 3D characters removed), no head-height frame points; table now 66–96 % of the screen width (was ≥ 52–60 %), tested in `framing.test.ts` | built 2026-12-23, approved ("beautiful") |
+| F27 | While playing: mostly top-down, a little from your side, not too much | Y12a: play pitch 47° → 60°; camera pushes for big moments made gentler so they no longer crop edge seats | built 2026-12-23, approved ("beautiful") |
+| F28 | When the betting and dealing are over: a full top-down view with every player's cards, who won and how | Y12a: stage `overview` (set at showdown/award, cleared on the next deal): camera glides to 86° over the whole table; every face-up hand (yours too, off the hero layer) lies upright facing you; banner + pods name the winner and the hand | built 2026-12-23, approved ("beautiful") |
 
 ## 2026-12-23: Y12 round 2 notes
 
@@ -116,5 +116,5 @@ then play a hand.
 | F32 | Host can randomise the seating order before the game | "Shuffle seats" (welcome panel + Host controls), server op `shuffleSeats`, between hands only | built 2026-12-23 |
 | F33 | Next hand only when the host says Deal next hand, by default | `autoNextHand` default off | built 2026-12-23 |
 | F34 | Rename to Tucker Poker | Title, top bar, home, felt logo | built 2026-12-23 |
-| F35 | UI looks like an iPhone app / pro website: make it a game | Character layer: chunky outlined buttons with gloss, ALL CAPS actions, rail-framed panels with stitching, stamped gold logo and headings, glowing seats | built 2026-12-23, waiting for you to see it |
+| F35 | UI looks like an iPhone app / pro website: make it a game | Character layer: chunky outlined buttons with gloss, ALL CAPS actions, rail-framed panels with stitching, stamped gold logo and headings, glowing seats | built 2026-12-23, approved ("beautiful") |
 
