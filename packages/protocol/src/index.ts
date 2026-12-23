@@ -70,7 +70,10 @@ export const SettingsSchema = z.object({
   profanityFilter: z.boolean(),
   throwables: z.boolean(),
   allowShowCards: z.boolean(),
+  /** After a hand that ended before the river, anyone at the table may turn the rest of the board over ("Show the rest"). */
   rabbitHunt: z.boolean(),
+  /** With `rabbitHunt`, turn the rest over by itself at the end of the hand instead of waiting for the button. */
+  autoRabbit: z.boolean(),
   /** At the end of every hand, turn up every hand that was dealt (folded ones too) with its name. */
   showAllHands: z.boolean(),
   /** Deal the next hand by itself after `nextHandDelay`; off = wait for the host's "Deal next hand". */
@@ -92,7 +95,7 @@ export const DEFAULT_SETTINGS: Settings = {
   rebuys: "anytime",
   maxRebuys: 0,
   actionTime: 30,
-  timeBank: 60,
+  timeBank: 0, // off: when the ring runs out the player is checked or folded at once (the host can add a bank)
   timeBankRefillHands: 20,
   sitOutAfterTimeouts: 2,
   nextHandDelay: 5,
@@ -106,6 +109,7 @@ export const DEFAULT_SETTINGS: Settings = {
   throwables: true,
   allowShowCards: true,
   rabbitHunt: true,
+  autoRabbit: false,
   showAllHands: true,
   autoNextHand: false,
   showHandStrength: true,

@@ -342,8 +342,12 @@ export class Room {
       case "rabbit": {
         if (!s.settings.rabbitHunt) throw new UserError("Rabbit hunting is off");
         const h = s.hand;
-        if (!h || !h.complete) return;
+        if (!h || !h.complete || s.rabbit || h.board.length >= 5) return;
         this.dealRabbit();
+        // The next deal (by itself or the host's) waits for these cards to turn over.
+        const until = this.deps.now() + handEndShowMs(this.pending) + SHOW_SLACK_MS;
+        s.showUntil = Math.max(s.showUntil, until);
+        if (s.nextHandAt !== null) s.nextHandAt = Math.max(s.nextHandAt, until);
         return;
       }
       case "chat": {
@@ -473,7 +477,11 @@ export class Room {
     if (next.minBuyIn > next.maxBuyIn) throw new UserError("Minimum buy-in is above the maximum");
     const highest = s.seats.reduce((a, id, i) => (id ? i : a), -1);
     if (next.maxSeats <= highest) throw new UserError(`Seat ${highest + 1} is occupied; move players first`);
-    if (patch.timeBank !== undefined) for (const m of Object.values(s.members)) m.timeBank = Math.min(m.timeBank, next.timeBank);
+    // A bigger bank tops everyone up by the difference; a smaller one only caps what is left.
+    if (patch.timeBank !== undefined) {
+      const grow = next.timeBank - s.settings.timeBank;
+      for (const m of Object.values(s.members)) m.timeBank = grow > 0 ? Math.min(next.timeBank, m.timeBank + grow) : Math.min(m.timeBank, next.timeBank);
+    }
     s.settings = next;
     // Switching back to automatic while the table waits for the host: carry on by itself.
     if (next.autoNextHand && s.awaitingNext) this.dealNextNow();
@@ -755,7 +763,7 @@ export class Room {
   private endOfHandReveals() {
     const s = this.state;
     const h = s.hand!;
-    if (s.settings.rabbitHunt) this.dealRabbit();
+    if (s.settings.rabbitHunt && s.settings.autoRabbit) this.dealRabbit();
     if (!s.settings.showAllHands) return;
     const seen = new Set([...h.result!.reveals.map((r) => r.seat), ...s.shown.map((x) => x.seat)]);
     const order = [...h.players].sort((a, b) => ((a.seat - h.button + MAX_SEATS - 1) % MAX_SEATS) - ((b.seat - h.button + MAX_SEATS - 1) % MAX_SEATS));

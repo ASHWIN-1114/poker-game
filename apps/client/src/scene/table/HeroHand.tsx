@@ -1,6 +1,6 @@
 // Your two cards (plan 2.2), drawn in their own pass after the table (drei <Hud>), so the table, the
 // rail and the camera can never cut them off. They pop up from below when dealt, flip face up, glow
-// when they make the winning hand, and drop away on fold or when the hand is over. Hover: the pair
+// when they make the winning hand, sink a little and go dark on a fold, and drop away when the hand is over. Hover: the pair
 // rises, the card under the pointer rises more, turns towards it and catches a sheen; a soft shadow
 // behind them drifts and spreads with the lift.
 // Sizes and places come from heroLayout() in framing.ts (pixels), so the camera fit keeps seat badges
@@ -19,6 +19,9 @@ import { CARD } from "../../layout/layout";
 import { PALETTE } from "../theme";
 
 const FOV = 30;
+/** A folded pair: how far it sinks (share of card height) and how dark it goes (aGlow, see cardMaterial). */
+const FOLD_SINK = 0.35;
+const FOLD_DIM = -2;
 const DIST = 10;
 const DEG = Math.PI / 180;
 
@@ -167,9 +170,11 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
         // A glint as the card turns over, and again when it joins the winning hand.
         if (!first && card && (cells.getX(k) !== cell || (wins && glow.current.target[k] <= 0))) sweeps.setX(k, now + 0.25);
         cells.setX(k, cell);
-        glow.current.target[k] = card && hl.size ? (wins ? 1 : -1) : 0;
+        // Folded: blacked out (the shader dims by 0.4 per unit of negative glow), still readable.
+        const dark = s.folded && !s.shown;
+        glow.current.target[k] = dark ? FOLD_DIM : card && hl.size ? (wins ? 1 : -1) : 0;
         // From above (overview, Y12) your cards lie face up at your seat with everyone's instead.
-        if (dealt && !s.folded && !(st.overview && card)) {
+        if (dealt && !(st.overview && card) && !(s.folded && s.shown)) {
           if (!a.shown) {
             // Pop up from just below the screen, still face down, then turn over.
             a.y.snap(off);
@@ -178,15 +183,14 @@ function HeroCards({ map, seat }: { map: THREE.Texture; seat: number }) {
             a.flip.snap(0);
             a.shown = true;
           }
-          a.x.target = side * live.current.L.spread;
-          a.y.target = 0;
-          a.roll.target = -side * live.current.L.roll;
+          // Folded: the pair sinks part way and tips outwards a touch, then waits there, dark, until the hand is over.
+          a.x.target = side * live.current.L.spread * (s.folded ? 1.12 : 1);
+          a.y.target = s.folded ? live.current.L.cardH * FOLD_SINK : 0;
+          a.roll.target = -side * live.current.L.roll * (s.folded ? 1.8 : 1);
           a.flip.target = card ? 1 : 0;
         } else {
-          // Folded, hand over or the view from above: drop out of sight, with a little toss for a fold.
+          // Hand over, turned up after a fold, or the view from above: drop out of sight.
           a.y.target = off;
-          a.roll.target = s.folded ? -side * 0.6 : a.roll.target;
-          a.x.target = s.folded ? side * live.current.L.spread * 1.6 : a.x.target;
           if (first) {
             a.y.snap(off);
             a.shown = false;

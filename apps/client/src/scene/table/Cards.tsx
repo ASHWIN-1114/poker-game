@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
-import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, MUCK_SPOT, type SeatSpot } from "../../layout/layout";
+import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, type SeatSpot } from "../../layout/layout";
 import { Mover, type MoveOpts } from "../../anim/motion";
 import { PALETTE } from "../theme";
 import { ACTION_MOTION } from "../../shared/actionTiming";
@@ -80,6 +80,7 @@ export function cardMaterial(map: THREE.Texture, gain = 1) {
       )
       // aGlow > 0: part of the winning hand, a warm rim of light around the card edge.
       // aGlow < 0: a card that didn't play at showdown, dimmed a little so the winners stand out.
+      // Below −1: a folded card, blacked out further, gloss included (see the end of the shader).
       .replace(
         "#include <color_fragment>",
         "#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + min(vGlow, 0.0) * 0.4;",
@@ -104,6 +105,10 @@ export function cardMaterial(map: THREE.Texture, gain = 1) {
             totalEmissiveRadiance += vec3(1.0, 0.96, 0.88) * (sweep * 0.6 + sheen * 0.24);
           }
         }`,
+      )
+      .replace(
+        "#include <dithering_fragment>",
+        "#include <dithering_fragment>\ngl_FragColor.rgb *= mix(1.0, 0.3, clamp(-vGlow - 1.0, 0.0, 1.0));",
       );
   };
   return m;
@@ -117,7 +122,7 @@ const FACE_DOWN = Math.PI / 2;
 /** Extra turns a card unwinds when tossed off the deck: hole cards spin more, the board a touch. */
 const DEAL_SPIN = 1;
 const BOARD_SPIN = 0.25;
-/** A fold (J.2): flicked low with a spin, skids into the muck, tips and wobbles flat, then vanishes. */
+/** A fold (J.2): flicked a little towards the middle, low and flat, tips and wobbles down, and stays there dark. */
 const FOLD: MoveOpts = {
   dur: ACTION_MOTION.fold.dur,
   arc: ACTION_MOTION.fold.arc,
@@ -125,10 +130,11 @@ const FOLD: MoveOpts = {
   overshoot: 0,
   wobble: 0.22,
   tumbleRadius: CARD.h / 2,
-  scaleFrom: 0.78,
 };
-/** Whole turns only: the spin starts wound up, so a part turn would make the visible card jump. */
-const FOLD_SPIN = 1;
+/** How far folded cards slide from their seat towards the middle of the table (m). */
+const FOLD_PUSH = 0.07;
+/** aGlow for a folded card: the shader dims by 0.4 per unit, so −2 leaves it at a fifth of its brightness. */
+const FOLD_DIM = -2;
 
 interface Props {
   spots: SeatSpot[];
@@ -196,21 +202,27 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
           const card = s.hole?.[k] ?? null;
           const cardWins = !!card && hl.has(card);
           reveal(slot, card ? cardCell(card) : BACK_CELL, cardWins, 0.4);
-          glow.target[slot] = card && hl.size ? (cardWins ? 1 : -1) : 0;
+          // Folded and not turned up afterwards: blacked out where it lies.
+          const dark = s.folded && !(s.shown && card);
+          glow.target[slot] = dark ? FOLD_DIM : card && hl.size ? (cardWins ? 1 : -1) : 0;
           if (!spot || !s.inHand || s.dealt <= k) {
             place(slot, DECK_SPOT, deckQ, 0, { dur: 0.4, arc: 0.04 });
             continue;
           }
-          // Folded cards go to the muck, unless they're turned up after the hand (then they sit face up at the seat).
-          if (s.folded && !(s.shown && card)) {
-            const muck = MUCK_SPOT.clone().add(new THREE.Vector3((k - 0.5) * 0.04, 0.001 * k, 0));
-            place(slot, muck, q(FACE_DOWN, spot.yaw + k * 0.6), 0, { ...FOLD, spin: (k ? -1 : 1) * FOLD_SPIN, delay: k * 0.025 });
+          const side = k === 0 ? -1 : 1;
+          // Folded cards stay face down in front of the seat, nudged towards the middle and darkened,
+          // until the hand is over (turned up afterwards, they sit face up at the seat instead).
+          // Yours stay in the hero layer too (HeroHand), unless the view is from above.
+          if (dark && !(seat === mySeat && !st.overview)) {
+            const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.05);
+            pos.x -= pos.x * FOLD_PUSH;
+            pos.z -= pos.z * FOLD_PUSH;
+            pos.y = 0.002 + k * 0.0018;
+            place(slot, pos, q(FACE_DOWN, spot.yaw - side * 0.22), 1, { ...FOLD, delay: k * 0.025 });
             continue;
           }
-          const side = k === 0 ? -1 : 1;
           if (seat === mySeat && !(s.folded && s.shown) && !(st.overview && card)) {
-            // Your own cards live in the hero layer (HeroHand). Here they wait, hidden, at your rail
-            // spot, so a fold still tosses them from there into the muck.
+            // Your own cards live in the hero layer (HeroHand). Here they wait, hidden, at your rail spot.
             const pos = spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
             pos.y = 0.003 + k * 0.0018;
             place(slot, pos, q(FACE_DOWN, spot.yaw), 0, { dur: 0.2 });

@@ -362,10 +362,12 @@ function SeatControls() {
   const hand = view.hand;
   const inHand = hand?.players.some((p) => p.seat === me.seat);
   const canShow = s.allowShowCards && hand?.complete && inHand && !hand.revealed.some((r) => r.seat === me.seat) && !view.shown.some((x) => x.seat === me.seat);
+  // A hand won before the river: turn the rest of the board over, just to see (host setting rabbitHunt).
+  const canRabbit = s.rabbitHunt && !!hand?.complete && hand.board.length < 5 && !view.rabbit;
   const sittingOut = me.sittingOut && !me.busted;
   // Host setting autoNextHand off: the table waits for the host after each hand.
   const waiting = view.awaitingNext && view.status === "playing";
-  if (!canShow && !me.busted && !sittingOut && !waiting) return null;
+  if (!canShow && !canRabbit && !me.busted && !sittingOut && !waiting) return null;
   return (
     <div className="seat-controls">
       {waiting &&
@@ -379,6 +381,11 @@ function SeatControls() {
       {canShow && (
         <button className="btn" onClick={() => send({ t: "show" })}>
           Show cards
+        </button>
+      )}
+      {canRabbit && (
+        <button className="btn" onClick={() => send({ t: "rabbit" })} title="Turn the rest of the board over, just to see what would have come">
+          Show the rest
         </button>
       )}
       {me.busted && <span className="busted-note">You're out of chips.</span>}

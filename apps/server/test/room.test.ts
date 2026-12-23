@@ -122,8 +122,19 @@ describe("a hand over the wire", () => {
     expect(v.members.find((m) => m.seat === before)!.sittingOut).toBe(true);
   });
 
-  it("uses the time bank before auto-acting", () => {
+  it("by default there is no time bank: the ring running out checks or folds at once", () => {
     const { h } = table(3);
+    expect(h.view("c0").settings.timeBank).toBe(0);
+    const before = h.view("c0").hand!.toAct!;
+    h.advance(31_000);
+    const v = h.view("c0");
+    expect(v.hand!.players.find((x) => x.seat === before)!.folded).toBe(true);
+    expect(v.turn?.seat).not.toBe(before);
+  });
+
+  it("uses the time bank before auto-acting, once the host turns one on", () => {
+    const { h } = table(3);
+    h.send("c0", { t: "settings", patch: { timeBank: 60 } });
     const seat = h.view("c0").hand!.toAct!;
     h.advance(31_000);
     const v = h.view("c0");
@@ -371,6 +382,7 @@ describe("time between hands", () => {
     const h = harness();
     h.join("a", "A");
     h.join("b", "B");
+    h.send("a", { t: "settings", patch: { autoRabbit: true } });
     h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
     h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
     h.send("a", { t: "host", op: "start" });
@@ -389,6 +401,56 @@ describe("time between hands", () => {
     expect(new Set(all).size).toBe(all.length);
     // The next deal waits for five slow board cards and two reveals.
     expect(v.nextHandAt! - h.now).toBeGreaterThan(v.settings.nextHandDelay * 1000 + 3000);
+  });
+
+  it("by default the rest of the board waits for anyone's Show the rest, once, and the next deal waits for it", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.join("c", "C");
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    expect(v0.settings.rabbitHunt).toBe(true);
+    expect(v0.settings.autoRabbit).toBe(false);
+    // Not while the hand is live.
+    h.send("b", { t: "rabbit" });
+    expect(h.view("a").rabbit).toBeNull();
+    h.send(v0.hand!.toAct === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    let v = h.view("a");
+    expect(v.hand?.complete).toBe(true);
+    expect(v.rabbit).toBeNull();
+    const before = v.nextHandAt!;
+    h.send("b", { t: "rabbit" });
+    v = h.view("a");
+    expect(v.rabbit).toHaveLength(5);
+    const all = [...v.shown.flatMap((x) => x.hole), ...v.rabbit!];
+    expect(new Set(all).size).toBe(all.length);
+    // The next deal moves back so the cards can turn over first.
+    expect(v.nextHandAt!).toBeGreaterThanOrEqual(h.now + 5 * (650 + 450));
+    expect(v.nextHandAt!).toBeGreaterThanOrEqual(before);
+    // A second press changes nothing.
+    const first = v.rabbit;
+    h.send("a", { t: "rabbit" });
+    expect(h.view("a").rabbit).toEqual(first);
+  });
+
+  it("Show the rest is refused when the host turned it off", () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("a", { t: "settings", patch: { rabbitHunt: false } });
+    h.send("a", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    h.send("a", { t: "host", op: "start" });
+    h.advance(1000);
+    const v0 = h.view("a");
+    h.send(v0.hand!.toAct === 0 ? "a" : "b", { t: "act", handNo: v0.handNo, action: { type: "fold" } });
+    h.send("b", { t: "rabbit" });
+    expect(h.view("a").rabbit).toBeNull();
+    expect(h.errors("b")).toContain("Rabbit hunting is off");
   });
 
   it("with autoNextHand off, the next hand waits for the host, then deals once the show is over", () => {

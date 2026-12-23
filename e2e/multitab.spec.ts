@@ -97,12 +97,18 @@ test("three players: private hole cards, two hands to a result", async ({ browse
 
   let raised = false;
   let results = 0;
+  // The host deals only after every player's screen has shown the result: the slow software renderer
+  // otherwise skips a banner when the next hand comes quickly (e.g. a fold-out with no board to finish).
+  let mayDeal = false;
   const deadline = Date.now() + 180_000;
   while (results < 2 && Date.now() < deadline) {
     await host.page.waitForTimeout(350);
     for (const [i, { page }] of players.entries()) {
       const deal = page.locator(".seat-controls .btn.primary", { hasText: "Deal next hand" }); // new rooms wait for the host (decision 76)
-      if (await deal.count()) await deal.first().click().catch(() => {});
+      if (mayDeal && (await deal.count())) {
+        await deal.first().click().catch(() => {});
+        mayDeal = false;
+      }
       const call = page.locator(".act.check, .act.call");
       if (!(await call.count())) continue;
       const raise = page.locator(".act.raise");
@@ -124,6 +130,7 @@ test("three players: private hole cards, two hands to a result", async ({ browse
       info.annotations.push({ type: "result", description: `hand ${results + 1}: ${text}` });
       results++;
       raised = false;
+      mayDeal = true;
       await expect(host.page.locator(".banner")).toHaveCount(0, { timeout: 20_000 });
     }
   }
