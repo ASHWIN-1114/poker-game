@@ -1782,6 +1782,66 @@ kbd {
   transform: translate(-50%, -50%);
   animation: crash-pop 1.2s var(--pop) forwards;
 }
+/* The plane's skyline (Fx.tsx Skyline): three towers rise in its path; the middle one takes the hit,
+   flashes, tilts over and burns while glass and bricks fly; everything sinks away after the explosion. */
+.skyline {
+  position: relative;
+  width: 170px;
+  height: 86px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgb(var(--shade-rgb) / 0.5));
+}
+.skyline .bld {
+  display: block;
+  line-height: 1;
+  transform-origin: 50% 100%;
+  animation: bld-rise 0.45s var(--pop) backwards;
+}
+.skyline .b1 { font-size: 50px; animation-delay: 0.15s; }
+.skyline .b2 { font-size: 72px; animation-delay: 0.25s; margin: 0 -6px; }
+.skyline .b3 { font-size: 44px; animation-delay: 0.35s; }
+.skyline .ground {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -3px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(var(--shade-rgb) / 0.55);
+}
+.skyline.hit .b2 { animation: bld-topple 1s cubic-bezier(0.5, 0, 0.8, 0.6) forwards; }
+.skyline.hit .b1,
+.skyline.hit .b3 { animation: bld-shake 0.35s ease-out; filter: brightness(0.75); }
+.skyline.gone { animation: bld-sink 0.9s 0.6s ease-in forwards; }
+.bld-flash {
+  position: absolute;
+  left: 30px;
+  top: -14px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(var(--hero-light-rgb) / 0.95), rgb(var(--coral-rgb) / 0.6) 40%, transparent 70%);
+  animation: boom-blob 0.6s ease-out forwards;
+}
+.shard {
+  position: absolute;
+  left: 76px;
+  top: 20px;
+  font-size: 17px;
+  opacity: 0;
+  animation: shard 0.9s var(--d) cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+.bld-fire {
+  position: absolute;
+  bottom: 4px;
+  font-size: 22px;
+  animation: fuse 0.15s steps(2) infinite, drop-in 0.3s var(--pop);
+}
+.bld-fire.f1 { left: 30px; font-size: 26px; }
+.bld-fire.f2 { left: 112px; font-size: 22px; animation-delay: 0.07s, 0.15s; }
 body.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 
 /* banner + toasts: glass that pops in with a spring. The banner's lower edge sits just above the
@@ -2830,4 +2890,26 @@ body.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
   30% { transform: translate(-50%, -50%) scale(1) rotate(0); }
   75% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
+@keyframes bld-rise {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes bld-shake {
+  20% { transform: translateX(-3px) rotate(-3deg); }
+  50% { transform: translateX(3px) rotate(2deg); }
+  80% { transform: translateX(-1px); }
+}
+@keyframes bld-topple {
+  0% { transform: rotate(0); }
+  12% { transform: rotate(-6deg) translateX(-2px); }
+  100% { transform: rotate(78deg) translate(6px, 8px); opacity: 0.6; }
+}
+@keyframes bld-sink {
+  to { transform: translateY(16px) scaleY(0.2); opacity: 0; }
+}
+@keyframes shard {
+  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) rotate(0); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(58px) rotate(320deg) translateY(30px); }
 }

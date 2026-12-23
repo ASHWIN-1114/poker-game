@@ -94,12 +94,39 @@ export function throwLaunch(item: Throwable, flight: number) {
     sweep(c, d, t, Math.min(0.5, flight * 0.6), heavy ? 500 : 900, heavy ? 1500 : 2800, 1.4, 0.35);
     if (item === "bomb") sweep(c, d, t, flight, 5200, 6800, 2.5, 0.08, "highpass");
     if (item === "plane") {
-      // propeller drone, its pitch rising as it comes closer
-      warble(c, d, t, flight, { freq: 85, to: 140, type: "sawtooth", lfo: 28, depth: 10, filter: 700, q: 1, gain: 0.16, ftype: "lowpass" });
-      // the dive whistle in the last part of the flight
-      tone(c, d, t + flight * 0.42, flight * 0.58, 1900, 0.07, "sine", 450);
+      const hitAt = flight * PLANE_HIT;
+      // jet roar swelling as it comes closer, with an engine drone rising in pitch under it
+      sweep(c, d, t, hitAt, 350, 1100, 0.9, 0.3);
+      warble(c, d, t, hitAt, { freq: 90, to: 160, type: "sawtooth", lfo: 30, depth: 8, filter: 800, q: 1, gain: 0.14, ftype: "lowpass" });
+      // cockpit alarm: it knows what's coming
+      for (let i = 0; i < 3; i++) {
+        const at = t + hitAt * 0.4 + i * 0.26;
+        tone(c, d, at, 0.11, 880, 0.06, "square");
+        tone(c, d, at + 0.12, 0.11, 660, 0.06, "square");
+      }
     }
     if (item === "kiss" || item === "rose") sparkle(c, d, t, 3, 1800);
+  });
+}
+
+/** Share of the plane's flight before it hits the buildings (keep in step with THROW_STYLE.plane.hitAt). */
+export const PLANE_HIT = 0.76;
+
+/**
+ * The plane smashes into the buildings: glass shattering, concrete and metal, the tower going over,
+ * then the whistle of the wreck falling onto its target.
+ */
+export function throwHit(item: Throwable) {
+  if (item !== "plane") return;
+  playSynth((c, d) => {
+    const t = c.currentTime + 0.005;
+    burst(c, d, t, 0.5, 500, 0.6, 1.1, "lowpass"); // concrete crunch
+    tone(c, d, t, 0.3, 140, 0.4, "sine", 50);
+    for (let i = 0; i < 14; i++) burst(c, d, t + i * rnd(0.015, 0.05), rnd(0.02, 0.06), rnd(4500, 9000), 9, rnd(0.2, 0.45)); // glass
+    for (let i = 0; i < 8; i++) tone(c, d, t + 0.05 + i * rnd(0.03, 0.08), 0.18, rnd(3000, 6000), 0.035, "sine"); // glass tinkling down
+    for (let i = 0; i < 3; i++) clank(c, d, t + 0.04 + i * rnd(0.07, 0.12), 0.13);
+    burst(c, d, t + 0.25, 1.2, 160, 0.8, 0.7, "lowpass"); // the tower going over
+    tone(c, d, t + 0.1, 0.62, 1700, 0.06, "sine", 380); // falling whistle
   });
 }
 
@@ -137,11 +164,17 @@ export function throwImpact(item: Throwable) {
         for (let i = 0; i < 6; i++) burst(c, d, t + 0.15 + i * rnd(0.05, 0.12), 0.03, rnd(2000, 4500), 3, 0.25);
         break;
       case "plane":
+        burst(c, d, t, 1.8, 150, 0.7, 1.3, "lowpass"); // long rumble
         burst(c, d, t, 1.3, 220, 0.7, 1.4, "lowpass");
         burst(c, d, t, 0.25, 1600, 0.5, 0.7);
         tone(c, d, t, 1.0, 75, 0.7, "sine", 28);
         for (let i = 0; i < 5; i++) clank(c, d, t + 0.12 + i * rnd(0.08, 0.16), 0.14 - i * 0.02);
         for (let i = 0; i < 6; i++) burst(c, d, t + 0.4 + i * rnd(0.07, 0.14), 0.03, rnd(2000, 4500), 3, 0.18);
+        // secondary blasts as the fuel goes up
+        for (let i = 0; i < 2; i++) {
+          burst(c, d, t + 0.45 + i * 0.35, 0.4, 300, 0.8, 0.6, "lowpass");
+          tone(c, d, t + 0.45 + i * 0.35, 0.3, 70, 0.35, "sine", 35);
+        }
         break;
       case "rose":
         [784, 988, 1175, 1568].forEach((f, i) => tone(c, d, t + i * 0.09, 0.6, f, 0.08, "sine"));

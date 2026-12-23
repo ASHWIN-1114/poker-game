@@ -7,7 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Label } from "../Label";
 import * as THREE from "three";
 import { play } from "../../audio/sfx";
-import { throwImpact, throwLaunch } from "../../audio/throwSfx";
+import { throwHit, throwImpact, throwLaunch } from "../../audio/throwSfx";
 import { onFx, type FxEvent } from "../../state/store";
 import { EMOTE_ICON, THROW_ICON, THROW_STYLE, type Impact, type Throwable } from "../../shared/emotes";
 import { CAMERA_HOME, type SeatSpot } from "../../layout/layout";
@@ -22,13 +22,13 @@ const CALLOUT: Record<Impact, string> = {
   pie: "SPLOOSH!",
   stink: "PFFFT!",
   boom: "BOOM!",
-  crash: "CRASH!",
+  crash: "KABOOM!",
   petals: "AWW!",
   smooch: "MWAH!",
   party: "WOOO!",
 };
 /** How long the impact stays on screen (ms). */
-const HOLD: Partial<Record<Impact, number>> = { stink: 2600, boom: 1600, crash: 2000, petals: 2200 };
+const HOLD: Partial<Record<Impact, number>> = { stink: 2600, boom: 1600, crash: 2400, petals: 2200 };
 /** Messy ones that also hit your own screen when you are the target. */
 const SCREEN_SPLAT = new Set<Impact>(["splat", "crack", "pie", "stink"]);
 /** Explosions: a flash and a shake when you are the target. */
@@ -105,17 +105,63 @@ function ScreenHit({ item }: { item: Throwable }) {
   );
 }
 
+/** Where a throw is at time k (0..1): straight from → to, lifted on an arc whose top is at `peak`. */
+function pathAt(from: THREE.Vector3, to: THREE.Vector3, k: number, arc: number, peak: number, out: THREE.Vector3) {
+  const p = k < peak ? (0.5 * k) / peak : 0.5 + (0.5 * (k - peak)) / (1 - peak);
+  return out.lerpVectors(from, to, k).setY(out.y + Math.sin(Math.PI * p) * arc);
+}
+
+/** Height above the felt where the plane meets the towers (about their middle). */
+const TOWER_HIT_Y = 0.1;
+
+/** Three little towers standing in the plane's path; the middle one takes the hit and topples, burning. */
+function Skyline({ at, hit, done }: { at: THREE.Vector3; hit: boolean; done: boolean }) {
+  return (
+    <group position={at}>
+      <Label center zIndexRange={[39, 36]}>
+        <div className={`skyline${hit ? " hit" : ""}${done ? " gone" : ""}`}>
+          <span className="bld b1">🏢</span>
+          <span className="bld b2">🏬</span>
+          <span className="bld b3">🏨</span>
+          <i className="ground" />
+          {hit && (
+            <>
+              <div className="bld-flash" />
+              {["✨", "🔥", "💨", "✨", "🧱", "✨", "🔥", "🧱"].map((b, i) => (
+                <span key={i} className="shard" style={{ "--a": `${i * 45 + 10}deg`, "--d": `${i * 0.03}s` } as React.CSSProperties}>
+                  {b}
+                </span>
+              ))}
+              <span className="bld-fire f1">🔥</span>
+              <span className="bld-fire f2">🔥</span>
+            </>
+          )}
+        </div>
+      </Label>
+    </group>
+  );
+}
+
 function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to: THREE.Vector3; item: Throwable; atMe: boolean; onDone: () => void }) {
   const st = THROW_STYLE[item];
+  const peak = st.peak ?? 0.5;
   const group = useRef<THREE.Group>(null!);
   const t = useRef(0);
   const [landed, setLanded] = useState(false);
+  const [hit, setHit] = useState(false);
   const camera = useThree((s) => s.camera);
   // A seat near the top of the screen gets its callout under the hit, clear of the top bar.
   const below = useMemo(() => to.clone().project(camera).y > 0.55, [to, camera]);
-  // The plane turns to face where it is going (screen space); the ✈️ glyph points up-right.
+  // The plane: buildings stand where it will be at `hitAt`; it turns to face its way (the ✈️ glyph
+  // points up-right), smashes into them, then tumbles on fire down onto the target.
+  // The towers stand on the felt most of the way to the target; the plane flies into their middle.
+  const towers = useMemo(() => {
+    if (!st.hitAt) return null;
+    return new THREE.Vector3().lerpVectors(from, to, st.hitAt).setY(TOWER_HIT_Y);
+  }, [from, to, st.hitAt]);
   const plane = useRef<HTMLDivElement>(null);
   const prev = useRef(new THREE.Vector3());
+  const spin = useRef(0);
   const launched = useRef(false);
   useEffect(() => {
     if (launched.current) return;
@@ -126,18 +172,22 @@ function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to:
     if (landed) return;
     t.current = Math.min(1, t.current + dt / st.time);
     const k = t.current;
-    // Arc through 0..1 with its top at `peak`: an early peak means a steep dive at the end.
-    const peak = st.peak ?? 0.5;
-    const p = k < peak ? (0.5 * k) / peak : 0.5 + (0.5 * (k - peak)) / (1 - peak);
     prev.current.copy(group.current.position);
-    group.current.position.lerpVectors(from, to, k);
-    group.current.position.y += Math.sin(Math.PI * p) * st.arc;
+    if (!towers || !st.hitAt) pathAt(from, to, k, st.arc, peak, group.current.position);
+    // The plane: a high approach that dives into the towers, then the wreck hops on to the target.
+    else if (k < st.hitAt) pathAt(from, towers, k / st.hitAt, st.arc, peak, group.current.position);
+    else pathAt(towers, to, (k - st.hitAt) / (1 - st.hitAt), 0.18, 0.4, group.current.position);
+    if (st.hitAt && !hit && k >= st.hitAt) {
+      setHit(true);
+      throwHit(item);
+    }
     if (plane.current && k > 0) {
       const a = prev.current.clone().project(camera);
       const b = group.current.position.clone().project(camera);
       const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-      plane.current.style.transform = `rotate(${45 - deg}deg)`;
-      plane.current.classList.toggle("burning", k > 0.45);
+      if (hit) spin.current += dt * 900;
+      plane.current.style.transform = `rotate(${45 - deg + spin.current}deg)`;
+      plane.current.classList.toggle("burning", hit);
     }
     if (k >= 1) {
       setLanded(true);
@@ -152,31 +202,34 @@ function Projectile({ from, to, item, atMe, onDone }: { from: THREE.Vector3; to:
     }
   });
   return (
-    <group ref={group} position={from}>
-      <Label center zIndexRange={[40, 30]}>
-        {landed ? (
-          <div className="impact-wrap">
-            <div className={`projectile landed l-${st.impact}`}>{THROW_ICON[item]}</div>
-            <Burst item={item} below={below} />
-            {atMe && (SCREEN_SPLAT.has(st.impact) || SCREEN_BLAST.has(st.impact)) && <ScreenHit item={item} />}
-          </div>
-        ) : (
-          <div className={`projectile fly-${st.flight}`}>
-            {st.flight === "dive" ? (
-              <div className="plane" ref={plane}>
-                <span className="plane-body">{THROW_ICON[item]}</span>
-                <span className="plane-fire">🔥</span>
-                <span className="plane-smoke">💨</span>
-                <span className="plane-smoke s2">💨</span>
-              </div>
-            ) : (
-              THROW_ICON[item]
-            )}
-            {st.flight === "fizz" && <span className="fuse">✨</span>}
-          </div>
-        )}
-      </Label>
-    </group>
+    <>
+      {towers && <Skyline at={towers} hit={hit} done={landed} />}
+      <group ref={group} position={from}>
+        <Label center zIndexRange={[45, 40]}>
+          {landed ? (
+            <div className="impact-wrap">
+              <div className={`projectile landed l-${st.impact}`}>{THROW_ICON[item]}</div>
+              <Burst item={item} below={below} />
+              {atMe && (SCREEN_SPLAT.has(st.impact) || SCREEN_BLAST.has(st.impact)) && <ScreenHit item={item} />}
+            </div>
+          ) : (
+            <div className={`projectile fly-${st.flight}`}>
+              {st.flight === "dive" ? (
+                <div className="plane" ref={plane}>
+                  <span className="plane-body">{THROW_ICON[item]}</span>
+                  <span className="plane-fire">🔥</span>
+                  <span className="plane-smoke">💨</span>
+                  <span className="plane-smoke s2">💨</span>
+                </div>
+              ) : (
+                THROW_ICON[item]
+              )}
+              {st.flight === "fizz" && <span className="fuse">✨</span>}
+            </div>
+          )}
+        </Label>
+      </group>
+    </>
   );
 }
 
