@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { useApp } from "../../state/store";
 import { useStage, type Stage } from "../../state/stage";
 import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
-import { CHIP, CHIP_GAP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
+import { BET_COLUMNS, CHIP, CHIP_GAP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
 import { windup } from "../../anim/dramaMotion";
 import { crackSpread, drainLeft } from "../../anim/showdownMotion";
@@ -521,7 +521,7 @@ export function Chips({ spots }: Props) {
         if (!spot) continue;
         const isStack = key[0] === "s";
         const from = state.piles.length;
-        layoutPile(amount, isStack ? (n) => spot.rack.slice(0, n) : rows(spot.bet, spot.tangent, spot.normal, 4), state.piles, seed);
+        layoutPile(amount, isStack ? (n) => spot.rack.slice(0, n) : rows(spot.bet, spot.tangent, spot.normal, BET_COLUMNS), state.piles, seed);
         if (isStack) state.stackRange.set(Number(key.slice(1)), [from, state.piles.length]);
       }
     }

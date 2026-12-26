@@ -13,9 +13,9 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
 | **Current task** | **S19**: friends night: first real night played 2026-12-26, notes F41–F51 done; more notes welcome |
 | **State** | S18 done: live at **https://poker-game.ashwinsup.workers.dev** (Cloudflare Workers, free). `npm run e2e` with `BASE_URL` set to it passes (3 players, 2 hands, hole cards private, no console errors). No automatic resolution drop (decision 80); first chat hint is one line left of the chat button. Since then (F37, deployed 2026-12-23, live e2e passes): folded cards stay blacked out, "Show the rest" button, time bank default 0. F38+F39 (deployed 2026-12-23, live e2e passes): 20 emotes, 9 throwables with own animations and sounds (plane crash included), popups close on a click outside |
-| **Next action** | Deploy F49–F51 when you say so (not during a game night), then the next batch of notes, or close S19 |
+| **Next action** | The next batch of notes, or close S19 (F49–F51 deployed 2026-12-26, live e2e passes) |
 | **Waiting on you** | A listen to the new emote sounds (checked by meter, not by ear); more notes from game nights |
-| **Last updated** | 2026-12-26, session 44 (F49–F51 built, not deployed; F41–F48 are live) |
+| **Last updated** | 2026-12-26, session 44 (F49–F51 deployed and pushed to GitHub) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
@@ -178,4 +178,4 @@ design-changing decisions.
 - S41, later: F45 (decision 86): chip value per chip, host-set emote/throw waits, click-to-throw. 412 tests, typecheck, build, local e2e, `hud.mcp.js`, scratch throw run pass. Not deployed yet.
 - S42 (2026-12-26): F46–F48 (decisions 87, 88): plane strike, dab and LG TV emotes, a recorded sound for every emote and throw, particle layer, carpet, HUD personality pass. Tests, typecheck, build and local 3-player e2e pass; frame-by-frame scratch runs, sound levels measured in the page, 12-seat fps A/B. Not deployed yet.
 - S43 (2026-12-26): F41–F48 deployed; 414 tests, typecheck, build and live 3-player e2e pass. `README.md` with screenshots in `docs/images/` (copies; `docs/shots/` stays untracked). Pushed to GitHub (public since the same day).
-- S44 (2026-12-26): F49–F51 (decision 89): one emote list without the sunburst, chat and emote buttons fixed either side of the bar, new chips and stack layout, closer view from above. 415 tests, typecheck, build, local 3-player e2e, `shots` quick, `hud.mcp.js` and `sidepots.mcp.js` pass. Not deployed yet.
+- S44 (2026-12-26): F49–F51 (decision 89): one emote list without the sunburst, chat and emote buttons fixed either side of the bar, new chips and stack layout, closer view from above. 415 tests, typecheck, build, local 3-player e2e, `shots` quick, `hud.mcp.js` and `sidepots.mcp.js` pass. After the first deploy a 12-seat shot showed your left neighbour's chips standing on yours (9+ seats): your stack moved beyond your cards, `layout.test.ts` now compares every stack with every other. Redeployed; live 3-player e2e passes. New README pictures.

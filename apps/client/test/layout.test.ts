@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { BADGE_HALF, fitTable, heroLayout, project } from "../src/layout/framing";
-import { betLabelSpot, CARD, CHIP, potLabelClash, potLabelSpot, seatSpots, TABLE } from "../src/layout/layout";
+import { BET_COLUMNS, betLabelSpot, CARD, CHIP, CHIP_GAP, potLabelClash, potLabelSpot, seatSpots, TABLE } from "../src/layout/layout";
 import { PUCK } from "../src/scene/table/chipFeel";
 
 describe("betLabelSpot", () => {
@@ -49,7 +49,12 @@ describe("chips on the felt (F49)", () => {
             expect(c.distanceTo(o.button), `${where} on seat ${o.seat}'s dealer button`).toBeGreaterThan(CHIP.r + PUCK.r);
             const over = Math.abs(d.dot(o.tangent)) < CARD.w / 2 + 0.046 + CHIP.r && Math.abs(d.dot(o.normal)) < CARD.h / 2 + CHIP.r;
             expect(over, `${where} on seat ${o.seat}'s cards`).toBe(false);
-            if (i < 4) expect(c.distanceTo(o.bet), `${where} on seat ${o.seat}'s bet`).toBeGreaterThan(CHIP.r * 2);
+            // A bet's row is up to BET_COLUMNS wide.
+            for (let b = 0; b < BET_COLUMNS; b++) {
+              const bet = o.bet.clone().addScaledVector(o.tangent, (b - (BET_COLUMNS - 1) / 2) * CHIP_GAP);
+              expect(c.distanceTo(bet), `${where} on seat ${o.seat}'s bet`).toBeGreaterThan(CHIP.r * 2);
+            }
+            if (o.seat !== s.seat) for (const d of o.rack.slice(0, 6)) expect(c.distanceTo(d), `${where} on seat ${o.seat}'s chips`).toBeGreaterThan(CHIP.r * 2);
           }
         });
       }
@@ -62,7 +67,7 @@ describe("chips on the felt (F49)", () => {
       for (const count of [2, 6, 9, 12]) {
         const spots = seatSpots(count, 0);
         const f = fitTable(spots, w, h);
-        for (const c of [...spots[0].rack.slice(0, 4), spots[0].bet]) {
+        for (const c of [...spots[0].rack.slice(0, 6), spots[0].bet, spots[0].button]) {
           const p = project(f, c, w, h);
           const r = project(f, c.clone().add(new THREE.Vector3(CHIP.r, 0, 0)), w, h).x - p.x;
           const onCards = p.x + r > L.cx - L.spread - L.cardW / 2 && p.y + r > L.cy - L.cardH / 2;

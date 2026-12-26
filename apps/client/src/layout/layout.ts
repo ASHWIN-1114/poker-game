@@ -76,9 +76,15 @@ export function alongEdge(p: THREE.Vector3, side: number, offset: number): THREE
  * felt's edge, so a stack never runs into the rail at the rounded ends. `edge` is the first row's
  * distance in from the felt edge, `side` the first column's distance along the player's right hand.
  */
-export const RACK = { edge: 0.082, side: 0.26, slots: 8 };
-/** Your own: on the open felt above your pod, left of your cards (anywhere nearer hid under them). */
-export const HERO_RACK = { edge: 0.16, side: -0.45 };
+export const RACK = { edge: 0.082, side: 0.26, cols: 2 };
+const RACK_SLOTS = 8;
+/**
+ * Your own: in rows of three on the open felt beyond your cards, left of your bet. Nearer to you they
+ * hid under the hero hand, or (9+ seats) stood among your left neighbour's chips.
+ */
+export const HERO_RACK = { edge: 0.5, side: -0.2, cols: 3 };
+/** Most columns side by side in a bet. */
+export const BET_COLUMNS = 3;
 
 export interface SeatSpot {
   seat: number;
@@ -164,8 +170,8 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
     const tangent = new THREE.Vector3(n.z, 0, -n.x);
     const cards = at(-0.22, 0, 0);
     const own = seat === anchor && t === 0;
-    const { edge, side } = own ? HERO_RACK : RACK;
-    const rack = Array.from({ length: RACK.slots }, (_, k) => alongEdge(cards, side + (k % 2) * CHIP_GAP, -edge - Math.floor(k / 2) * CHIP_GAP));
+    const { edge, side, cols } = own ? HERO_RACK : RACK;
+    const rack = Array.from({ length: RACK_SLOTS }, (_, k) => alongEdge(cards, side + (k % cols) * CHIP_GAP, -edge - Math.floor(k / cols) * CHIP_GAP));
     out.push({
       seat,
       t,
@@ -175,9 +181,9 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
       character: at(TABLE.rail + 0.24, 0, -0.08),
       cards,
       bet: own ? at(HERO_BET.inward, HERO_BET.side, 0) : at(-0.46, 0, 0),
-      stack: rack[0].clone().add(rack[3]).multiplyScalar(0.5),
+      stack: rack[0].clone().add(rack[cols + 1]).multiplyScalar(0.5),
       rack,
-      button: at(-0.44, -0.25, 0),
+      button: own ? at(-0.36, -0.27, 0) : at(-0.44, -0.25, 0),
       // Just outside the rail, on the floor (Y12: no characters any more, so no room kept for one).
       // Side seats sit a little further out: a badge is wider than it is tall.
       badge: at(TABLE.rail + BADGE_GAP.ends + BADGE_GAP.sides * Math.abs(n.x), 0, 0),
