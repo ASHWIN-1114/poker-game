@@ -1,7 +1,7 @@
 // Everything that belongs to a seat: the nameplate pod (monogram disc + timer ring, name, stack,
 // status; turn glow, folded/won/away states) and the bet label, plus the dealer button and pot label.
 // No 3D bodies (decision 52); the turn is shown by the pod itself, not a ring on the felt.
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Label } from "../Label";
 import * as THREE from "three";
@@ -99,7 +99,11 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
         : undefined,
     [hero],
   );
-  const pos = spot.badge;
+  // From above, pods sit on the rail so the camera can come closer; they slide there with it.
+  const pos = overview ? spot.badgeAbove : spot.badge;
+  const slide = useRef<THREE.Group>(null);
+  useFrame((_, dt) => void slide.current?.position.lerp(pos, 1 - Math.exp(-dt * 7)));
+  const [start] = useState(() => pos.clone());
   // A throwable is picked: every other player's pod is a target, one click throws it.
   const target = useUi((s) => !!s.throwing) && !mine;
   const throwHere = () => {
@@ -112,18 +116,21 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   if (!member) {
     if (youSeated) return null;
     return (
-      <Label position={pos} center zIndexRange={[10, 0]}>
+      <group ref={slide} position={start}>
+        <Label center zIndexRange={[10, 0]}>
         <button className="sit-btn" onClick={() => useUi.getState().set({ buyInSeat: seat })}>
           <span className="sit-plus">+</span> Seat {seat + 1}
         </button>
-      </Label>
+        </Label>
+      </group>
     );
   }
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
   const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine", hero && "hero", target && "target"].filter(Boolean).join(" ");
   return (
-    <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
+    <group ref={slide} position={start}>
+    <Label center zIndexRange={[20, 10]} calculatePosition={pinned}>
       <div className={cls} key={won} onClick={target ? throwHere : undefined} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
         <Disc seat={seat} name={member.name} accent={member.avatar.accentColor} bot={member.isBot} />
         {member.rebuys > 0 && (
@@ -156,6 +163,7 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
         </div>
       </div>
     </Label>
+    </group>
   );
 }
 

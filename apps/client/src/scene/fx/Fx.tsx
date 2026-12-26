@@ -186,7 +186,7 @@ function WinBurst({ spots }: { spots: SeatSpot[] }) {
     () =>
       useStage.subscribe((st, prev) => {
         if (!st.award || st.award === prev.award || useUi.getState().reduceMotion) return;
-        for (const seat of st.award.seats) if (spots[seat]) sparkles(...toScreen(spots[seat].badge, camera, size), [PALETTE.gold, PALETTE.goldHi, PALETTE.heroLight], 34, 0.55);
+        for (const seat of st.award.seats) if (spots[seat]) sparkles(...toScreen(spots[seat].badgeAbove, camera, size), [PALETTE.gold, PALETTE.goldHi, PALETTE.heroLight], 34, 0.55);
       }),
     [spots, camera, size],
   );
@@ -215,10 +215,11 @@ export function Fx({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null
     [],
   );
   // Where a seat's bubble goes. Your own seat's bubble floats near the camera edge of the table.
+  const pod = (seat: number) => (overview ? spots[seat].badgeAbove : spots[seat].badge).clone();
   const anchor = (seat: number | null) => {
     if (seat === null || !spots[seat]) return CAMERA_HOME.target.clone().setY(0.4);
     if (seat === mySeat) return spots[seat].cards.clone().addScaledVector(spots[seat].normal, 0.2).setY(0.35);
-    return spots[seat].badge.clone().setY(spots[seat].badge.y + 0.16);
+    return pod(seat).setY(0.16);
   };
   return (
     <group>
@@ -227,7 +228,7 @@ export function Fx({ spots, mySeat }: { spots: SeatSpot[]; mySeat: number | null
         if (f.kind === "throw") {
           // Land on the target's badge itself (your own seat: near your cards), so the hit reads as on them.
           const t = f.target;
-          const to = t === undefined || !spots[t] ? null : t === mySeat ? anchor(t).setY(0.3) : spots[t].badge.clone();
+          const to = t === undefined || !spots[t] ? null : t === mySeat ? anchor(t).setY(0.3) : pod(t);
           if (!to) return null;
           const from = f.fromSeat !== null ? anchor(f.fromSeat) : new THREE.Vector3(0, 1.2, 2);
           const item = (f.value in THROW_STYLE ? f.value : "tomato") as Throwable;

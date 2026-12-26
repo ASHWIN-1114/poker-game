@@ -53,17 +53,18 @@ export const PALETTE = {
 /** Chip colour per value, in CHIP_VALUES order (5k, 1k, 500, 100, 25, 5, 1). */
 export const CHIP_COLORS = [PALETTE.gold, PALETTE.chipPurple, PALETTE.ink, PALETTE.mintLo, PALETTE.chipBlue, PALETTE.coral, PALETTE.ivory];
 /**
- * Per chip value (same order): edge-spot colour, inlay disc colour and the value's colour on the inlay.
- * Light chips get dark spots; the 5k chip gets an ink inlay with gold numerals.
+ * Per chip value (same order): the colour of the edge inserts and ring, the inlay disc (its colour times
+ * `deep`: a darker shade of the chip itself, so a chip reads as its colour from across the table) and the
+ * value printed on it. Light chips get dark inserts.
  */
 export const CHIP_TRIM = [
-  { spot: PALETTE.ink, inlay: PALETTE.ink, value: PALETTE.gold },
-  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.chipPurple },
-  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.ink },
-  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.mintLo },
-  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.chipBlue },
-  { spot: PALETTE.ivory, inlay: PALETTE.ivory, value: PALETTE.coralLo },
-  { spot: PALETTE.chipBlue, inlay: PALETTE.ivory, value: PALETTE.chipBlue },
+  { spot: PALETTE.ink, inlay: PALETTE.ink, deep: 1, value: PALETTE.goldHi },
+  { spot: PALETTE.ivory, inlay: PALETTE.chipPurple, deep: 0.5, value: PALETTE.white },
+  { spot: PALETTE.goldHi, inlay: PALETTE.ink, deep: 0.8, value: PALETTE.goldHi },
+  { spot: PALETTE.ivory, inlay: PALETTE.mintLo, deep: 0.45, value: PALETTE.white },
+  { spot: PALETTE.ivory, inlay: PALETTE.chipBlue, deep: 0.5, value: PALETTE.white },
+  { spot: PALETTE.ivory, inlay: PALETTE.coralLo, deep: 0.7, value: PALETTE.white },
+  { spot: PALETTE.chipBlue, inlay: PALETTE.ivory, deep: 1, value: PALETTE.ink },
 ];
 
 /** Suit colours on the cards: 2-colour deck, and the 4-colour option (diamonds blue, clubs green). */

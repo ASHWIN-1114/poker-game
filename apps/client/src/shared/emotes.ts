@@ -39,8 +39,8 @@ export const EMOTE_LABEL: Partial<Record<Emote, string>> = {
   lgtv: "LG TV",
 };
 
-/** The big ones, with drawn art (shared/EmoteArt.tsx) and a row of their own in the tray. */
-export const SHOWSTOPPERS: readonly Emote[] = ["dab", "lgtv"];
+/** Emotes with drawn art instead of an emoji (shared/EmoteArt.tsx). */
+export const DRAWN: readonly Emote[] = ["dab", "lgtv"];
 
 /** Seconds into the LG TV emote when it bursts into sparkles (its sound clip bursts then too). */
 export const LGTV_BURST = 1.7;

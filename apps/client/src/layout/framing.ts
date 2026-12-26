@@ -27,7 +27,7 @@ export interface FramePoint {
 /**
  * HUD safe zones, in CSS pixels: the contract with the HUD layout (plan 2.6).
  * - The top bar is a full-width strip nothing may enter.
- * - The bottom strip (chat button, action bar, emote button; `.bottom-center` in styles.css) owns a
+ * - The bottom strip (chat button, action bar, emote button, none of which ever move; `.bottom-center` in styles.css) owns a
  *   rectangle at the bottom centre. Nothing enters it: the near rail stays `railGap` above it, so
  *   the table sits a little higher with air between it and the buttons (Y12 round 2).
  * - Everything else at the bottom, corners included, belongs to the near-side seat badges.
@@ -38,11 +38,11 @@ export const SAFE = {
   /** Thin bottom margin for the rail and for badges outside the action bar. */
   bottom: 18,
   /** The action bar's rectangle, centred at the bottom of the screen. */
-  actionBar: { halfWidth: 280, height: 100 },
+  actionBar: { halfWidth: 296, height: 100 },
   /** Clear space between the top of the bottom strip and the near rail. */
   railGap: 14,
-  /** From above only one button (Deal next hand) sits there: the near rail stops just over it. */
-  overviewRailBottom: 60,
+  /** From above only one row of buttons (Deal next hand) sits there: the strip is this tall instead. */
+  overviewStrip: 64,
 };
 /**
  * Your two cards in the hero layer (plan 2.2), in CSS pixels: big, fanned, just above the bottom
@@ -204,7 +204,7 @@ const badgePad = (bottom: number = SAFE.bottom) => pad(SAFE.top + BADGE_HALF.h, 
 export function fitTable(spots: SeatSpot[], width: number, height: number, fov = FRAMING.fov, pitch = FRAMING.pitch, overview = false): Framing {
   const pts = framePoints(spots, overview);
   // From above, your cards lie on the table with everyone's: only the bottom strip stays reserved.
-  const zones = overview ? bottomZones(width, height).slice(0, 1) : bottomZones(width, height);
+  const zones = overview ? [{ halfWidth: SAFE.actionBar.halfWidth, height: SAFE.overviewStrip }] : bottomZones(width, height);
   let f = fitCamera(pts, width, height, fov, pitch);
   for (let pass = 0; pass < 8; pass++) {
     let changed = false;
@@ -231,14 +231,14 @@ export const fitOverview = (spots: SeatSpot[], width: number, height: number) =>
 /** Everything that must stay on screen for a table with these seat spots (`overview`: your own badge too). */
 export function framePoints(spots: SeatSpot[], overview = false): FramePoint[] {
   const out: FramePoint[] = [];
-  const railPad = pad(SAFE.top, overview ? SAFE.overviewRailBottom : SAFE.actionBar.height + SAFE.railGap, SAFE.side);
+  const railPad = pad(SAFE.top, overview ? SAFE.overviewStrip : SAFE.actionBar.height + SAFE.railGap, SAFE.side);
   for (let i = 0; i < 32; i++) {
     const { p } = stadium(i / 32, TABLE.rail);
     out.push({ p: p.setY(TABLE.railHeight), pad: railPad });
   }
   for (const s of spots) {
     if (s.t === 0 && !overview) continue; // the viewer's own seat: badge and cards belong to the hero layer (2.2)
-    out.push({ p: s.badge.clone(), pad: badgePad(), badge: true });
+    out.push({ p: (overview ? s.badgeAbove : s.badge).clone(), pad: badgePad(), badge: true });
   }
   return out;
 }

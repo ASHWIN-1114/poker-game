@@ -75,9 +75,9 @@ export function blobSpots(seats: readonly BlobSeat[], pot: number, spots: readon
   for (const s of seats) {
     const spot = spots[s.seat];
     if (!spot || !s.memberId) continue;
-    if (s.stack > 0) out.push({ pos: spot.stack, yaw: spot.yaw, sx: 0.2, sz: 0.13 });
-    if (s.bet > 0) out.push({ pos: spot.bet, yaw: spot.yaw, sx: 0.12, sz: 0.11 });
+    if (s.stack > 0) out.push({ pos: spot.stack, yaw: spot.yaw, sx: 0.27, sz: 0.27 });
+    if (s.bet > 0) out.push({ pos: spot.bet, yaw: spot.yaw, sx: 0.26, sz: 0.15 });
   }
-  if (pot > 0) out.push({ pos: POT_SPOT, yaw: 0, sx: 0.34, sz: 0.16 });
+  if (pot > 0) out.push({ pos: POT_SPOT, yaw: 0, sx: 0.46, sz: 0.22 });
   return out.slice(0, BLOB_CAP);
 }

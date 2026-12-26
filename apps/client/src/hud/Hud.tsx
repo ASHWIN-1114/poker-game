@@ -519,8 +519,8 @@ export function Hud() {
           <SeatControls />
           <ActionBar />
         </div>
+        <EmoteBar />
       </div>
-      <EmoteBar />
       <BuyInDialog />
       <HostPanel />
       <LedgerPanel />

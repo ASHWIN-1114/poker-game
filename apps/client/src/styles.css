@@ -666,29 +666,18 @@ kbd {
   margin: 4px 0;
 }
 
-/* Bottom strip: [chat] [seat controls / action bar] [same width empty, so the bar stays centred]. It must stay inside SAFE.actionBar
-   (layout/framing.ts: 560 × 100 px at the bottom centre), the one rectangle seat badges keep out of. */
+/* Bottom strip: [chat] [seat controls / action bar] [emotes]. The middle has a fixed width, so the two round
+   buttons never move, whatever the bar shows (F49). It must stay inside SAFE.actionBar (layout/framing.ts:
+   592 × 100 px at the bottom centre), the one rectangle seat badges keep out of. */
 .bottom-center {
   position: absolute;
   left: 50%;
   bottom: 12px;
   transform: translateX(-50%);
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: 46px min(484px, calc(100vw - 124px)) 46px;
+  align-items: end;
   gap: 8px;
-  max-width: 560px;
-  padding-right: 50px;
-}
-/* Emotes live in the corner, never next to the action buttons; on narrow windows, above the strip. */
-.dock.emote-corner {
-  position: absolute;
-  left: 14px;
-  bottom: 12px;
-}
-@media (max-width: 700px) {
-  .dock.emote-corner {
-    bottom: 116px;
-  }
 }
 .bottom-mid {
   display: flex;
@@ -742,9 +731,9 @@ kbd {
 .dock-pop {
   position: absolute;
   bottom: 54px;
-  left: 0;
+  right: 0; /* chat opens to the left, emotes to the right: never over your cards */
   padding: 10px;
-  transform-origin: bottom left;
+  transform-origin: bottom right;
   animation: pop-up 0.3s var(--pop);
   z-index: 30;
 }
@@ -754,7 +743,8 @@ kbd {
   left: auto;
   right: 54px;
   bottom: 2px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: max(180px, calc(50vw - 320px)); /* never past the screen's left edge */
   padding: 8px 16px 8px 12px;
   pointer-events: none;
   transform-origin: right center;
@@ -829,11 +819,10 @@ kbd {
 /* Each emote is a little key you press down. */
 .emote-grid {
   display: grid;
-  grid-template-columns: repeat(7, 38px);
+  grid-template-columns: repeat(9, 38px);
   gap: 5px;
 }
-.emote,
-.show-btn {
+.emote {
   position: relative;
   border: none;
   border-radius: 11px;
@@ -866,47 +855,22 @@ kbd {
 .throws .emote {
   background: linear-gradient(rgb(var(--coral-rgb) / 0.3), rgb(var(--coral-rgb) / 0.13));
 }
-.emote:hover,
-.show-btn:hover {
+.emote:hover {
   z-index: 1;
   transform: translateY(-4px) scale(1.14) rotate(-4deg);
   background: linear-gradient(rgb(var(--gold-rgb) / 0.45), rgb(var(--gold-rgb) / 0.2));
   box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.25), 0 6px 0 var(--shade);
 }
-.emote:active,
-.show-btn:active {
+.emote:active {
   transform: translateY(3px) scale(0.98);
   box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 0 0 var(--shade);
 }
-.show-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.show-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 58px;
-  padding: 0 10px;
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 700;
-}
-.show-btn svg {
-  width: auto;
-  height: 46px;
-}
-.show-btn:hover {
-  transform: translateY(-3px) rotate(-1.5deg);
-}
-.show-btn.s-dab {
-  --accent: var(--chip-blue);
-  background: linear-gradient(120deg, rgb(var(--chip-blue-rgb) / 0.55), rgb(var(--rim-light-rgb) / 0.25));
-}
-.show-btn.s-lgtv {
-  background: linear-gradient(rgb(var(--ink-rgb) / 0.35), rgb(var(--ink-rgb) / 0.55)), var(--rainbow);
+/* The drawn ones (dab, LG TV) fit their key like any emoji. */
+.emote svg {
+  display: block;
+  width: 32px;
+  height: 30px;
+  margin: 0 auto;
 }
 
 /* top-bar menu (Seat ▾) */
@@ -1160,6 +1124,19 @@ kbd {
   gap: 10px;
   padding-bottom: 4px; /* room for the lip */
 }
+/* Big numbers (ActionBar `tight`): smaller type and no key caps, so the row never reaches the round buttons. */
+.main-row.tight {
+  gap: 8px;
+}
+.main-row.tight .act {
+  min-width: 84px;
+  padding: 0 12px;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.main-row.tight .act kbd {
+  display: none;
+}
 /* --face / --face-lo: the button's top-to-bottom gradient; --lip: the darker depth edge under it. */
 .act {
   --face: var(--ink-3);
@@ -1399,8 +1376,7 @@ kbd {
   white-space: nowrap;
   pointer-events: none;
 }
-.emote:disabled,
-.show-btn:disabled {
+.emote:disabled {
   opacity: 0.35;
   pointer-events: none;
 }
@@ -1627,7 +1603,7 @@ kbd {
   animation: drop-in 0.22s var(--pop);
   pointer-events: none;
 }
-/* An emote over a seat (scene/fx/EmotePop.tsx): a sunburst in the player's colour, the emoji on top with a
+/* An emote over a seat (scene/fx/EmotePop.tsx): the emoji with a
    move of its own (.m-*, shared/emotes.ts EMOTE_STYLE), and little things flying off it. */
 .emote-box {
   position: relative;
@@ -1653,18 +1629,6 @@ kbd {
 }
 .e-lgtv .emote-pop {
   animation: none;
-}
-.emote-rays {
-  position: absolute;
-  inset: -14px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(var(--accent) 0 15deg, transparent 15deg 30deg);
-  -webkit-mask: radial-gradient(closest-side, black 25%, transparent);
-  mask: radial-gradient(closest-side, black 25%, transparent);
-  animation: rays 2.6s linear forwards;
-}
-.e-lgtv .emote-rays {
-  animation-duration: 1.7s;
 }
 .m-wag { transform-origin: 70% 90%; animation: m-wag 0.36s ease-in-out 0.15s 5 alternate both; }
 .m-bounce { animation: m-bounce 0.3s ease-in-out 0.2s 6 alternate both; }
@@ -1694,12 +1658,6 @@ kbd {
 @keyframes m-look { 0%, 18% { transform: translateX(-10px); } 28%, 52% { transform: translateX(10px); } 64%, 100% { transform: none; } }
 @keyframes m-glow { from { filter: brightness(1); } to { filter: brightness(1.35); transform: scale(1.08); } }
 @keyframes m-breathe { from { transform: scale(0.95); } to { transform: scale(1.09); } }
-@keyframes rays {
-  0% { opacity: 0; transform: scale(0.3); }
-  12% { opacity: 0.75; transform: scale(1.1) rotate(8deg); }
-  80% { opacity: 0.55; }
-  100% { opacity: 0; transform: scale(1) rotate(70deg); }
-}
 .emote-bit {
   position: absolute;
   left: calc(50% + var(--x));
@@ -3187,20 +3145,19 @@ body.shake-soft { animation: shake-soft 0.35s linear; }
   font-size: 22px;
   border: 2px solid rgb(var(--brass-rgb) / 0.55);
 }
-.emote-corner .dock-btn {
-  width: 54px;
-  height: 54px;
-  font-size: 28px;
-}
-.emote-corner .dock-pop {
-  bottom: 68px;
-}
-.emote-corner .dock-btn:hover {
+.emote-dock .dock-btn:hover {
   transform: translateY(-3px) scale(1.08) rotate(-10deg);
 }
-.emote-corner .aim-tip {
-  left: 66px;
-  bottom: 8px;
+.emote-dock .dock-pop {
+  right: auto;
+  left: -64px;
+  transform-origin: 88px 100%;
+}
+@media (max-width: 1100px) {
+  .emote-dock .dock-pop {
+    left: auto;
+    right: 0;
+  }
 }
 /* Home: four aces dealt behind the logo. */
 .home-stack {
@@ -3250,7 +3207,6 @@ body.shake-soft { animation: shake-soft 0.35s linear; }
   from { transform: translateY(120px) rotate(0); opacity: 0; }
 }
 .reduce-motion .banner::before,
-.reduce-motion .emote-rays,
 .reduce-motion .badge-action,
 .reduce-motion .card-fan i {
   animation: none;

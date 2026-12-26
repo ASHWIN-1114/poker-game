@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { useApp } from "../../state/store";
 import { useStage, type Stage } from "../../state/stage";
 import { CHIP_VALUES, chipBreakdown, splitPot } from "../../shared/chips";
-import { CHIP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
+import { CHIP, CHIP_GAP, POT_SPOT, potPileColumns, potPileSpot, type SeatSpot } from "../../layout/layout";
 import { Mover } from "../../anim/motion";
 import { windup } from "../../anim/dramaMotion";
 import { crackSpread, drainLeft } from "../../anim/showdownMotion";
@@ -20,7 +20,9 @@ import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
 
 const PILE_CAP = 1400;
 const FLIERS = 72;
-const COLUMN = 12;
+/** Chips in a column before the next one starts, and the most columns a pile may have (taller columns instead, beyond that). */
+const COLUMN = 10;
+const MAX_COLUMNS = 8;
 
 /** The pot's piles: main pot first, then side pots, from the server's pot list. */
 const viewPots = () => useApp.getState().view?.hand?.pot.pots ?? [];
@@ -54,17 +56,17 @@ function valueAtlas() {
     g.textBaseline = "middle";
     CHIP_VALUES.forEach((v, i) => {
       const label = chipLabel(v);
-      let size = 74;
+      let size = 88;
       g.font = `700 ${size}px ${FONT.display}`;
       const w = g.measureText(label).width;
-      if (w > CELL * 0.74) size *= (CELL * 0.74) / w; // "500" fits inside the round inlay
+      if (w > CELL * 0.82) size *= (CELL * 0.82) / w; // "500" fits inside the round inlay
       g.font = `700 ${size}px ${FONT.display}`;
       g.fillText(label, i * CELL + CELL / 2, CELL / 2 + size * 0.06);
     });
     tex.needsUpdate = true;
   };
   paint();
-  document.fonts?.load(`700 74px "${FONT.displayFamily}"`).then(paint, () => {});
+  document.fonts?.load(`700 88px "${FONT.displayFamily}"`).then(paint, () => {});
   return tex;
 }
 
@@ -72,13 +74,13 @@ const linear = (hexes: string[]) => hexes.map((h) => new THREE.Color(h));
 
 function chipMaterial() {
   const atlas = valueAtlas();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
   m.userData.atlas = atlas;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uAtlas = { value: atlas };
     sh.uniforms.uBody = { value: linear(CHIP_COLORS) };
     sh.uniforms.uSpot = { value: linear(CHIP_TRIM.map((t) => t.spot)) };
-    sh.uniforms.uInlay = { value: linear(CHIP_TRIM.map((t) => t.inlay)) };
+    sh.uniforms.uInlay = { value: CHIP_TRIM.map((t) => new THREE.Color(t.inlay).multiplyScalar(t.deep)) };
     sh.uniforms.uValue = { value: linear(CHIP_TRIM.map((t) => t.value)) };
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float aPart;\nattribute float aDenom;\nvarying float vPart;\nvarying float vDenom;\nvarying vec2 vChipUv;")
@@ -102,37 +104,44 @@ function chipMaterial() {
         float chipInlay = 0.0;
         {
           int d = int(vDenom + 0.5);
-          vec3 col = uBody[d];
+          // A touch more colour than the paint: the warm lamp and AgX wash small chips out.
+          vec3 body = max(mix(vec3(dot(uBody[d], vec3(0.2126, 0.7152, 0.0722))), uBody[d], 1.35), 0.0);
+          vec3 col = body;
           if (vPart < 0.5) {
-            // 6 edge spots round the band and over the bevel.
-            float f = fract(vChipUv.x * 6.0);
-            float spot = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(0.28, 0.3, f));
-            col = mix(col, uSpot[d], spot);
-            // Clay grain: a faint ribbing round the edge.
-            col *= 0.96 + 0.04 * sin(vChipUv.x * 6.2831853 * 90.0);
+            // 8 inserts moulded through the edge, each with a thin body-coloured stripe down the middle.
+            float f = abs(fract(vChipUv.x * 8.0) - 0.5);
+            float w = fwidth(vChipUv.x) * 8.0;
+            float spot = 1.0 - smoothstep(0.16 - w, 0.16 + w, f);
+            float stripe = (1.0 - smoothstep(0.035, 0.035 + w, f)) * (1.0 - smoothstep(0.1, 0.3, w));
+            col = mix(col, uSpot[d], spot * (1.0 - stripe));
+            // A dark line where two chips meet, so a stack can be counted.
+            col *= 0.55 + 0.45 * smoothstep(0.0, 0.2, vChipUv.y) * (1.0 - smoothstep(0.86, 1.0, vChipUv.y));
           } else {
             vec2 p = vChipUv - 0.5;
             float r = length(p) * 2.0; // 0 at the centre, 1 at the chip's rim
+            float aa = max(fwidth(r), 0.004);
+            // The inserts carry on over the face's rim (the half turn lines them up with the band's).
             float a = atan(p.y, p.x) / 6.2831853 + 0.5;
-            // The edge spots carry on over the face's rim (+0.5 lines them up with the band's).
-            float f = fract(a * 6.0 + 0.5);
-            float dash = smoothstep(0.0, 0.02, f) * (1.0 - smoothstep(0.28, 0.3, f)) * smoothstep(0.78, 0.8, r);
-            col = mix(col, uSpot[d], dash);
-            // Inlay: a disc with a thin ring, the value in the middle.
-            float ring = smoothstep(0.585, 0.6, r) * (1.0 - smoothstep(0.65, 0.665, r));
-            col = mix(col, uSpot[d], ring * 0.9);
-            chipInlay = 1.0 - smoothstep(0.56, 0.575, r);
-            vec2 cell = clamp(p / 0.56 + 0.5, 0.0, 1.0);
+            float f = abs(fract(a * 8.0) - 0.5);
+            float w = aa * 8.0 / (6.2831853 * max(r, 0.3));
+            col = mix(col, uSpot[d], (1.0 - smoothstep(0.16 - w, 0.16 + w, f)) * smoothstep(0.76 - aa, 0.76 + aa, r));
+            // A pressed groove, a bright ring, then the deep-coloured inlay with the value.
+            float groove = smoothstep(0.7 - aa, 0.7, r) * (1.0 - smoothstep(0.76, 0.76 + aa, r));
+            col = mix(col, body * 0.45, groove);
+            float ring = smoothstep(0.65 - aa, 0.65 + aa, r) * (1.0 - smoothstep(0.7 - aa, 0.7 + aa, r));
+            col = mix(col, uSpot[d], ring);
+            chipInlay = 1.0 - smoothstep(0.65 - aa, 0.65 + aa, r);
+            vec2 cell = clamp(p / 0.65 + 0.5, 0.0, 1.0);
             float text = texture2D(uAtlas, vec2((float(d) + cell.x) / 7.0, cell.y)).r * chipInlay;
-            col = mix(col, uInlay[d], chipInlay);
-            col = mix(col, uValue[d], text);
+            col = mix(col, uInlay[d] * (1.15 - 0.3 * r), chipInlay);
+            col = mix(col, uValue[d], smoothstep(0.25, 0.7, text));
           }
           diffuseColor.rgb *= col;
         }`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.38, chipInlay);",
+        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, chipInlay);",
       );
   };
   return m;
@@ -144,52 +153,57 @@ const jitter = (i: number) => {
   return x - Math.floor(x) - 0.5;
 };
 
-interface PileSpec {
-  origin: THREE.Vector3;
-  tangent: THREE.Vector3;
-  normal: THREE.Vector3;
+/** Chips in a pile's columns, biggest values first: a column per value, split when it gets too tall. */
+function pileColumns(chips: number[]) {
+  for (let cap = COLUMN; ; cap += 5) {
+    const cols: number[][] = [];
+    let last = -1;
+    for (const d of chips) {
+      if (d !== last || cols[cols.length - 1].length >= cap) cols.push([]);
+      cols[cols.length - 1].push(d);
+      last = d;
+    }
+    if (cols.length <= MAX_COLUMNS) return cols;
+  }
 }
 
-/**
- * Lay out one pile: a column per chip value (taller values split into more columns of ≤ COLUMN),
- * columns side by side along `tangent`, extra rows towards the table centre. `grow` "centre" spreads
- * columns both ways (bets, pot); "out" grows only along +tangent, so a player's stack spreads away
- * from their cards instead of into them.
- */
-function layoutPile(
-  amount: number,
-  spec: PileSpec,
-  out: { pos: THREE.Vector3; denom: number; seed: number }[],
-  seed: number,
-  pot = false,
-  grow: "centre" | "out" = "centre",
-  columns = pot ? 6 : 4,
-) {
-  const chips = chipBreakdown(amount, pot ? 8 : 6, pot ? 60 : 40);
-  // Group by denomination: each denomination gets its own column(s).
-  const cols: number[][] = [];
-  let last = -1;
-  for (const d of chips) {
-    if (d !== last || cols[cols.length - 1].length >= COLUMN) cols.push([]);
-    cols[cols.length - 1].push(d);
-    last = d;
-  }
-  const perRow = columns;
-  const gap = CHIP.r * 2.08;
-  cols.forEach((col, ci) => {
-    const row = Math.floor(ci / perRow);
-    const inRow = Math.min(perRow, cols.length - row * perRow);
-    const x = grow === "out" ? ci % perRow : (ci % perRow) - (inRow - 1) / 2;
+/** Spots for the columns of a bet or pot pile: centred rows along `tangent`, further rows towards −`normal`. */
+const rows = (origin: THREE.Vector3, tangent: THREE.Vector3, normal: THREE.Vector3, perRow: number) => (n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, n - row * perRow);
+    return origin
+      .clone()
+      .addScaledVector(tangent, ((i % perRow) - (inRow - 1) / 2) * CHIP_GAP)
+      .addScaledVector(normal, -row * CHIP_GAP);
+  });
+const potRows = (origin: THREE.Vector3, perRow: number) => rows(origin, X, Z, perRow);
+const X = new THREE.Vector3(1, 0, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+
+interface PileChip {
+  pos: THREE.Vector3;
+  denom: number;
+  seed: number;
+  /** The top chip of its column: laid nearly straight, so its value reads. */
+  top: boolean;
+}
+
+/** Lay out one pile on `spotsFor(columns)`: the tallest columns go furthest from the camera, so none hides another. */
+function layoutPile(amount: number, spotsFor: (n: number) => THREE.Vector3[], out: PileChip[], seed: number, pot = false) {
+  const cols = pileColumns(chipBreakdown(amount, pot ? 8 : 6, pot ? 60 : 40));
+  const at = spotsFor(cols.length).sort((a, b) => (Math.abs(a.z - b.z) > 0.01 ? a.z - b.z : a.x - b.x));
+  cols.sort((a, b) => b.length - a.length); // stable: equal heights keep the biggest value first
+  cols.forEach((col, ci) =>
     col.forEach((d, k) => {
       const s = seed + ci * 31 + k;
-      const pos = spec.origin
-        .clone()
-        .addScaledVector(spec.tangent, x * gap + jitter(s) * 0.003)
-        .addScaledVector(spec.normal, -row * gap * 0.92 + jitter(s + 7) * 0.003);
+      const pos = at[ci].clone();
+      pos.x += jitter(s) * 0.003;
+      pos.z += jitter(s + 7) * 0.003;
       pos.y = k * CHIP.h;
-      out.push({ pos, denom: d, seed: s });
-    });
-  });
+      out.push({ pos, denom: d, seed: s, top: k === col.length - 1 });
+    }),
+  );
 }
 
 interface Props {
@@ -235,7 +249,7 @@ export function Chips({ spots }: Props) {
       nextFlight: 0,
       dirty: true,
       wasFlying: false,
-      piles: [] as { pos: THREE.Vector3; denom: number; seed: number }[],
+      piles: [] as PileChip[],
       /** Which piles are each seat's stack (indices into `piles`), for the all-in wind-up. */
       stackRange: new Map<number, [number, number]>(),
       /** An all-in's stack coiling up before the shove (J.3), seconds on the performance clock. */
@@ -259,7 +273,6 @@ export function Chips({ spots }: Props) {
   }, []);
 
   useEffect(() => {
-    const potSpec: PileSpec = { origin: POT_SPOT, tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) };
     const where = (key: string) => {
       if (key === "pot") return POT_SPOT;
       const spot = spots[Number(key.slice(1))];
@@ -491,7 +504,7 @@ export function Chips({ spots }: Props) {
           amounts.forEach((a, i) => {
             const origin = potPileSpot(i, amounts.length);
             const from = state.piles.length;
-            layoutPile(a, { origin, tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true, "centre", potPileColumns(amounts.length));
+            layoutPile(a, potRows(origin, potPileColumns(amounts.length)), state.piles, seed + i * 17, true);
             if (i < p.piles.length) p.ranges.push({ from, to: state.piles.length, off: origin.sub(POT_SPOT) });
           });
           continue;
@@ -500,7 +513,7 @@ export function Chips({ spots }: Props) {
         if (key === "pot") {
           const piles = splitPot(amount, viewPots());
           piles.forEach((a, i) =>
-            layoutPile(a, { origin: potPileSpot(i, piles.length), tangent: new THREE.Vector3(1, 0, 0), normal: new THREE.Vector3(0, 0, 1) }, state.piles, seed + i * 17, true, "centre", potPileColumns(piles.length)),
+            layoutPile(a, potRows(potPileSpot(i, piles.length), potPileColumns(piles.length)), state.piles, seed + i * 17, true),
           );
           continue;
         }
@@ -508,7 +521,7 @@ export function Chips({ spots }: Props) {
         if (!spot) continue;
         const isStack = key[0] === "s";
         const from = state.piles.length;
-        layoutPile(amount, { origin: isStack ? spot.stack : spot.bet, tangent: spot.tangent, normal: spot.normal }, state.piles, seed, false, isStack ? "out" : "centre");
+        layoutPile(amount, isStack ? (n) => spot.rack.slice(0, n) : rows(spot.bet, spot.tangent, spot.normal, 4), state.piles, seed);
         if (isStack) state.stackRange.set(Number(key.slice(1)), [from, state.piles.length]);
       }
     }
@@ -520,7 +533,7 @@ export function Chips({ spots }: Props) {
     for (let i = 0; i < state.piles.length; i++) {
       const c = state.piles[i];
       if (n >= PILE_CAP) break;
-      tmp.q.setFromEuler(tmp.e.set(0, jitter(c.seed) * 3, 0));
+      tmp.q.setFromEuler(tmp.e.set(0, jitter(c.seed) * (c.top ? 0.5 : 3), 0));
       let pos = c.pos;
       if (cracking && state.payout) {
         // Cracking: the winners' piles start together in the middle and spring out to their spots.

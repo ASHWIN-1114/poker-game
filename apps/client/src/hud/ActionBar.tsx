@@ -199,7 +199,7 @@ export function ActionBar() {
           </div>
         </div>
       )}
-      <div className="main-row">
+      <div className={`main-row${String(l.callAmount).length + String(l.maxTo).length >= 8 ? " tight" : ""}`}>
         {l.canFold && !l.canCheck && (
           <button className="act fold" onClick={() => click({ type: "fold" })}>
             <span className="act-label">Fold</span>

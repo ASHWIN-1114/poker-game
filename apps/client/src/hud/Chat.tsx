@@ -1,11 +1,11 @@
-// Chat and emotes, both collapsed to round buttons: chat beside the action bar, emotes in the bottom-left
-// corner, far from Check / Call (F42: an emote click landed on them when the turn came). Chat: Enter opens it, Enter sends, Escape closes; messages also
+// Chat and emotes, both collapsed to round buttons at fixed places either side of the action bar (F49: they
+// never move, whatever the bar shows). Chat: Enter opens it, Enter sends, Escape closes; messages also
 // appear as bubbles over the seats. Emotes: keys 1–9 and 0 (the first ten) work without opening the tray.
 import { useEffect, useRef, useState } from "react";
 import { cooldownMs, EMOTES, THROWABLES } from "@poker/protocol";
 import { banter } from "../shared/banter";
 import { EmoteArt } from "../shared/EmoteArt";
-import { EMOTE_LABEL, SHOWSTOPPERS, THROW_ICON, type Emote, type Throwable } from "../shared/emotes";
+import { DRAWN, EMOTE_LABEL, THROW_ICON, type Emote, type Throwable } from "../shared/emotes";
 import { useClickAway } from "./useClickAway";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
@@ -109,8 +109,6 @@ function useWait(since: number, seconds: number) {
   return waiting ? Math.ceil(left / 1000) : 0;
 }
 
-const PLAIN = EMOTES.filter((e) => !SHOWSTOPPERS.includes(e));
-
 /** Emotes and throwables. Pick a throwable, then click a player's seat (scene/seats/Seats.tsx) to throw it. */
 export function EmoteBar() {
   const send = useApp((s) => s.send);
@@ -136,7 +134,7 @@ export function EmoteBar() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const i = e.key === "0" ? 9 : /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
-      if (i >= 0 && i < PLAIN.length) emote(PLAIN[i]);
+      if (i >= 0 && i < EMOTES.length) emote(EMOTES[i]);
       if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
@@ -154,7 +152,7 @@ export function EmoteBar() {
   }, [throwing]);
   useEffect(() => () => useUi.getState().set({ throwing: null }), []);
   return (
-    <div className="dock emote-corner" ref={box}>
+    <div className="dock emote-dock" ref={box}>
       <button className={`dock-btn${open || throwing ? " on" : ""}`} onClick={() => (open || throwing ? close() : setOpen(true))} title="Emotes (keys 1–9, 0)">
         {throwing ? THROW_ICON[throwing] : "😀"}
       </button>
@@ -165,29 +163,11 @@ export function EmoteBar() {
       )}
       {open && (
         <div className="dock-pop emote-tray panel">
-          <div className="tray-title">Showstoppers</div>
-          <div className="show-row">
-            {SHOWSTOPPERS.map((e) => (
-              <button
-                key={e}
-                className={`show-btn s-${e}`}
-                disabled={emoteWait > 0}
-                title={EMOTE_LABEL[e]}
-                onClick={() => {
-                  emote(e);
-                  close();
-                }}
-              >
-                <EmoteArt emote={e} still />
-                <span>{e === "dab" ? "Dab" : "LG TV"}</span>
-              </button>
-            ))}
-          </div>
           <div className="tray-title">
             Emotes{emoteWait > 0 && <b> · {emoteWait} s</b>}
           </div>
           <div className="emote-grid">
-            {PLAIN.map((e, i) => (
+            {EMOTES.map((e, i) => (
               <button
                 key={e}
                 className="emote"
@@ -198,7 +178,7 @@ export function EmoteBar() {
                   close();
                 }}
               >
-                <EmoteArt emote={e} />
+                <EmoteArt emote={e} still={DRAWN.includes(e)} />
                 {i < 10 && <kbd>{(i + 1) % 10}</kbd>}
               </button>
             ))}

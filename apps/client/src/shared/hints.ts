@@ -6,7 +6,7 @@ export type HintId = "turn" | "watch" | "chat";
 export const HINTS: Record<HintId, string> = {
   turn: "Your turn! Keys: F fold · C check or call · R raise · ↑ ↓ size",
   watch: "Watching this hand. Tap a glowing + seat to play the next one",
-  chat: "Press Enter to chat · number keys send emotes",
+  chat: "Enter to chat · number keys for emotes",
 };
 
 export interface HintFacts {

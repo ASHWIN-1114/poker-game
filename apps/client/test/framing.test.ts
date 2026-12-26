@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { BADGE_HALF, BANNER, bannerBottom, bottomZones, fitCamera, fitOverview, fitTable, framePoints, FRAMING, heroLayout, project, SAFE } from "../src/layout/framing";
 import * as THREE from "three";
-import { BOARD_SCALE, boardSpot, CARD, seatSpots, TABLE } from "../src/layout/layout";
+import { BOARD_SCALE, boardSpot, CARD, HAND_ABOVE, seatSpots, TABLE } from "../src/layout/layout";
 
 const SIZES: [number, number][] = [
   [1280, 720],
@@ -100,21 +100,42 @@ describe("fitCamera", () => {
 describe("overview (Y12: straight down once the betting is over)", () => {
   for (const [w, h] of SIZES)
     for (const n of TABLES)
-      it(`${n} seats at ${w}×${h}: every badge (yours too) on screen, clear of the bottom strip, table ≥ 55% wide`, () => {
+      it(`${n} seats at ${w}×${h}: every badge (yours too) on screen, clear of the buttons, each other and the hands, which are bigger than in play`, () => {
         const spots = seatSpots(n, 0);
         const f = fitOverview(spots, w, h);
         const fov = FRAMING.fov;
         for (const s of spots) {
-          const p = project(f, s.badge, w, h, fov);
+          const p = project(f, s.badgeAbove, w, h, fov);
+          for (const o of spots) {
+            if (o.seat <= s.seat) continue;
+            const q = project(f, o.badgeAbove, w, h, fov);
+            expect(Math.abs(p.x - q.x) >= 2 * BADGE_HALF.w || Math.abs(p.y - q.y) >= 2 * BADGE_HALF.h, `badges ${s.seat} and ${o.seat}`).toBe(true);
+          }
           expect(p.x - BADGE_HALF.w).toBeGreaterThanOrEqual(SAFE.side - 0.5);
           expect(p.x + BADGE_HALF.w).toBeLessThanOrEqual(w - SAFE.side + 0.5);
           expect(p.y - BADGE_HALF.h, `seat ${s.seat}`).toBeGreaterThanOrEqual(SAFE.top - 0.5);
           const overBar = Math.abs(p.x - w / 2) < SAFE.actionBar.halfWidth + BADGE_HALF.w;
-          expect(p.y + BADGE_HALF.h, `seat ${s.seat}`).toBeLessThanOrEqual(h - (overBar ? SAFE.actionBar.height : SAFE.bottom) + 0.5);
+          expect(p.y + BADGE_HALF.h, `seat ${s.seat}`).toBeLessThanOrEqual(h - (overBar ? SAFE.overviewStrip : SAFE.bottom) + 0.5);
         }
-        const edge = TABLE.half + TABLE.radius + TABLE.rail;
-        const fill = (project(f, new THREE.Vector3(edge, 0, 0), w, h).x - project(f, new THREE.Vector3(-edge, 0, 0), w, h).x) / w;
-        expect(fill).toBeGreaterThanOrEqual(0.55);
+        // The point of the move (F49): hands read better from above than from your seat, the board as well.
+        const board = (g: typeof f) => project(g, boardSpot(4), w, h).x - project(g, boardSpot(0), w, h).x;
+        const ratio = board(f) / board(fitTable(spots, w, h));
+        expect(ratio).toBeGreaterThanOrEqual(0.9);
+        expect(ratio * HAND_ABOVE.scale).toBeGreaterThanOrEqual(1.15);
+        // No pod covers a turned-up hand (both cards, a few px of card stock may touch).
+        const hw = (CARD.w / 2 + HAND_ABOVE.fan) * HAND_ABOVE.scale;
+        const hh = (CARD.h / 2) * HAND_ABOVE.scale;
+        for (const s of spots) {
+          const c = s.cards.clone().addScaledVector(s.normal, -HAND_ABOVE.inward);
+          const a = project(f, c.clone().add(new THREE.Vector3(-hw, 0, -hh)), w, h);
+          const b = project(f, c.clone().add(new THREE.Vector3(hw, 0, hh)), w, h);
+          for (const o of spots) {
+            const p = project(f, o.badgeAbove, w, h);
+            const dx = Math.min(b.x, p.x + BADGE_HALF.w) - Math.max(a.x, p.x - BADGE_HALF.w);
+            const dy = Math.min(b.y, p.y + BADGE_HALF.h) - Math.max(a.y, p.y - BADGE_HALF.h);
+            expect(Math.min(dx, dy), `seat ${o.seat}'s pod on seat ${s.seat}'s hand`).toBeLessThanOrEqual(8);
+          }
+        }
       });
 });
 

@@ -68,7 +68,7 @@ export function chipShadowGeometry(r = CHIP.r, h = CHIP.h) {
 }
 
 /** The dealer puck: thicker and wider than a chip, with a fuller bevel (brass rim, ivory top). */
-export const PUCK = { r: 0.046, h: 0.022, bevel: 0.0075 };
+export const PUCK = { r: 0.056, h: 0.0295, bevel: 0.009 };
 export const puckGeometry = () => chipGeometry(PUCK.r, PUCK.h, PUCK.bevel, true);
 
 /** Text for each chip value's inlay, in CHIP_VALUES order. */

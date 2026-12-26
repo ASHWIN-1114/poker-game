@@ -3,7 +3,7 @@ import { EMOTES, THROWABLES } from "@poker/protocol";
 import { EMOTE_SPRITE } from "../src/audio/emoteSprite";
 import { pickVariant } from "../src/audio/mixer";
 import { clipFor, DIVE_S } from "../src/audio/emoteSfx";
-import { EMOTE_ICON, EMOTE_STYLE, emoteMs, LGTV_BURST, SHOWSTOPPERS, THROW_ICON, THROW_STYLE } from "../src/shared/emotes";
+import { DRAWN, EMOTE_ICON, EMOTE_STYLE, emoteMs, LGTV_BURST, THROW_ICON, THROW_STYLE } from "../src/shared/emotes";
 
 // The sound engine reads its saved mix as it loads; there is no browser here.
 vi.hoisted(() => vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} }));
@@ -17,9 +17,9 @@ describe("emotes and throwables", () => {
     }
   });
 
-  it("every emote has a move, and the showstoppers are real emotes", () => {
+  it("every emote has a move, and the drawn ones are real emotes", () => {
     for (const e of EMOTES) expect(EMOTE_STYLE[e].motion, e).toBeTruthy();
-    for (const e of SHOWSTOPPERS) expect(EMOTES).toContain(e);
+    for (const e of DRAWN) expect(EMOTES).toContain(e);
   });
 
   it("every emote and throwable has its own recorded clips in the sprite", () => {

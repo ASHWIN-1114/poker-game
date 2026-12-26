@@ -44,7 +44,7 @@ function Loading() {
 }
 
 /** Buttons that answer a press with a soft click (the action bar and the bet presets have their own sounds). */
-const CLICKY = ".btn, .dock-btn, .emote, .show-btn, .room-code, .sit-btn, .seg-btn, .swatch";
+const CLICKY = ".btn, .dock-btn, .emote, .room-code, .sit-btn, .seg-btn, .swatch";
 
 function App() {
   useEffect(() => {

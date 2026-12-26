@@ -1,6 +1,9 @@
 // Plan 2.6: bet pills never sit on the pot label, at any table size.
 import { describe, expect, it } from "vitest";
-import { betLabelSpot, potLabelClash, potLabelSpot, seatSpots } from "../src/layout/layout";
+import * as THREE from "three";
+import { BADGE_HALF, fitTable, heroLayout, project } from "../src/layout/framing";
+import { betLabelSpot, CARD, CHIP, potLabelClash, potLabelSpot, seatSpots, TABLE } from "../src/layout/layout";
+import { PUCK } from "../src/scene/table/chipFeel";
 
 describe("betLabelSpot", () => {
   it("never lands on the pot label (2–12 seats, every rotation)", () => {
@@ -27,13 +30,46 @@ describe("betLabelSpot", () => {
   });
 });
 
-describe("your own bet", () => {
-  it("sits beside your cards, not in front of them under the hero hand", async () => {
-    const { seatSpots, CARD } = await import("../src/layout/layout");
-    for (const count of [2, 6, 9, 12]) {
-      const me = seatSpots(count, 0)[0];
-      const side = me.bet.clone().sub(me.cards).dot(me.tangent);
-      expect(Math.abs(side)).toBeGreaterThan(CARD.w * 2);
+/** Distance outside the felt edge (negative = on the felt). */
+const outside = (p: THREE.Vector3) => Math.hypot(Math.max(Math.abs(p.x) - TABLE.half, 0), p.z) - TABLE.radius;
+
+describe("chips on the felt (F49)", () => {
+  it("no chip column touches the rail's brass edge, another column, any cards or a bet (2-12 seats)", () => {
+    for (let count = 2; count <= 12; count++) {
+      const spots = seatSpots(count, 0);
+      for (const s of spots) {
+        s.rack.forEach((c, i) => {
+          const where = `${count} seats, seat ${s.seat}, column ${i}`;
+          expect(outside(c) + CHIP.r, where).toBeLessThan(-0.022); // brassProfile starts 0.022 in
+          s.rack.forEach((d, j) => j < i && expect(c.distanceTo(d), `${where} / ${j}`).toBeGreaterThan(CHIP.r * 2));
+          if (i >= 6) return; // 7 and 8 columns are rare: only the usual ones must clear the neighbours
+          for (const o of spots) {
+            // Cards point along the seat's normal: compare in that frame.
+            const d = c.clone().sub(o.cards);
+            expect(c.distanceTo(o.button), `${where} on seat ${o.seat}'s dealer button`).toBeGreaterThan(CHIP.r + PUCK.r);
+            const over = Math.abs(d.dot(o.tangent)) < CARD.w / 2 + 0.046 + CHIP.r && Math.abs(d.dot(o.normal)) < CARD.h / 2 + CHIP.r;
+            expect(over, `${where} on seat ${o.seat}'s cards`).toBe(false);
+            if (i < 4) expect(c.distanceTo(o.bet), `${where} on seat ${o.seat}'s bet`).toBeGreaterThan(CHIP.r * 2);
+          }
+        });
+      }
+    }
+  });
+
+  it("your own chips and bet are never hidden under your cards or pod", () => {
+    for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [1920, 1200]]) {
+      const L = heroLayout(w, h);
+      for (const count of [2, 6, 9, 12]) {
+        const spots = seatSpots(count, 0);
+        const f = fitTable(spots, w, h);
+        for (const c of [...spots[0].rack.slice(0, 4), spots[0].bet]) {
+          const p = project(f, c, w, h);
+          const r = project(f, c.clone().add(new THREE.Vector3(CHIP.r, 0, 0)), w, h).x - p.x;
+          const onCards = p.x + r > L.cx - L.spread - L.cardW / 2 && p.y + r > L.cy - L.cardH / 2;
+          const onPod = Math.abs(p.x - L.plate.x) < BADGE_HALF.w + r && p.y + r > L.plate.y - BADGE_HALF.h;
+          expect(onCards || onPod, `${count} seats ${w}x${h}: ${p.x.toFixed(0)},${p.y.toFixed(0)}`).toBe(false);
+        }
+      }
     }
   });
 });

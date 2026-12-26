@@ -17,7 +17,9 @@ export const TABLE = {
 export const CARD = { w: 0.17, h: 0.238 };
 /** Community cards are drawn bigger than hole cards so the board reads from every seat (plan 2.3). */
 export const BOARD_SCALE = 1.4;
-export const CHIP = { r: 0.031, h: 0.0105 };
+export const CHIP = { r: 0.043, h: 0.0145 };
+/** Centre-to-centre distance of neighbouring chip columns: a hair more than a chip, so they never cut into each other. */
+export const CHIP_GAP = CHIP.r * 2.08;
 
 const perimeter = (r: number) => 4 * TABLE.half + 2 * Math.PI * r;
 
@@ -58,6 +60,26 @@ export function stadium(t: number, offset: number) {
   return { p, n };
 }
 
+/** The point `side` further along the player's right hand from `p`, following the table's curve, `offset` from the felt edge. */
+export function alongEdge(p: THREE.Vector3, side: number, offset: number): THREE.Vector3 {
+  const L = TABLE.half;
+  const r = TABLE.radius + offset;
+  let d: number;
+  if (p.x < -L) d = L + Math.atan2(-L - p.x, p.z) * r;
+  else if (p.x > L) d = 3 * L + Math.PI * r + Math.atan2(p.x - L, -p.z) * r;
+  else d = p.z > 0 ? -p.x : 2 * L + Math.PI * r + p.x;
+  return stadium((d - side) / perimeter(r), offset).p;
+}
+
+/**
+ * Where a player's chips stand: columns in rows of two beside their cards, each row following the
+ * felt's edge, so a stack never runs into the rail at the rounded ends. `edge` is the first row's
+ * distance in from the felt edge, `side` the first column's distance along the player's right hand.
+ */
+export const RACK = { edge: 0.082, side: 0.26, slots: 8 };
+/** Your own: on the open felt above your pod, left of your cards (anywhere nearer hid under them). */
+export const HERO_RACK = { edge: 0.16, side: -0.45 };
+
 export interface SeatSpot {
   seat: number;
   /** Fraction around the table (0 = bottom centre, nearest the camera). */
@@ -71,9 +93,14 @@ export interface SeatSpot {
   character: THREE.Vector3;
   cards: THREE.Vector3;
   bet: THREE.Vector3;
+  /** Middle of the player's chips (where flying chips leave and land). */
   stack: THREE.Vector3;
+  /** Where each column of the player's chips stands (see RACK). */
+  rack: THREE.Vector3[];
   button: THREE.Vector3;
   badge: THREE.Vector3;
+  /** The badge in the view from above: pulled in onto the rail, so the camera can come closer. */
+  badgeAbove: THREE.Vector3;
 }
 
 /**
@@ -113,8 +140,13 @@ export function seatTs(count: number, anchor: number, occupied?: readonly boolea
 /** How far outside the rail a seat badge's centre sits: `ends` at the top and bottom, plus `sides` at the sides. */
 export const BADGE_GAP = { ends: 0.13, sides: 0.07 };
 
-/** Where the bottom (your) seat's bet goes: beside the hero cards, toward its stack side. */
-export const HERO_BET = { inward: -0.36, side: 0.62 };
+/** The same from above, on the rail itself. */
+export const BADGE_ABOVE = { ends: 0.13, sides: 0.22 };
+/** Hands turned up in the view from above: drawn bigger and a little further in, so every one reads and no pod covers it. */
+export const HAND_ABOVE = { scale: 1.3, inward: 0.04, fan: 0.05 };
+
+/** Where the bottom (your) seat's bet goes: on the felt just beyond the hero cards, clear of them at every size. */
+export const HERO_BET = { inward: -0.5, side: 0.2 };
 
 /** Seat spots for a table with `count` seats, rotated so `anchor` is at the bottom (see seatTs). */
 export function seatSpots(count: number, anchor: number, occupied?: readonly boolean[]): SeatSpot[] {
@@ -130,6 +162,10 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
     };
     const { n } = stadium(t, 0);
     const tangent = new THREE.Vector3(n.z, 0, -n.x);
+    const cards = at(-0.22, 0, 0);
+    const own = seat === anchor && t === 0;
+    const { edge, side } = own ? HERO_RACK : RACK;
+    const rack = Array.from({ length: RACK.slots }, (_, k) => alongEdge(cards, side + (k % 2) * CHIP_GAP, -edge - Math.floor(k / 2) * CHIP_GAP));
     out.push({
       seat,
       t,
@@ -137,14 +173,15 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
       tangent,
       yaw: Math.atan2(n.x, n.z),
       character: at(TABLE.rail + 0.24, 0, -0.08),
-      cards: at(-0.22, 0, 0),
-      // Your own bet sits to the right of your cards: in front of them it hid under the big hero hand.
-      bet: seat === anchor ? at(HERO_BET.inward, HERO_BET.side, 0) : at(-0.46, 0, 0),
-      stack: at(-0.07, 0.2, 0),
-      button: at(-0.3, -0.21, 0),
+      cards,
+      bet: own ? at(HERO_BET.inward, HERO_BET.side, 0) : at(-0.46, 0, 0),
+      stack: rack[0].clone().add(rack[3]).multiplyScalar(0.5),
+      rack,
+      button: at(-0.44, -0.25, 0),
       // Just outside the rail, on the floor (Y12: no characters any more, so no room kept for one).
       // Side seats sit a little further out: a badge is wider than it is tall.
       badge: at(TABLE.rail + BADGE_GAP.ends + BADGE_GAP.sides * Math.abs(n.x), 0, 0),
+      badgeAbove: at(BADGE_ABOVE.ends + BADGE_ABOVE.sides * Math.abs(n.x), 0, 0),
     });
   }
   return out;
@@ -152,15 +189,15 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
 
 /** Board card positions, left to right as seen from the camera. */
 export const boardSpot = (i: number) => new THREE.Vector3((i - 2) * (CARD.w * BOARD_SCALE + 0.03), 0, 0.05);
-export const POT_SPOT = new THREE.Vector3(0, 0, -0.27);
+export const POT_SPOT = new THREE.Vector3(0, 0, -0.31);
 /** Where pile `i` of `n` pot piles sits (main pot, then side pots, left to right). */
 /** Gap between pot piles: roomy for a few side pots, squeezed to the board's width for many. */
 export const potPileGap = (n: number) => (n <= 1 ? 0 : Math.min(0.36, 1.3 / (n - 1)));
 /** Chip columns per row in a pot pile, so neighbouring piles never touch. */
-export const potPileColumns = (n: number) => (n <= 1 ? 6 : Math.max(1, Math.floor((potPileGap(n) - 0.05) / (CHIP.r * 2.08))));
+export const potPileColumns = (n: number) => (n <= 1 ? 6 : Math.max(1, Math.floor((potPileGap(n) - 0.05) / CHIP_GAP)));
 export const potPileSpot = (i: number, n: number) => POT_SPOT.clone().setX((i - (n - 1) / 2) * potPileGap(n));
-/** The "Pot" total label, just beyond the pot pile (further back when side pots split it). */
-export const potLabelSpot = (piles: number) => new THREE.Vector3(POT_SPOT.x, 0.02, POT_SPOT.z - (piles > 1 ? 0.17 : 0.12));
+/** The "Pot" total label: like a plaque in front of the pot's chips, or behind them when side pots put their own labels there. */
+export const potLabelSpot = (piles: number) => new THREE.Vector3(POT_SPOT.x, 0.02, POT_SPOT.z + (piles > 1 ? -0.17 : 0.115));
 /** Half-size (world units on the felt) of the area a bet pill must keep clear around the pot label. */
 export const POT_LABEL_CLEAR = { x: 0.32, z: 0.17 };
 /**
@@ -172,9 +209,9 @@ export function betLabelSpot(spot: Pick<SeatSpot, "bet" | "normal">): THREE.Vect
   // Outer side: far enough out to clear the pot label even when side pots push it back.
   return potLabelClash(inward) ? spot.bet.clone().addScaledVector(spot.normal, 0.12).setY(0.02) : inward;
 }
-/** True when a pill at `p` would touch the pot label (in either of its positions). */
+/** True when a pill at `p` would touch the pot's chips or label (in either of its positions). */
 export function potLabelClash(p: THREE.Vector3): boolean {
-  const back = potLabelSpot(2).z - POT_LABEL_CLEAR.z;
+  const back = potLabelSpot(2).z - POT_LABEL_CLEAR.z / 2;
   const front = potLabelSpot(1).z + POT_LABEL_CLEAR.z;
   return Math.abs(p.x - POT_SPOT.x) < POT_LABEL_CLEAR.x && p.z > back && p.z < front;
 }

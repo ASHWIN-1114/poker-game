@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { MAX_SEATS, useStage, type Stage } from "../../state/stage";
 import { useUi } from "../../state/ui";
 import { cardAtlas, cardCell, ATLAS_COLS, ATLAS_ROWS, BACK_CELL } from "./cardAtlas";
-import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, type SeatSpot } from "../../layout/layout";
+import { BOARD_SCALE, boardSpot, CARD, DECK_SPOT, HAND_ABOVE, type SeatSpot } from "../../layout/layout";
 import { Mover, type MoveOpts } from "../../anim/motion";
 import { PALETTE } from "../theme";
 import { ACTION_MOTION } from "../../shared/actionTiming";
@@ -32,12 +32,13 @@ const glsl = (c: THREE.Color, k = 1) => `vec3(${(c.r * k).toFixed(4)}, ${(c.g * 
 /**
  * The card material. `gain` scales the printed art: under the table's key spot full-strength ivory
  * goes past white and AgX + bloom wash it out, so table cards print a little darker than hero cards.
+ * `roughness`: table cards are matt, or the lamp overhead mirrors into the view from above and greys them out.
  * Shader extras, all per instance: the atlas cell, the showdown glow, a one-shot gloss sweep that
  * starts at `aSweep` (seconds, the material's `uTime` clock) and a hover sheen (`aSheen`, 0–1) that
  * slides with the card's tilt.
  */
-export function cardMaterial(map: THREE.Texture, gain = 1) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 });
+export function cardMaterial(map: THREE.Texture, gain = 1, roughness = 0.42) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness, metalness: 0 });
   const uTime = { value: 0 };
   m.userData.uTime = uTime;
   m.onBeforeCompile = (sh) => {
@@ -91,8 +92,8 @@ export function cardMaterial(map: THREE.Texture, gain = 1) {
         {
           vec2 d = abs(vCardUv - 0.5) * 2.0;
           float edge = max(d.x, d.y);
-          float rim = smoothstep(0.80, 0.97, edge);
-          totalEmissiveRadiance += vec3(1.0, 0.72, 0.32) * max(vGlow, 0.0) * (rim * 1.6 + 0.06);
+          float rim = smoothstep(0.88, 0.97, edge);
+          totalEmissiveRadiance += vec3(1.0, 0.72, 0.32) * max(vGlow, 0.0) * rim * 1.35;
           if (vSide < 1.5) {
             // Diagonal across the card, 0 at the top-left corner to 1 at the bottom-right.
             float p = vCardUv.x * 0.55 + (1.0 - vCardUv.y) * 0.45;
@@ -161,7 +162,7 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
     return addCardAttributes(cardGeometry(), SLOTS);
   }, []);
   // Printed a little darker than the hero cards: see cardMaterial.
-  const material = useMemo(() => cardMaterial(map, 0.8), [map]);
+  const material = useMemo(() => cardMaterial(map, 0.8, 0.8), [map]);
   const movers = useMemo(() => Array.from({ length: SLOTS }, () => new Mover()), []);
   const glow = useMemo(() => ({ cur: new Float32Array(SLOTS), target: new Float32Array(SLOTS) }), []);
   const dirty = useRef(true);
@@ -228,12 +229,14 @@ function CardsMesh({ map, spots, mySeat }: Props & { map: THREE.Texture }) {
             place(slot, pos, q(FACE_DOWN, spot.yaw), 0, { dur: 0.2 });
           } else {
             const up = card !== null;
+            const big = up && st.overview ? HAND_ABOVE.scale : 1;
             // Face up, a hand turns to face you and fans left to right, so it reads like the board
             // from any seat (Y12: a far seat's 6 no longer reads as a 9). Face down it points at its player.
-            const pos = up ? spot.cards.clone().add(FAN_X.set(side * 0.05, 0, 0)) : spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
-            // Winning hole cards rise off the felt with the winning board cards (J.5).
-            pos.y = (cardWins ? 0.03 : 0.003) + k * 0.0018;
-            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, up ? -side * 0.09 : spot.yaw - side * 0.09), cardWins ? 1.06 : 1, { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
+            const pos = up ? spot.cards.clone().add(FAN_X.set(side * HAND_ABOVE.fan * big, 0, 0)).addScaledVector(spot.normal, st.overview ? -HAND_ABOVE.inward : 0) : spot.cards.clone().addScaledVector(spot.tangent, side * 0.046);
+            // Winning hole cards rise off the felt with the winning board cards (J.5), the pair together, so
+            // a lone winning card never covers its partner's index.
+            pos.y = (up && s.hole!.some((c) => hl.has(c)) ? 0.03 : 0.003) + k * 0.0018;
+            place(slot, pos, q(up ? FACE_UP : FACE_DOWN, up ? -side * 0.09 : spot.yaw - side * 0.09), big * (cardWins ? 1.06 : 1), { dur: up ? 0.5 : 0.42, arc: up ? 0.05 : 0.09 }, DEAL_SPIN);
           }
         }
       }

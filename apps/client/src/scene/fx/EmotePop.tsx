@@ -1,5 +1,5 @@
-// An emote over a seat: every emote has its own little move and its own sound, and the two showstoppers (the
-// dab, the LG TV) are drawn and end in particles. Styles: shared/emotes.ts EMOTE_STYLE and `.m-*` in styles.css.
+// An emote over a seat: every emote has its own little move and its own sound, and the drawn ones (the
+// dab, the LG TV) and end in particles. Styles: shared/emotes.ts EMOTE_STYLE and `.m-*` in styles.css.
 import { useEffect, useRef, type CSSProperties } from "react";
 import { emoteSound } from "../../audio/emoteSfx";
 import { SAFE } from "../../layout/framing";
@@ -40,7 +40,6 @@ export function EmotePop({ emote, accent }: { emote: Emote; accent: string }) {
   }, [emote]);
   return (
     <div className={`emote-box e-${emote}`} ref={box} style={{ "--accent": accent } as CSSProperties}>
-      <div className="emote-rays" />
       <div className="emote-pop">
         <div className={`emote-move m-${st.motion}`}>
           <EmoteArt emote={emote} />
