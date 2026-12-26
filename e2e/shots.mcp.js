@@ -41,6 +41,8 @@ async (page) => {
     for (const b of badges) {
       if (b.r.left < 0 || b.r.right > W || b.r.top < 0 || b.r.bottom > H) out.push(`${b.n} off screen`);
       if (sr && hit(b.r, sr)) out.push(`${b.n} under the bottom strip`);
+      const emo = document.querySelector('.emote-corner');
+      if (emo && hit(b.r, rect(emo))) out.push(`${b.n} under the emote button`);
     }
     for (let i = 0; i < badges.length; i++) for (let j = i + 1; j < badges.length; j++) if (hit(badges[i].r, badges[j].r)) out.push(`${badges[i].n} overlaps ${badges[j].n}`);
     // Your hero cards: same maths as heroLayout() in layout/framing.ts (keep in step).

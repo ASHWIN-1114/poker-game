@@ -147,7 +147,10 @@ export class Room {
   private conns = new Map<string, string | null>();
   private pending: RoomEvent[] = [];
 
-  constructor(public state: RoomState, private deps: RoomDeps) {}
+  constructor(public state: RoomState, private deps: RoomDeps) {
+    // A room saved before a setting existed gets that setting's default.
+    state.settings = { ...DEFAULT_SETTINGS, ...state.settings };
+  }
 
   // --- connections ----------------------------------------------------------------------
 
@@ -423,7 +426,11 @@ export class Room {
     m.sittingOut = false;
     m.leaving = false;
     m.timeouts = 0;
-    this.addLedger(m, "buyin", buyIn);
+    // Coming back after losing everything is a rebuy too; coming back after cashing out is not.
+    const last = s.ledger.filter((e) => e.memberId === m.id).at(-1);
+    const again = !!last && last.kind !== "cashout";
+    if (again) m.rebuys += 1;
+    this.addLedger(m, again ? "rebuy" : "buyin", buyIn);
     this.pending.push({ type: "sat", id: m.id, seat });
     this.maybeStartSoon();
   }
@@ -441,6 +448,7 @@ export class Room {
   private unseat(m: Member) {
     const s = this.state;
     if (m.seat === null) return;
+    this.bankPending(m);
     if (m.stack > 0) this.addLedger(m, "cashout", m.stack);
     this.pending.push({ type: "stood", id: m.id, seat: m.seat });
     s.seats[m.seat] = null;
@@ -449,6 +457,14 @@ export class Room {
     m.leaving = false;
     m.sittingOut = false;
     m.busted = false;
+  }
+
+  /** Chips bought (or taken away by the host) during a hand reach the stack; the ledger keeps what really moved. */
+  private bankPending(m: Member) {
+    const total = m.stack + m.pendingChips;
+    if (total < 0) this.addLedger(m, "adjust", -total);
+    m.stack = Math.max(0, total);
+    m.pendingChips = 0;
   }
 
   private rebuy(m: Member, amount: number) {
@@ -561,12 +577,12 @@ export class Room {
         return;
       case "adjust": {
         if (!target || target.seat === null || !amount) throw new UserError("Pick a seated player and an amount");
-        if (this.inLiveHand(target)) target.pendingChips += amount;
-        else {
-          target.stack = Math.max(0, target.stack + amount);
+        this.addLedger(target, "adjust", amount);
+        target.pendingChips += amount;
+        if (!this.inLiveHand(target)) {
+          this.bankPending(target);
           if (target.stack > 0) target.busted = false;
         }
-        this.addLedger(target, "adjust", amount);
         this.maybeStartSoon();
         return;
       }
@@ -686,8 +702,10 @@ export class Room {
     const s = this.state;
     this.pending.push(...events);
     const hand = s.hand!;
-    // keep members' visible stacks in sync with the hand
+    // Keep members' visible stacks in sync with the hand. A folded player's chips can't change in it any
+    // more, but they may have rebought or left and sat back down since: never overwrite those.
     for (const p of hand.players) {
+      if (p.folded) continue;
       const m = s.members[p.id];
       if (m) m.stack = p.stack;
     }
@@ -799,10 +817,7 @@ export class Room {
 
     for (const m of Object.values(s.members)) {
       if (m.seat === null) continue;
-      if (m.pendingChips) {
-        m.stack = Math.max(0, m.stack + m.pendingChips);
-        m.pendingChips = 0;
-      }
+      if (m.pendingChips) this.bankPending(m);
       if (m.leaving) {
         this.unseat(m);
         if (m.isBot || !m.connected) {
@@ -894,6 +909,8 @@ export class Room {
     for (const r of rows.values()) {
       const m = s.members[r.memberId];
       r.onTable = m && m.seat !== null ? m.stack + m.pendingChips : 0;
+      // Chips in the pot still count as their owner's until the hand is won, so the nets always add up to 0.
+      if (s.hand && !s.hand.complete) r.onTable += s.hand.players.find((p) => p.id === r.memberId)?.total ?? 0;
       r.net = r.cashOuts + r.onTable - r.buyIns;
     }
     return { rows: [...rows.values()], transfers: settle([...rows.values()]), entries: s.ledger.slice(-200) };

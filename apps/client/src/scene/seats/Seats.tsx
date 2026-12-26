@@ -118,6 +118,11 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
     <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
       <div className={cls} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
         <Disc seat={seat} name={member.name} accent={member.avatar.accentColor} bot={member.isBot} />
+        {member.rebuys > 0 && (
+          <span className="rebuy-tag" title={`Rebought ${member.rebuys} time${member.rebuys > 1 ? "s" : ""}`}>
+            RE {member.rebuys}
+          </span>
+        )}
         <div className="pod-body">
           <div className="badge-name">
             {member.isHost && <span className="crown" title="Host">♛</span>}

@@ -5,7 +5,7 @@ import { useClickAway } from "./useClickAway";
 import { DEFAULT_SETTINGS, MAX_SEATS, type Settings } from "@poker/protocol";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
-import { fmt } from "../shared/format";
+import { fmt, rupees } from "../shared/format";
 
 type Base = { key: keyof Settings; label: string; hint?: string; /** Plain-words explanation behind the ⓘ, for people new to poker. */ help: string };
 type Field =
@@ -79,7 +79,7 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
       { key: "spectatorCards", label: "Spectators see cards", kind: "select", options: [["none", "Never"], ["after", "After the hand"], ["live", "Live"]],
         help: "Whether watchers can see players' hidden cards: never, once each hand is over, or live while it's played (only fair if the watchers aren't helping anyone)." },
       { key: "ledger", label: "Ledger (who owes whom)", kind: "bool", help: "Keeps score of chips bought and won, and works out who would pay whom to settle up. Play chips only: nothing is paid in the app." },
-      { key: "chipValue", label: "Chip value note", kind: "text", hint: "e.g. 1000 chips = $10", help: "A note shown in the ledger, for groups that agree what chips are worth among themselves." },
+      { key: "rupeesPer1000", label: "1,000 chips = ₹", kind: "number", min: 1, help: "What chips are worth in the ledger, in rupees. 1000 means one chip is ₹1; 100 means a 1,000-chip buy-in is ₹100. Nothing is paid in the app." },
     ],
   },
   {
@@ -293,6 +293,8 @@ export function LedgerPanel() {
   useClickAway(box, open, () => useUi.getState().set({ ledgerOpen: false }), ".topbar, .modal-back");
   if (!open || !view?.ledger) return null;
   const { rows, transfers } = view.ledger;
+  const rate = view.settings.rupeesPer1000;
+  const rs = (chips: number) => rupees(chips, rate);
   return (
     <div className="drawer panel ledger" role="dialog" aria-label="Ledger" ref={box}>
       <div className="drawer-head">
@@ -302,7 +304,7 @@ export function LedgerPanel() {
         </button>
       </div>
       <div className="drawer-body">
-        {view.settings.chipValue && <p className="muted">{view.settings.chipValue}</p>}
+        <p className="muted small">1,000 chips = {rs(1000)}</p>
         <table className="ledger-table">
           <thead>
             <tr>
@@ -316,36 +318,34 @@ export function LedgerPanel() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.memberId}>
-                <td>{r.name}</td>
-                <td>{fmt(r.buyIns)}</td>
-                <td>{fmt(r.cashOuts)}</td>
-                <td>{fmt(r.onTable)}</td>
+                <td title={r.name}>{r.name}</td>
+                <td>{rs(r.buyIns)}</td>
+                <td>{rs(r.cashOuts)}</td>
+                <td>{rs(r.onTable)}</td>
                 <td>
                   <span className={`net${r.net > 0 ? " pos" : r.net < 0 ? " neg" : ""}`}>
                     {r.net > 0 ? "+" : ""}
-                    {fmt(r.net)}
+                    {rs(r.net)}
                   </span>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <h3>To settle up</h3>
+        <h3>Who pays whom</h3>
         {transfers.length === 0 ? (
           <p className="muted">Everyone is square.</p>
         ) : (
           transfers.map((t, i) => (
             <div key={i} className="transfer">
               <b>{t.from}</b>
-              <span className="arrow" aria-label="pays">
-                →
-              </span>
+              <span className="arrow">pays</span>
               <b>{t.to}</b>
-              <span className="amt">{fmt(t.amount)}</span>
+              <span className="amt">{rs(t.amount)}</span>
             </div>
           ))
         )}
-        <p className="muted small">Chips only. Settle up outside the app.</p>
+        <p className="muted small">As if the game stopped now. Settle up outside the app.</p>
       </div>
     </div>
   );

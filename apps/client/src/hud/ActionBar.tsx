@@ -1,11 +1,16 @@
 // Your action bar: Fold / Check-Call / Raise with pot presets, slider and keyboard
 // (F fold, C check/call, R raise, ↑↓ size, Enter confirm). Pre-actions while you wait.
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { play } from "../audio/sfx";
 import { useApp } from "../state/store";
 import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
 import { CountUp } from "../shared/CountUp";
+import { preActionsFor, resolvePreAction, type PreAction } from "../shared/preAction";
+
+const PRE_LABEL: Record<PreAction, string> = { fold: "Fold", check: "Check", callAny: "Call any" };
+/** Clicks this soon after the buttons appear (or change street) were aimed at what was there before. */
+const CLICK_GUARD_MS = 350;
 
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
 
@@ -23,6 +28,9 @@ export function ActionBar() {
   const myCardsShown = useStage((s) => me?.seat != null && (s.seats[me.seat]?.dealt ?? 0) >= 2);
   const myTurn = !!legal && me?.seat === legal.seat && !hand?.complete && shownHand === view?.handNo && myCardsShown;
   const meInHand = hand?.players.find((p) => p.seat === me?.seat) ?? null;
+  /** What you would have to put in to stay, as things stand. */
+  const toCall = hand && meInHand ? Math.max(0, hand.currentBet - meInHand.committed) : 0;
+  const buttonsAt = useRef(0);
   const [raiseTo, setRaiseTo] = useState(0);
   // What's typed in the amount box; only clamped to min/max on Enter or blur, so "150" can be typed past a min of 20.
   const [draft, setDraft] = useState<string | null>(null);
@@ -51,9 +59,18 @@ export function ActionBar() {
   useEffect(() => {
     if (!myTurn || !legal || !preAction || !view) return;
     useUi.getState().set({ preAction: null });
-    if (preAction === "checkFold") send({ t: "act", handNo: view.handNo, action: legal.canCheck ? { type: "check" } : { type: "fold" } });
-    if (preAction === "callAny") send({ t: "act", handNo: view.handNo, action: legal.canCheck ? { type: "check" } : { type: "call" } });
+    const action = resolvePreAction(preAction, legal.canCheck);
+    if (action) send({ t: "act", handNo: view.handNo, action });
   }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Someone bet: a ticked Check is off at once, so you can choose again before your turn.
+  useEffect(() => {
+    if (toCall > 0 && preAction === "check") useUi.getState().set({ preAction: null });
+  }, [toCall, preAction]);
+
+  useEffect(() => {
+    buttonsAt.current = performance.now();
+  }, [myTurn, hand?.street, view?.handNo]);
 
   // Clear pre-actions at the end of a hand.
   useEffect(() => {
@@ -64,6 +81,9 @@ export function ActionBar() {
     if (!view) return;
     play("click");
     send({ t: "act", handNo: view.handNo, action });
+  };
+  const click: typeof act = (action) => {
+    if (performance.now() - buttonsAt.current >= CLICK_GUARD_MS) act(action);
   };
 
   useEffect(() => {
@@ -87,22 +107,19 @@ export function ActionBar() {
   if (!view || !hand || hand.complete || !meInHand || meInHand.folded || meInHand.allIn) return null;
 
   if (!myTurn) {
-    const toggle = (p: "checkFold" | "callAny") => {
+    const toggle = (p: PreAction) => {
       play("tick");
       useUi.getState().set({ preAction: preAction === p ? null : p });
     };
     return (
       <div className="action-bar pre">
-        <label className={`pre-btn${preAction === "checkFold" ? " on" : ""}`}>
-          <input type="checkbox" checked={preAction === "checkFold"} onChange={() => toggle("checkFold")} />
-          <span className="pre-box" aria-hidden />
-          Check / Fold
-        </label>
-        <label className={`pre-btn${preAction === "callAny" ? " on" : ""}`}>
-          <input type="checkbox" checked={preAction === "callAny"} onChange={() => toggle("callAny")} />
-          <span className="pre-box" aria-hidden />
-          Call any
-        </label>
+        {preActionsFor(toCall).map((p) => (
+          <label key={p} className={`pre-btn${preAction === p ? " on" : ""}`}>
+            <input type="checkbox" checked={preAction === p} onChange={() => toggle(p)} />
+            <span className="pre-box" aria-hidden />
+            {PRE_LABEL[p]}
+          </label>
+        ))}
       </div>
     );
   }
@@ -184,25 +201,25 @@ export function ActionBar() {
       )}
       <div className="main-row">
         {l.canFold && !l.canCheck && (
-          <button className="act fold" onClick={() => act({ type: "fold" })}>
+          <button className="act fold" onClick={() => click({ type: "fold" })}>
             <span className="act-label">Fold</span>
             <kbd>F</kbd>
           </button>
         )}
         {l.canCheck ? (
-          <button className="act check" onClick={() => act({ type: "check" })}>
+          <button className="act check" onClick={() => click({ type: "check" })}>
             <span className="act-label">Check</span>
             <kbd>C</kbd>
           </button>
         ) : (
-          <button className="act call" onClick={() => act({ type: "call" })}>
+          <button className="act call" onClick={() => click({ type: "call" })}>
             <span className="act-label">Call</span>
             <CountUp className="act-amt" value={l.callAmount} duration={300} />
             <kbd>C</kbd>
           </button>
         )}
         {l.canRaise && (
-          <button className={`act raise${isAllIn ? " allin" : ""}`} onClick={() => act({ type: "raise", to: raiseTo })}>
+          <button className={`act raise${isAllIn ? " allin" : ""}`} onClick={() => click({ type: "raise", to: raiseTo })}>
             <span className="act-label">{isAllIn ? "All in" : l.isBet ? "Bet" : "Raise to"}</span>
             <CountUp className="act-amt" value={raiseTo} duration={160} />
             <kbd>R</kbd>

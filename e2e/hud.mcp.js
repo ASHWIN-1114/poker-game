@@ -67,7 +67,7 @@ async (page) => {
   await shot('host-scrolled', '.drawer');
   await pg.getByRole('button', { name: 'Apply' }).click();
   await pg.waitForTimeout(600);
-  for (let i = 0; i < 11; i++) { await pg.getByRole('button', { name: 'Add bot' }).first().click(); await pg.waitForTimeout(120); }
+  for (let i = 0; i < 11; i++) { await pg.locator('.drawer').getByRole('button', { name: 'Add bot' }).click(); await pg.waitForTimeout(120); }
   await pg.getByRole('button', { name: 'Close' }).first().click();
 
   // 3. Ledger.

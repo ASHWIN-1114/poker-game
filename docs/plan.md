@@ -11,11 +11,11 @@ Finished tasks and old session logs are in [archive/history.md](archive/history.
 | | |
 |---|---|
 | **Current step** | **Step 3: Polish & Deploy M1** (S16–S19); step 2 closed 2026-12-23 |
-| **Current task** | **S19**: friends night (needs Y8) |
+| **Current task** | **S19**: friends night: first real night played 2026-12-26, notes F41–F44 fixed; more notes welcome |
 | **State** | S18 done: live at **https://poker-game.ashwinsup.workers.dev** (Cloudflare Workers, free). `npm run e2e` with `BASE_URL` set to it passes (3 players, 2 hands, hole cards private, no console errors). No automatic resolution drop (decision 80); first chat hint is one line left of the chat button. Since then (F37, deployed 2026-12-23, live e2e passes): folded cards stay blacked out, "Show the rest" button, time bank default 0. F38+F39 (deployed 2026-12-23, live e2e passes): 20 emotes, 9 throwables with own animations and sounds (plane crash included), popups close on a click outside |
-| **Next action** | S19: stop for Y8 (play a real night on the live URL). Then put your notes in feedback.md and fix them one at a time; redeploy after each batch, never during a game |
-| **Waiting on you** | **Y8**: play a real night with friends on the live URL, tell me what broke or felt off |
-| **Last updated** | 2026-12-23, session 40 (F40 plane crashes into buildings; deployed) |
+| **Next action** | Deploy F41–F44 once you say so (`npm run build`, `npm run deploy -w @poker/server`, then live e2e); then the next batch of notes, or close S19 |
+| **Waiting on you** | OK to deploy F41–F44 (not during a game); what 1,000 chips are worth in ₹ (default ₹1,000) |
+| **Last updated** | 2026-12-26, session 41 (F41–F44 built, not deployed) |
 
 **Handoff (read with the marker):**
 - Working tree: everything committed except your own deletion of `scripts/run-autopilot.ps1`, your untracked `docs/offload.md` and the untracked `docs/shots/` screenshots (never commit these).
@@ -61,7 +61,7 @@ being rebuilt as a tabletop game (steps 1–2), then M1 ships (step 3).
 | Y6 | Open `?perf` on your laptop with 9–12 players, tell me the fps | The test browser has no GPU | S18 | **answered 2026-12-23**: steady 30 fps, 40 calls, 87k tris, 29 tex at 12p; feels smooth, you're OK with it (likely a browser/power cap; no fps work in S18) |
 | Y7 | Cloudflare account + `npx wrangler login` | Free public URL | S18 | **done** (wrangler logged in) |
 | Y7b | Register a workers.dev subdomain | `wrangler deploy` refuses without one | S18 | **done** (ashwinsup.workers.dev) |
-| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | **open** (live URL above) |
+| Y8 | Play a real night with friends, tell me what broke or felt off | The real test | S19 | **first night played 2026-12-26** (F41–F44) |
 
 Closed: Y11, Y12 answered 2026-12-23. Y10 approved 2026-12-22 (v5, teal felt, Fredoka + Inter). Y1–Y5, Y9 are in the archive.
 
@@ -174,3 +174,4 @@ design-changing decisions.
 - S38 (2026-12-23): F38 (decision 82): 20 emotes, 12 throwables with their own flights, impacts, callouts and synthesized sounds (`audio/throwSfx.ts`); screen splat/shake when you are hit. 398 tests, typecheck pass; two-tab scratch run: tray, tomato/poop/bomb/duck/kiss/confetti seen from both sides, no console errors. Deployed; live 3-player e2e passes; live throw run good once the new version had spread (a run seconds after deploy got "Bad message" for new items from an old edge copy).
 - S39 (2026-12-23): F39 (decision 83): popups close after use and on a click outside (`hud/useClickAway.ts`); snowball/fish/duck/coin out, 🍀 → 🤞, crashing plane throwable. 398 tests, typecheck pass; scratch run: tray, Seat menu and Host drawer close on an outside click, tray closes after an emote, plane flight and crash seen from both sides, no console errors. Deployed; live throw run good; live e2e failed once right after deploy (not looked into, likely the new version still spreading), passed on rerun.
 - S40 (2026-12-23): F40 (decision 84): the plane crashes into towers on the felt, then explodes on the player; jet/alarm/smash/explosion sounds; `test/throws.test.ts`. 400 tests, typecheck pass; frame-by-frame scratch run from both screens, no console errors. Deployed; live plane run and live 3-player e2e pass.
+- S41 (2026-12-26): first real night, F41–F44 (decision 85): separate pre-moves, emotes in the corner + click guard, RE tag, ledger fixes + rupees. 410 tests, typecheck, build, local e2e, `hud.mcp.js` and `shots` quick pass (12p result shots timed out: slow hands). Not deployed yet.

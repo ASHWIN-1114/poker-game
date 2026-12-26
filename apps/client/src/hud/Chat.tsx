@@ -1,5 +1,5 @@
-// Chat and emotes, both collapsed to round buttons beside the action bar (plan 2.6), so they never
-// cover action buttons or seat badges. Chat: Enter opens it, Enter sends, Escape closes; messages also
+// Chat and emotes, both collapsed to round buttons: chat beside the action bar, emotes in the bottom-left
+// corner, far from Check / Call (F42: an emote click landed on them when the turn came). Chat: Enter opens it, Enter sends, Escape closes; messages also
 // appear as bubbles over the seats. Emotes: keys 1–9 and 0 (the first ten) work without opening the tray.
 import { useEffect, useRef, useState } from "react";
 import { EMOTES, THROWABLES } from "@poker/protocol";
@@ -124,12 +124,12 @@ export function EmoteBar() {
   };
   useClickAway(box, open, close);
   return (
-    <div className="dock" ref={box}>
+    <div className="dock emote-corner" ref={box}>
       <button className={`dock-btn${open ? " on" : ""}`} onClick={toggle} title="Emotes (keys 1–9, 0)">
         😀
       </button>
       {open && (
-        <div className="dock-pop right emote-tray panel">
+        <div className="dock-pop emote-tray panel">
           <div className="emote-grid">
             {EMOTES.map((e, i) => (
               <button key={e} className="emote" title={`${EMOTE_LABEL[e] ?? e}${i < 10 ? ` (${(i + 1) % 10})` : ""}`} onClick={() => {

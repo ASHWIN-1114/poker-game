@@ -131,7 +131,7 @@ Fun: 1–5. Effort: S (≤1 day), M (2–4 days), L (a week+). **v1** = in versi
 | Join by link, pick name, crew PIN | – | M | ✅ |
 | Reconnect to same seat; away timer auto-check/fold | – | M | ✅ |
 | Sit out / sit in, "back next big blind" | – | S | ✅ |
-| Pre-action buttons (check/fold, call any) | 3 | S | ✅ |
+| Pre-move buttons (fold, check, call any; separate) | 3 | S | ✅ |
 | Bet sizing buttons (½ pot, ⅔, pot, all-in) + slider + keyboard | 3 | S | ✅ |
 | Ledger: buy-ins, cash-outs, who-owes-whom settlement | 4 | M | ✅ |
 | Spectators with host-controlled card visibility | 3 | M | ✅ |

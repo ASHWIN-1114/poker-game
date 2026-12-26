@@ -1,5 +1,6 @@
 // Local interface state (which panels and dialogs are open) and local display options.
 import { create } from "zustand";
+import type { PreAction } from "../shared/preAction";
 
 const FOUR_COLOR_KEY = "vr:fourColor";
 const REDUCE_KEY = "vr:reduceMotion";
@@ -19,7 +20,7 @@ interface UiState {
   /** P.1: shaders compiled and textures uploaded; the loading veil lifts. */
   sceneReady: boolean;
   /** Pre-action chosen while waiting for your turn. */
-  preAction: "checkFold" | "callAny" | null;
+  preAction: PreAction | null;
   /** 4-colour deck (diamonds blue, clubs green); saved on this device. */
   fourColor: boolean;
   setFourColor(on: boolean): void;

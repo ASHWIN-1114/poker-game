@@ -65,7 +65,8 @@ export const SettingsSchema = z.object({
   spectatorsAllowed: z.boolean(),
   spectatorCards: z.enum(["none", "after", "live"]),
   ledger: z.boolean(),
-  chipValue: z.string().max(40),
+  /** What 1,000 chips are worth in the ledger, in whole Indian rupees. */
+  rupeesPer1000: z.number().int().min(1).max(10_000_000),
   locked: z.boolean(),
   profanityFilter: z.boolean(),
   throwables: z.boolean(),
@@ -103,7 +104,7 @@ export const DEFAULT_SETTINGS: Settings = {
   spectatorsAllowed: true,
   spectatorCards: "none",
   ledger: true,
-  chipValue: "",
+  rupeesPer1000: 1000, // ₹1 a chip
   locked: false,
   profanityFilter: false,
   throwables: true,
@@ -174,6 +175,7 @@ export interface MemberView {
   sittingOut: boolean;
   /** Seconds of time bank left. */
   timeBank: number;
+  /** Times this player bought chips again, sitting back down after busting included. */
   rebuys: number;
   /** Busted and waiting to rebuy. */
   busted: boolean;
@@ -193,7 +195,7 @@ export interface LedgerRow {
   name: string;
   buyIns: number;
   cashOuts: number;
-  /** Chips still on the table (counted as cash-out if they left now). */
+  /** Chips still on the table, those bet in the current hand included (counted as cash-out if they left now). */
   onTable: number;
   net: number;
 }

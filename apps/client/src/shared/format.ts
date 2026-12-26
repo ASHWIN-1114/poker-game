@@ -1,6 +1,13 @@
 // Number formatting shared by the HUD and the scene labels.
 export const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
+/** Chips as Indian rupees at the host's rate (rupees per 1,000 chips): "₹2,50,000", "₹125.50", "−₹500". */
+export function rupees(chips: number, per1000: number) {
+  const v = Math.round((chips * per1000) / 10) / 100;
+  const digits = Number.isInteger(v) ? 0 : 2;
+  return `${v < 0 ? "−" : ""}₹${Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+}
+
 /** The seat pod's monogram: first letters of the first two words ("Ada Lovelace" → "AL"), or one letter. */
 export function monogram(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);

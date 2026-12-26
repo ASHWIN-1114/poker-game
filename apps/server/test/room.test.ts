@@ -327,6 +327,105 @@ describe("host powers", () => {
   });
 });
 
+describe("ledger", () => {
+  const setup = (n = 3) => {
+    const h = harness();
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      ids.push(h.join(`c${i}`, `P${i}`).you);
+      h.send(`c${i}`, { t: "sit", seat: i, buyIn: 1000 });
+    }
+    h.send("c0", { t: "host", op: "start" });
+    h.advance(1500);
+    return { h, ids };
+  };
+  const nets = (h: ReturnType<typeof harness>) => h.view("c0").ledger!.rows.reduce((a, r) => a + r.net, 0);
+  const conn = (h: ReturnType<typeof harness>) => `c${h.view("c0").hand!.toAct}`;
+  const act = (h: ReturnType<typeof harness>, c: string, action: object) => h.send(c, { t: "act", handNo: h.view(c).handNo, action });
+
+  it("chips in the pot still count for the player who bet them", () => {
+    const { h } = setup();
+    act(h, conn(h), { type: "raise", to: 300 });
+    expect(h.view("c0").hand!.pot.total).toBeGreaterThan(300);
+    expect(h.view("c0").ledger!.rows.map((r) => r.net)).toEqual([0, 0, 0]);
+  });
+
+  it("a rebuy after folding is kept when the hand goes on", () => {
+    const { h, ids } = setup();
+    const c = conn(h);
+    const id = ids[Number(c[1])];
+    act(h, c, { type: "fold" });
+    h.send(c, { t: "rebuy", amount: 500 });
+    act(h, conn(h), { type: "call" });
+    expect(h.view(c).members.find((m) => m.id === id)).toMatchObject({ stack: 1500, rebuys: 1 });
+    expect(nets(h)).toBe(0);
+  });
+
+  it("leaving after a mid-hand rebuy cashes that rebuy out", () => {
+    const { h, ids } = setup();
+    const c = conn(h);
+    const id = ids[Number(c[1])];
+    h.send(c, { t: "rebuy", amount: 500 });
+    act(h, c, { type: "fold" });
+    h.send(c, { t: "stand" });
+    expect(h.view("c0").ledger!.rows.find((r) => r.memberId === id)).toMatchObject({ buyIns: 1500, cashOuts: 1500, net: 0 });
+  });
+
+  it("taking away more chips than a player has only records what was taken", () => {
+    const { h, ids } = setup();
+    h.send("c0", { t: "host", op: "adjust", id: ids[1], amount: -5000 });
+    act(h, conn(h), { type: "fold" });
+    act(h, conn(h), { type: "fold" });
+    expect(h.view("c0").hand!.complete).toBe(true);
+    expect(nets(h)).toBe(0);
+  });
+
+  it("sitting back down counts as a rebuy only after losing everything", () => {
+    const h = harness();
+    const a = h.join("c0", "A");
+    const rebuys = () => h.view("c0").members.find((m) => m.id === a.you)!.rebuys;
+    h.send("c0", { t: "sit", seat: 0, buyIn: 1000 });
+    h.send("c0", { t: "stand" });
+    h.send("c0", { t: "sit", seat: 0, buyIn: 1000 });
+    expect(rebuys()).toBe(0);
+    h.send("c0", { t: "host", op: "adjust", id: a.you, amount: -1000 });
+    h.send("c0", { t: "stand" });
+    h.send("c0", { t: "sit", seat: 0, buyIn: 1000 });
+    expect(rebuys()).toBe(1);
+  });
+
+  it("nets add up to 0 and everyone who bought in is listed, whatever people do mid-hand", () => {
+    let seed = 7;
+    const rnd = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let game = 0; game < 15; game++) {
+      const { h, ids } = setup(5);
+      for (let i = 0; i < 250; i++) {
+        const c = `c${rnd(5)}`;
+        const k = rnd(12);
+        if (k === 0) h.send(c, { t: "stand" });
+        else if (k <= 2) h.send(c, { t: "sit", seat: rnd(9), buyIn: 400 + rnd(1600) });
+        else if (k === 3) h.send(c, { t: "rebuy", amount: 1 + rnd(900) });
+        else if (k === 4) h.send("c0", { t: "host", op: "adjust", id: ids[rnd(5)], amount: rnd(3000) - 1500 });
+        else if (k === 5) h.advance(12_000);
+        else {
+          const v = h.view("c0");
+          const actor = v.hand && !v.hand.complete ? v.seats[v.hand.toAct!] : null;
+          if (!actor) h.advance(12_000);
+          else {
+            const who = `c${ids.indexOf(actor)}`;
+            const l = h.view(who).hand!.legal!;
+            const r = rnd(6);
+            act(h, who, r === 0 ? { type: "fold" } : r === 1 && l.canRaise ? { type: "raise", to: rnd(3) ? l.minTo : l.maxTo } : l.canCheck ? { type: "check" } : { type: "call" });
+          }
+        }
+        expect(nets(h), `game ${game}, step ${i}`).toBe(0);
+        expect(h.view("c0").ledger!.rows).toHaveLength(5);
+      }
+      expect(h.view("c0").handNo).toBeGreaterThan(3);
+    }
+  });
+});
+
 describe("ledger settlement", () => {
   it("debtors pay creditors and every transfer balances", () => {
     const t = settle([

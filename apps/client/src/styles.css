@@ -664,7 +664,7 @@ kbd {
   margin: 4px 0;
 }
 
-/* Bottom strip: [chat] [seat controls / action bar] [emotes]. It must stay inside SAFE.actionBar
+/* Bottom strip: [chat] [seat controls / action bar] [same width empty, so the bar stays centred]. It must stay inside SAFE.actionBar
    (layout/framing.ts: 560 × 100 px at the bottom centre), the one rectangle seat badges keep out of. */
 .bottom-center {
   position: absolute;
@@ -675,6 +675,18 @@ kbd {
   align-items: flex-end;
   gap: 8px;
   max-width: 560px;
+  padding-right: 50px;
+}
+/* Emotes live in the corner, never next to the action buttons; on narrow windows, above the strip. */
+.dock.emote-corner {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+}
+@media (max-width: 700px) {
+  .dock.emote-corner {
+    bottom: 116px;
+  }
 }
 .bottom-mid {
   display: flex;
@@ -745,11 +757,6 @@ kbd {
   pointer-events: none;
   transform-origin: right center;
   animation: pop-up 0.3s var(--pop);
-}
-.dock-pop.right {
-  left: auto;
-  right: 0;
-  transform-origin: bottom right;
 }
 
 /* chat */
@@ -1314,6 +1321,23 @@ kbd {
   flex: none;
   color: var(--brass);
   margin-right: 3px;
+}
+/* Rebuy tag: a coral tab on the pod's top corner, so the name keeps its room. */
+.rebuy-tag {
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--white);
+  background: var(--coral-lo);
+  box-shadow: 0 0 0 1.5px rgb(var(--ink-rgb) / 0.9);
 }
 /* Bot tag: a small tab on the bottom of the disc, so the name keeps its room. */
 .bot {
@@ -2119,6 +2143,12 @@ body.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 .ledger-table td {
   text-align: right;
   padding: 6px 4px;
+}
+.ledger-table td:first-child {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ledger-table tbody tr + tr td {
   box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.05);
