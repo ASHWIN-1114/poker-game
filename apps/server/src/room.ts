@@ -23,6 +23,7 @@ import {
   SettingsSchema,
   avatarKey,
   type Avatar,
+  cooldownMs,
   type LedgerEntry,
   type LedgerRow,
   type MemberView,
@@ -67,6 +68,8 @@ interface Member {
   pendingChips: number;
   lastChatAt: number;
   lastEmoteAt: number;
+  /** Absent in older saves. */
+  lastThrowAt?: number;
 }
 
 export interface RoomState {
@@ -139,6 +142,7 @@ class UserError extends Error {}
 
 /** Slack on top of the client's show before the next deal (network, slow frames). */
 const SHOW_SLACK_MS = 900;
+const COOLDOWN_SLACK_MS = 250;
 /** A host gone this long (browser closed, token lost) hands the room to a connected player (decision 78). */
 export const HOST_HANDOVER_MS = 90_000;
 
@@ -362,14 +366,14 @@ export class Room {
         return;
       }
       case "emote": {
-        if (!this.emoteOk(m)) return;
+        this.cooldown(m, "lastEmoteAt", s.settings.emoteCooldown, "emote");
         this.sendAll({ t: "emote", from: m.id, seat: m.seat, emote: msg.emote });
         return;
       }
       case "throw": {
         if (!s.settings.throwables) throw new UserError("Throwing is off");
         if (!s.seats[msg.target]) return;
-        if (!this.emoteOk(m)) return;
+        this.cooldown(m, "lastThrowAt", s.settings.throwCooldown, "throw");
         this.sendAll({ t: "throw", from: m.id, fromSeat: m.seat, target: msg.target, item: msg.item });
         return;
       }
@@ -382,11 +386,12 @@ export class Room {
     }
   }
 
-  private emoteOk(m: Member) {
+  /** Host-set wait between two emotes, or two throws, by one player. A little slack for network jitter. */
+  private cooldown(m: Member, last: "lastEmoteAt" | "lastThrowAt", seconds: number, what: string) {
     const now = this.deps.now();
-    if (now - m.lastEmoteAt < 800) return false;
-    m.lastEmoteAt = now;
-    return true;
+    const left = (m[last] ?? 0) + cooldownMs(seconds) - now;
+    if (left > COOLDOWN_SLACK_MS) throw new UserError(`You can ${what} again in ${Math.ceil(left / 1000)} s`);
+    m[last] = now;
   }
 
   private assertHost(m: Member) {

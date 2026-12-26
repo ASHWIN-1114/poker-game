@@ -9,7 +9,7 @@ import { fmt, rupees } from "../shared/format";
 
 type Base = { key: keyof Settings; label: string; hint?: string; /** Plain-words explanation behind the ⓘ, for people new to poker. */ help: string };
 type Field =
-  | (Base & { kind: "number"; min?: number; max?: number })
+  | (Base & { kind: "number"; min?: number; max?: number; step?: number })
   | (Base & { kind: "bool" })
   | (Base & { kind: "select"; options: [string, string][] })
   | (Base & { kind: "text" });
@@ -79,13 +79,15 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
       { key: "spectatorCards", label: "Spectators see cards", kind: "select", options: [["none", "Never"], ["after", "After the hand"], ["live", "Live"]],
         help: "Whether watchers can see players' hidden cards: never, once each hand is over, or live while it's played (only fair if the watchers aren't helping anyone)." },
       { key: "ledger", label: "Ledger (who owes whom)", kind: "bool", help: "Keeps score of chips bought and won, and works out who would pay whom to settle up. Play chips only: nothing is paid in the app." },
-      { key: "rupeesPer1000", label: "1,000 chips = ₹", kind: "number", min: 1, help: "What chips are worth in the ledger, in rupees. 1000 means one chip is ₹1; 100 means a 1,000-chip buy-in is ₹100. Nothing is paid in the app." },
+      { key: "rupeesPerChip", label: "1 chip = ₹", kind: "number", min: 0.001, step: 0.1, help: "What one chip is worth in the ledger, in rupees. 1 means a 1,000-chip buy-in is ₹1,000; 0.1 means it is ₹100. You can change it any time and the whole ledger follows. Nothing is paid in the app." },
     ],
   },
   {
     title: "House rules",
     fields: [
       { key: "throwables", label: "Throwables", kind: "bool", help: "Players can throw fun things (tomatoes, eggs, pies, poop, bombs, roses...) at each other's seats." },
+      { key: "throwCooldown", label: "Wait between throws (s)", kind: "number", min: 0, max: 600, help: "How many seconds each player must wait before throwing again. 0 means no limit." },
+      { key: "emoteCooldown", label: "Wait between emotes (s)", kind: "number", min: 0, max: 600, help: "How many seconds each player must wait before sending another emote. 0 means no limit." },
       { key: "profanityFilter", label: "Profanity filter", kind: "bool", help: "Hides rude words in chat and names." },
     ],
   },
@@ -258,7 +260,14 @@ export function HostPanel() {
                   {f.hint && <small className="muted"> {f.hint}</small>}
                 </span>
                 {f.kind === "number" && (
-                  <input type="number" min={f.min} max={f.max} value={draft[f.key] as number} onChange={(e) => set(f.key, Math.trunc(Number(e.target.value)) as never)} />
+                  <input
+                    type="number"
+                    min={f.min}
+                    max={f.max}
+                    step={f.step}
+                    value={draft[f.key] as number}
+                    onChange={(e) => set(f.key, (f.step ? Number(e.target.value) : Math.trunc(Number(e.target.value))) as never)}
+                  />
                 )}
                 {f.kind === "bool" && <input type="checkbox" checked={draft[f.key] as boolean} onChange={(e) => set(f.key, e.target.checked as never)} />}
                 {f.kind === "select" && (
@@ -293,7 +302,7 @@ export function LedgerPanel() {
   useClickAway(box, open, () => useUi.getState().set({ ledgerOpen: false }), ".topbar, .modal-back");
   if (!open || !view?.ledger) return null;
   const { rows, transfers } = view.ledger;
-  const rate = view.settings.rupeesPer1000;
+  const rate = view.settings.rupeesPerChip;
   const rs = (chips: number) => rupees(chips, rate);
   return (
     <div className="drawer panel ledger" role="dialog" aria-label="Ledger" ref={box}>
@@ -304,7 +313,7 @@ export function LedgerPanel() {
         </button>
       </div>
       <div className="drawer-body">
-        <p className="muted small">1,000 chips = {rs(1000)}</p>
+        <p className="muted small">1 chip = ₹{rate}</p>
         <table className="ledger-table">
           <thead>
             <tr>

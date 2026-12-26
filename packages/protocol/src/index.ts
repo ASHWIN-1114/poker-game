@@ -65,11 +65,14 @@ export const SettingsSchema = z.object({
   spectatorsAllowed: z.boolean(),
   spectatorCards: z.enum(["none", "after", "live"]),
   ledger: z.boolean(),
-  /** What 1,000 chips are worth in the ledger, in whole Indian rupees. */
-  rupeesPer1000: z.number().int().min(1).max(10_000_000),
+  /** What one chip is worth in the ledger, in Indian rupees (0.1 = 10 paise). */
+  rupeesPerChip: z.number().min(0.001).max(10_000),
   locked: z.boolean(),
   profanityFilter: z.boolean(),
   throwables: z.boolean(),
+  /** Seconds each player waits between two emotes, and between two throws; 0 = no limit (see SPAM_MS). */
+  emoteCooldown: z.number().int().min(0).max(600),
+  throwCooldown: z.number().int().min(0).max(600),
   allowShowCards: z.boolean(),
   /** After a hand that ended before the river, anyone at the table may turn the rest of the board over ("Show the rest"). */
   rabbitHunt: z.boolean(),
@@ -104,10 +107,12 @@ export const DEFAULT_SETTINGS: Settings = {
   spectatorsAllowed: true,
   spectatorCards: "none",
   ledger: true,
-  rupeesPer1000: 1000, // ₹1 a chip
+  rupeesPerChip: 1,
   locked: false,
   profanityFilter: false,
   throwables: true,
+  emoteCooldown: 2,
+  throwCooldown: 5,
   allowShowCards: true,
   rabbitHunt: true,
   autoRabbit: false,
@@ -117,6 +122,11 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 // --- client → server ------------------------------------------------------------------------
+
+/** Even with no limit set, emotes and throws from one player are at least this far apart (flood guard). */
+export const SPAM_MS = 500;
+/** The wait after an emote or throw, in ms, for a cooldown setting in seconds. */
+export const cooldownMs = (seconds: number) => Math.max(SPAM_MS, seconds * 1000);
 
 export const EMOTES = [
   "wave", "laugh", "cry", "angry", "clap", "thumbs", "think", "cool", "shock", "sweat",

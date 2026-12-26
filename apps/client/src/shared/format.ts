@@ -1,9 +1,9 @@
 // Number formatting shared by the HUD and the scene labels.
 export const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 
-/** Chips as Indian rupees at the host's rate (rupees per 1,000 chips): "₹2,50,000", "₹125.50", "−₹500". */
-export function rupees(chips: number, per1000: number) {
-  const v = Math.round((chips * per1000) / 10) / 100;
+/** Chips as Indian rupees at the host's rate (rupees per chip): "₹2,50,000", "₹125.50", "−₹500". */
+export function rupees(chips: number, perChip: number) {
+  const v = Math.round(chips * perChip * 100) / 100;
   const digits = Number.isInteger(v) ? 0 : 2;
   return `${v < 0 ? "−" : ""}₹${Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }

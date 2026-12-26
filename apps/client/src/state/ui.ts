@@ -1,6 +1,7 @@
 // Local interface state (which panels and dialogs are open) and local display options.
 import { create } from "zustand";
 import type { PreAction } from "../shared/preAction";
+import type { Throwable } from "../shared/emotes";
 
 const FOUR_COLOR_KEY = "vr:fourColor";
 const REDUCE_KEY = "vr:reduceMotion";
@@ -21,6 +22,11 @@ interface UiState {
   sceneReady: boolean;
   /** Pre-action chosen while waiting for your turn. */
   preAction: PreAction | null;
+  /** Throwable picked from the tray, waiting for a click on a player's seat. */
+  throwing: Throwable | null;
+  /** When you last sent an emote / threw something (performance.now()), for the host's limits. */
+  emotedAt: number;
+  threwAt: number;
   /** 4-colour deck (diamonds blue, clubs green); saved on this device. */
   fourColor: boolean;
   setFourColor(on: boolean): void;
@@ -39,6 +45,9 @@ export const useUi = create<UiState>((set) => ({
   profileOpen: false,
   bannerY: null,
   preAction: null,
+  throwing: null,
+  emotedAt: -Infinity,
+  threwAt: -Infinity,
   sceneReady: false,
   fourColor: storage?.getItem(FOUR_COLOR_KEY) === "1",
   setFourColor: (on) => {

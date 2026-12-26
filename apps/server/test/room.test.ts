@@ -327,6 +327,46 @@ describe("host powers", () => {
   });
 });
 
+describe("emote and throw limits", () => {
+  const count = (h: ReturnType<typeof harness>, t: string) => h.inbox.get("a")!.filter((m) => m.t === t).length;
+  const table = () => {
+    const h = harness();
+    h.join("a", "A");
+    h.join("b", "B");
+    h.send("b", { t: "sit", seat: 1, buyIn: 1000 });
+    return h;
+  };
+  const emote = { t: "emote", emote: "wave" };
+  const toss = { t: "throw", item: "tomato", target: 1 };
+
+  it("the host sets how often each player may emote and throw, separately", () => {
+    const h = table();
+    h.send("a", { t: "settings", patch: { emoteCooldown: 3, throwCooldown: 20 } });
+    for (const m of [emote, emote, toss, toss]) h.send("a", m);
+    expect([count(h, "emote"), count(h, "throw")]).toEqual([1, 1]);
+    expect(h.errors("a")).toEqual(["You can emote again in 3 s", "You can throw again in 20 s"]);
+    h.send("b", emote); // someone else's wait is their own
+    expect(count(h, "emote")).toBe(2);
+    h.advance(3000);
+    for (const m of [emote, toss]) h.send("a", m);
+    expect([count(h, "emote"), count(h, "throw")]).toEqual([3, 1]);
+    h.advance(17_000);
+    h.send("a", toss);
+    expect(count(h, "throw")).toBe(2);
+  });
+
+  it("0 means no limit beyond the flood guard; only the host can change it", () => {
+    const h = table();
+    h.send("b", { t: "settings", patch: { throwCooldown: 0 } });
+    expect(h.view("a").settings.throwCooldown).toBe(5);
+    h.send("a", { t: "settings", patch: { throwCooldown: 0 } });
+    h.send("a", toss);
+    h.advance(500);
+    h.send("a", toss);
+    expect(count(h, "throw")).toBe(2);
+  });
+});
+
 describe("ledger", () => {
   const setup = (n = 3) => {
     const h = harness();

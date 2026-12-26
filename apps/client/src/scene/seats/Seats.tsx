@@ -100,6 +100,14 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
     [hero],
   );
   const pos = spot.badge;
+  // A throwable is picked: every other player's pod is a target, one click throws it.
+  const target = useUi((s) => !!s.throwing) && !mine;
+  const throwHere = () => {
+    const { throwing, set } = useUi.getState();
+    if (!throwing) return;
+    useApp.getState().send({ t: "throw", item: throwing, target: seat });
+    set({ throwing: null, threwAt: performance.now() });
+  };
 
   if (!member) {
     if (youSeated) return null;
@@ -113,10 +121,10 @@ function Badge({ spot, mine }: { spot: SeatSpot; mine: boolean }) {
   }
   const status = !member.connected ? "Away" : member.busted ? "Busted" : member.sittingOut ? "Sitting out" : null;
   const action = st.action && performance.now() - st.action.at < 60_000 ? st.action : null;
-  const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine", hero && "hero"].filter(Boolean).join(" ");
+  const cls = ["badge", toAct && "acting", st.folded && st.inHand && "folded", won && "won", status && "away", mine && "mine", hero && "hero", target && "target"].filter(Boolean).join(" ");
   return (
     <Label position={pos} center zIndexRange={[20, 10]} calculatePosition={pinned}>
-      <div className={cls} key={won} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
+      <div className={cls} key={won} onClick={target ? throwHere : undefined} style={{ "--accent": member.avatar.accentColor } as CSSProperties}>
         <Disc seat={seat} name={member.name} accent={member.avatar.accentColor} bot={member.isBot} />
         {member.rebuys > 0 && (
           <span className="rebuy-tag" title={`Rebought ${member.rebuys} time${member.rebuys > 1 ? "s" : ""}`}>

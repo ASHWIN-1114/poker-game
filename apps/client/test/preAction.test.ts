@@ -21,9 +21,9 @@ describe("pre-moves", () => {
 
 describe("rupees in the ledger", () => {
   it("uses the host's rate, Indian grouping, and paise only when needed", () => {
-    expect(rupees(1500, 1000)).toBe("₹1,500");
-    expect(rupees(250000, 1000)).toBe("₹2,50,000");
-    expect(rupees(1255, 100)).toBe("₹125.50");
-    expect(rupees(-500, 1000)).toBe("−₹500");
+    expect(rupees(1500, 1)).toBe("₹1,500");
+    expect(rupees(250000, 1)).toBe("₹2,50,000");
+    expect(rupees(1255, 0.1)).toBe("₹125.50");
+    expect(rupees(-500, 1)).toBe("−₹500");
   });
 });
