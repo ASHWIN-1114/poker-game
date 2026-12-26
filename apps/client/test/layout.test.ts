@@ -61,6 +61,11 @@ describe("chips on the felt (F49)", () => {
     }
   });
 
+  it("your own stack stands by the rail in front of you, not out in the middle (2-12 seats)", () => {
+    for (let count = 2; count <= 12; count++)
+      for (const c of seatSpots(count, 0)[0].rack.slice(0, 6)) expect(outside(c), `${count} seats`).toBeGreaterThan(-0.33);
+  });
+
   it("your own chips and bet are never hidden under your cards or pod", () => {
     for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080], [1920, 1200]]) {
       const L = heroLayout(w, h);

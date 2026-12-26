@@ -1,7 +1,7 @@
 // Chip and dealer-puck shapes, kept pure so they can be tested (test/chipFeel.test.ts).
 // A chip is a lathe-turned clay disc: flat faces, a rounded bevel and a straight band. `aPart` is 1 on the
-// flat faces (where the inlay and value are drawn) and 0 on the band and bevel (where the edge spots go).
-// Face UVs are planar (u along +x, v towards −z, so the value reads upright from the camera at +z);
+// flat faces (where the relief and foil stamp are drawn) and 0 on the band and bevel (where the edge spots go).
+// Face UVs are planar (u along +x, v towards −z, so the stamp stands upright from the camera at +z);
 // edge UVs run 0–1 round the chip in u and up it in v.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -70,6 +70,3 @@ export function chipShadowGeometry(r = CHIP.r, h = CHIP.h) {
 /** The dealer puck: thicker and wider than a chip, with a fuller bevel (brass rim, ivory top). */
 export const PUCK = { r: 0.056, h: 0.0295, bevel: 0.009 };
 export const puckGeometry = () => chipGeometry(PUCK.r, PUCK.h, PUCK.bevel, true);
-
-/** Text for each chip value's inlay, in CHIP_VALUES order. */
-export const chipLabel = (value: number) => (value >= 1000 ? `${value / 1000}K` : String(value));

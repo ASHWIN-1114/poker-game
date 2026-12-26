@@ -46,7 +46,7 @@ with every action landing with weight.
   with big pips; a 4-colour deck option. The back is deep navy with a brass geometric pattern and a thin
   ivory border. Dealt in an arc with a little spin; the flip squashes, snaps and overshoots. Your hand lifts
   and tilts toward the pointer on hover, with a gloss sweep.
-- **Chips:** chunky clay chips (bevelled edge, 8 edge inserts, a bright ring round a deep-coloured inlay with a big value) in saturated
+- **Chips:** chunky clay chips (bevelled edge, 6 edge inserts, a raised rim round a sunken middle with a small foil spade; no numbers, no printed inlay) in saturated
   denominations: white, coral, blue, mint, ink, purple, gold. Stacks bounce and settle; bets slide with a
   stagger; the pot sweeps to the winner in a cascade. They stay one InstancedMesh.
 

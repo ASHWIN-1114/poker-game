@@ -66,10 +66,10 @@ describe("theme", () => {
     expect(CHIP_COLORS).toHaveLength(7);
     expect(new Set(CHIP_COLORS).size).toBe(7);
     expect(CHIP_TRIM).toHaveLength(7);
-    // Spots and the value stand out from the chip and the inlay they sit on.
+    // Spots and the foil stamp stand out from the chip they sit on.
     CHIP_TRIM.forEach((t, i) => {
       expect(t.spot, `chip ${i} spot`).not.toBe(CHIP_COLORS[i]);
-      expect(t.value, `chip ${i} value`).not.toBe(t.inlay);
+      expect(t.foil, `chip ${i} foil`).not.toBe(CHIP_COLORS[i]);
     });
     expect(rgba("#D9A84E", 0.5)).toBe("rgba(217, 168, 78, 0.5)");
   });

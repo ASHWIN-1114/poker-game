@@ -1,6 +1,6 @@
 // Every chip in one InstancedMesh (stacks, bets, the pot and chips in flight): one draw call.
-// Bevelled clay chips (chipFeel.ts); the shader paints the edge spots, the inlay and the value (from one
-// small label atlas) per instance from its chip value (`aDenom`), in the CHIP_COLORS / CHIP_TRIM colours.
+// Bevelled clay chips (chipFeel.ts); the shader moulds the edge spots, the relief and the foil stamp per
+// instance from its chip value (`aDenom`), in the CHIP_COLORS / CHIP_TRIM colours. The colour is the value.
 // Piles at rest are built by chipBreakdown (shared/chips.ts), so they always add up to their label
 // exactly (plan 2.4). Chips in flight are only a gesture: a handful, whatever the amount.
 import { useEffect, useMemo, useRef } from "react";
@@ -15,8 +15,8 @@ import { windup } from "../../anim/dramaMotion";
 import { crackSpread, drainLeft } from "../../anim/showdownMotion";
 import { ACTION_MOTION, CASCADE, cascadeCount } from "../../shared/actionTiming";
 import { T } from "@poker/protocol";
-import { CHIP_COLORS, CHIP_TRIM, FONT } from "../theme";
-import { chipGeometry, chipLabel, chipShadowGeometry } from "./chipFeel";
+import { CHIP_COLORS, CHIP_TRIM } from "../theme";
+import { chipGeometry, chipShadowGeometry } from "./chipFeel";
 
 const PILE_CAP = 1400;
 const FLIERS = 72;
@@ -28,7 +28,8 @@ const MAX_COLUMNS = 8;
 const viewPots = () => useApp.getState().view?.hand?.pot.pots ?? [];
 
 const N = PILE_CAP + FLIERS;
-const CELL = 128;
+/** Pixel size of the stamp mask. */
+const STAMP = 128;
 
 /** The chip geometry, plus the per-instance chip value (index into CHIP_VALUES) the shader reads. */
 function chipMesh() {
@@ -39,109 +40,151 @@ function chipMesh() {
   return g;
 }
 
-/** One row of value labels, white on black (read as a mask), one CELL square per chip value. */
-function valueAtlas() {
+/** The spade stamped in foil on every chip, white on black (read as a mask). */
+function stampMask() {
   const c = document.createElement("canvas");
-  c.width = CELL * CHIP_VALUES.length;
-  c.height = CELL;
+  c.width = c.height = STAMP;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "black"; // a mask, not a colour
+  g.fillRect(0, 0, STAMP, STAMP);
+  g.fillStyle = "white";
+  g.scale(STAMP / 100, STAMP / 100);
+  g.beginPath();
+  g.moveTo(50, 10);
+  g.bezierCurveTo(56, 28, 88, 42, 88, 62);
+  g.bezierCurveTo(88, 80, 64, 82, 55, 69);
+  g.quadraticCurveTo(56, 84, 66, 91);
+  g.lineTo(34, 91);
+  g.quadraticCurveTo(44, 84, 45, 69);
+  g.bezierCurveTo(36, 82, 12, 80, 12, 62);
+  g.bezierCurveTo(12, 42, 44, 28, 50, 10);
+  g.fill();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = 4;
-  const paint = () => {
-    const g = c.getContext("2d")!;
-    g.fillStyle = "black"; // a mask, not a colour
-    g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = "white";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    CHIP_VALUES.forEach((v, i) => {
-      const label = chipLabel(v);
-      let size = 88;
-      g.font = `700 ${size}px ${FONT.display}`;
-      const w = g.measureText(label).width;
-      if (w > CELL * 0.82) size *= (CELL * 0.82) / w; // "500" fits inside the round inlay
-      g.font = `700 ${size}px ${FONT.display}`;
-      g.fillText(label, i * CELL + CELL / 2, CELL / 2 + size * 0.06);
-    });
-    tex.needsUpdate = true;
-  };
-  paint();
-  document.fonts?.load(`700 88px "${FONT.displayFamily}"`).then(paint, () => {});
   return tex;
 }
 
 const linear = (hexes: string[]) => hexes.map((h) => new THREE.Color(h));
 
+/**
+ * Moulded clay: the colour goes right through the chip, and the face has real relief (a raised rim, a
+ * sunken middle, a raised ring) that catches the lamp through the normal, instead of a printed picture.
+ */
 function chipMaterial() {
-  const atlas = valueAtlas();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 });
-  m.userData.atlas = atlas;
+  const stamp = stampMask();
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
+  m.userData.stamp = stamp;
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uAtlas = { value: atlas };
+    sh.uniforms.uStamp = { value: stamp };
     sh.uniforms.uBody = { value: linear(CHIP_COLORS) };
     sh.uniforms.uSpot = { value: linear(CHIP_TRIM.map((t) => t.spot)) };
-    sh.uniforms.uInlay = { value: CHIP_TRIM.map((t) => new THREE.Color(t.inlay).multiplyScalar(t.deep)) };
-    sh.uniforms.uValue = { value: linear(CHIP_TRIM.map((t) => t.value)) };
+    sh.uniforms.uFoil = { value: linear(CHIP_TRIM.map((t) => t.foil)) };
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aPart;\nattribute float aDenom;\nvarying float vPart;\nvarying float vDenom;\nvarying vec2 vChipUv;")
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvPart = aPart;\nvDenom = aDenom;\nvChipUv = uv;");
+      .replace(
+        "#include <common>",
+        `#include <common>
+        attribute float aPart;
+        attribute float aDenom;
+        varying float vPart;
+        varying float vDenom;
+        varying float vTint;
+        varying vec2 vChipUv;
+        varying vec3 vChipX;
+        varying vec3 vChipZ;`,
+      )
+      .replace(
+        "#include <uv_vertex>",
+        `#include <uv_vertex>
+        vPart = aPart;
+        vDenom = aDenom;
+        vChipUv = uv;
+        // The chip's own x and z axes in view space, to tilt the face's normal by its relief.
+        vChipX = normalMatrix * instanceMatrix[0].xyz;
+        vChipZ = normalMatrix * instanceMatrix[2].xyz;
+        // No two chips are quite the same shade (from the chip's own turn, so it costs no attribute).
+        vTint = 0.93 + 0.12 * fract(instanceMatrix[0].x * 7.3);`,
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
         varying float vPart;
         varying float vDenom;
+        varying float vTint;
         varying vec2 vChipUv;
-        uniform sampler2D uAtlas;
+        varying vec3 vChipX;
+        varying vec3 vChipZ;
+        uniform sampler2D uStamp;
         uniform vec3 uBody[7];
         uniform vec3 uSpot[7];
-        uniform vec3 uInlay[7];
-        uniform vec3 uValue[7];`,
+        uniform vec3 uFoil[7];
+        float chipHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float chipNoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(chipHash(i), chipHash(i + vec2(1, 0)), f.x), mix(chipHash(i + vec2(0, 1)), chipHash(i + vec2(1, 1)), f.x), f.y);
+        }
+        /** A smooth hump between a and b, for the slopes of the relief. */
+        float chipHump(float a, float b, float r) {
+          float t = clamp((r - a) / (b - a), 0.0, 1.0);
+          return 4.0 * t * (1.0 - t);
+        }`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float chipInlay = 0.0;
+        float chipFoil = 0.0;
+        vec2 chipP = vChipUv - 0.5;
+        float chipR = length(chipP) * 2.0; // 0 at the centre, 1 at the chip's rim
         {
           int d = int(vDenom + 0.5);
-          // A touch more colour than the paint: the warm lamp and AgX wash small chips out.
-          vec3 body = max(mix(vec3(dot(uBody[d], vec3(0.2126, 0.7152, 0.0722))), uBody[d], 1.35), 0.0);
+          // Deep, saturated clay: the warm lamp and AgX wash pale colours out.
+          vec3 body = max(mix(vec3(dot(uBody[d], vec3(0.2126, 0.7152, 0.0722))), uBody[d], 1.35), 0.0) * 0.72 * vTint;
+          vec3 spotCol = uSpot[d] * 0.78 * vTint;
           vec3 col = body;
           if (vPart < 0.5) {
-            // 8 inserts moulded through the edge, each with a thin body-coloured stripe down the middle.
-            float f = abs(fract(vChipUv.x * 8.0) - 0.5);
-            float w = fwidth(vChipUv.x) * 8.0;
-            float spot = 1.0 - smoothstep(0.16 - w, 0.16 + w, f);
-            float stripe = (1.0 - smoothstep(0.035, 0.035 + w, f)) * (1.0 - smoothstep(0.1, 0.3, w));
-            col = mix(col, uSpot[d], spot * (1.0 - stripe));
-            // A dark line where two chips meet, so a stack can be counted.
-            col *= 0.55 + 0.45 * smoothstep(0.0, 0.2, vChipUv.y) * (1.0 - smoothstep(0.86, 1.0, vChipUv.y));
+            // 6 inserts moulded right through the edge.
+            float f = abs(fract(vChipUv.x * 6.0) - 0.5);
+            float w = fwidth(vChipUv.x) * 6.0;
+            col = mix(col, spotCol, 1.0 - smoothstep(0.17 - w, 0.17 + w, f));
+            // Dark where two chips meet, so a stack can be counted.
+            col *= 0.35 + 0.65 * smoothstep(0.0, 0.24, vChipUv.y) * (1.0 - smoothstep(0.88, 1.0, vChipUv.y));
           } else {
-            vec2 p = vChipUv - 0.5;
-            float r = length(p) * 2.0; // 0 at the centre, 1 at the chip's rim
-            float aa = max(fwidth(r), 0.004);
-            // The inserts carry on over the face's rim (the half turn lines them up with the band's).
-            float a = atan(p.y, p.x) / 6.2831853 + 0.5;
-            float f = abs(fract(a * 8.0) - 0.5);
-            float w = aa * 8.0 / (6.2831853 * max(r, 0.3));
-            col = mix(col, uSpot[d], (1.0 - smoothstep(0.16 - w, 0.16 + w, f)) * smoothstep(0.76 - aa, 0.76 + aa, r));
-            // A pressed groove, a bright ring, then the deep-coloured inlay with the value.
-            float groove = smoothstep(0.7 - aa, 0.7, r) * (1.0 - smoothstep(0.76, 0.76 + aa, r));
-            col = mix(col, body * 0.45, groove);
-            float ring = smoothstep(0.65 - aa, 0.65 + aa, r) * (1.0 - smoothstep(0.7 - aa, 0.7 + aa, r));
-            col = mix(col, uSpot[d], ring);
-            chipInlay = 1.0 - smoothstep(0.65 - aa, 0.65 + aa, r);
-            vec2 cell = clamp(p / 0.65 + 0.5, 0.0, 1.0);
-            float text = texture2D(uAtlas, vec2((float(d) + cell.x) / 7.0, cell.y)).r * chipInlay;
-            col = mix(col, uInlay[d] * (1.15 - 0.3 * r), chipInlay);
-            col = mix(col, uValue[d], smoothstep(0.25, 0.7, text));
+            float aa = max(fwidth(chipR), 0.004);
+            // The inserts carry on over the raised rim (the half turn lines them up with the band's).
+            float a = atan(chipP.y, chipP.x) / 6.2831853 + 0.5;
+            float f = abs(fract(a * 6.0) - 0.5);
+            float w = aa * 6.0 / (6.2831853 * max(chipR, 0.3));
+            col = mix(col, spotCol, (1.0 - smoothstep(0.17 - w, 0.17 + w, f)) * smoothstep(0.7 - aa, 0.7 + aa, chipR));
+            // The sunken middle gets less light, least of all at the foot of the rim.
+            col *= mix(0.8, 1.0, smoothstep(0.62, 0.74, chipR)) * (1.0 - 0.35 * chipHump(0.56, 0.74, chipR));
+            // Foil pressed into the middle: worn, so never quite solid.
+            chipFoil = smoothstep(0.3, 0.7, texture2D(uStamp, clamp(chipP / 0.4 + 0.5, 0.0, 1.0)).r) * 0.9;
+            col = mix(col, uFoil[d] * 0.62, chipFoil);
           }
+          // Clay grain, fading out before it could shimmer.
+          vec2 g = vPart < 0.5 ? vec2(vChipUv.x * 90.0, vChipUv.y * 5.0) : chipP * 34.0;
+          col *= 1.0 + (chipNoise(g) - 0.5) * 0.22 * (1.0 - smoothstep(0.5, 1.4, max(fwidth(g.x), fwidth(g.y))));
           diffuseColor.rgb *= col;
         }`,
       )
       .replace(
         "#include <roughnessmap_fragment>",
-        "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, chipInlay);",
+        `#include <roughnessmap_fragment>
+        // Handling polishes the raised rim; the sunken middle stays matt; foil shines.
+        if (vPart > 0.5) roughnessFactor = mix(mix(0.68, 0.42, smoothstep(0.66, 0.8, chipR)), 0.34, chipFoil);`,
+      )
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = 0.55 * chipFoil;")
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        if (vPart > 0.5) {
+          // Slope of the face: up to the rim, and over a low raised ring round the middle.
+          float slope = 0.95 * chipHump(0.6, 0.76, chipR) + 0.5 * (chipHump(0.44, 0.5, chipR) - chipHump(0.5, 0.56, chipR));
+          vec2 dir = chipP / max(length(chipP), 1e-4);
+          normal = normalize(normal - slope * (dir.x * normalize(vChipX) - dir.y * normalize(vChipZ)));
+        }`,
       );
   };
   return m;
@@ -185,7 +228,7 @@ interface PileChip {
   pos: THREE.Vector3;
   denom: number;
   seed: number;
-  /** The top chip of its column: laid nearly straight, so its value reads. */
+  /** The top chip of its column: laid nearly straight, so its stamp stands upright. */
   top: boolean;
 }
 
@@ -264,7 +307,7 @@ export function Chips({ spots }: Props) {
     geometry.dispose();
     shadowGeo.dispose();
     shadowMat.dispose();
-    (material.userData.atlas as THREE.Texture).dispose();
+    (material.userData.stamp as THREE.Texture).dispose();
     material.dispose();
   }, [geometry, material, shadowGeo, shadowMat]);
 

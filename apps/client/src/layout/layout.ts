@@ -74,15 +74,18 @@ export function alongEdge(p: THREE.Vector3, side: number, offset: number): THREE
 /**
  * Where a player's chips stand: columns in rows of two beside their cards, each row following the
  * felt's edge, so a stack never runs into the rail at the rounded ends. `edge` is the first row's
- * distance in from the felt edge, `side` the first column's distance along the player's right hand.
+ * distance in from the felt edge, `side` the first column's distance along the player's right hand
+ * (`tight`: closer to the cards, for your left neighbour at 11+ players, to leave your own chips room).
  */
-export const RACK = { edge: 0.082, side: 0.26, cols: 2 };
+export const RACK = { edge: 0.082, side: 0.26, tight: 0.178, cols: 2 };
 const RACK_SLOTS = 8;
 /**
- * Your own: in rows of three on the open felt beyond your cards, left of your bet. Nearer to you they
- * hid under the hero hand, or (9+ seats) stood among your left neighbour's chips.
+ * Your own: against the rail right above your name, left of your cards (which, drawn over the table,
+ * would hide them further right). `edge` keeps them clear of your pod on small screens; `side` is the
+ * column next to the cards (`tight`: at 11+ players). Rows of three, or of two from 10 players up, where your left neighbour's
+ * chips leave less room.
  */
-export const HERO_RACK = { edge: 0.5, side: -0.2, cols: 3 };
+export const HERO_RACK = { edge: 0.14, side: -0.235, tight: -0.195 };
 /** Most columns side by side in a bet. */
 export const BET_COLUMNS = 3;
 
@@ -158,6 +161,7 @@ export const HERO_BET = { inward: -0.5, side: 0.2 };
 export function seatSpots(count: number, anchor: number, occupied?: readonly boolean[]): SeatSpot[] {
   const out: SeatSpot[] = [];
   const ts = seatTs(count, anchor, occupied);
+  const seated = occupied?.filter(Boolean).length || count;
   for (let seat = 0; seat < count; seat++) {
     const t = ts[seat];
     const at = (offset: number, side = 0, y = 0) => {
@@ -170,7 +174,10 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
     const tangent = new THREE.Vector3(n.z, 0, -n.x);
     const cards = at(-0.22, 0, 0);
     const own = seat === anchor && t === 0;
-    const { edge, side, cols } = own ? HERO_RACK : RACK;
+    const nextDoor = seated >= 11 && t > 0 && t * seated < 1.01; // your left neighbour at a full table
+    const cols = own && seated < 10 ? 3 : RACK.cols;
+    const edge = own ? HERO_RACK.edge : RACK.edge;
+    const side = own ? (seated >= 11 ? HERO_RACK.tight : HERO_RACK.side) - (cols - 1) * CHIP_GAP : nextDoor ? RACK.tight : RACK.side;
     const rack = Array.from({ length: RACK_SLOTS }, (_, k) => alongEdge(cards, side + (k % cols) * CHIP_GAP, -edge - Math.floor(k / cols) * CHIP_GAP));
     out.push({
       seat,
@@ -183,7 +190,7 @@ export function seatSpots(count: number, anchor: number, occupied?: readonly boo
       bet: own ? at(HERO_BET.inward, HERO_BET.side, 0) : at(-0.46, 0, 0),
       stack: rack[0].clone().add(rack[cols + 1]).multiplyScalar(0.5),
       rack,
-      button: own ? at(-0.36, -0.27, 0) : at(-0.44, -0.25, 0),
+      button: own ? at(-0.51, -0.27, 0) : at(-0.44, -0.25, 0),
       // Just outside the rail, on the floor (Y12: no characters any more, so no room kept for one).
       // Side seats sit a little further out: a badge is wider than it is tall.
       badge: at(TABLE.rail + BADGE_GAP.ends + BADGE_GAP.sides * Math.abs(n.x), 0, 0),

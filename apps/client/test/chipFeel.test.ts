@@ -2,8 +2,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { CHIP } from "../src/layout/layout";
-import { CHIP_VALUES } from "../src/shared/chips";
-import { chipGeometry, chipLabel, chipShadowGeometry, PUCK, puckGeometry } from "../src/scene/table/chipFeel";
+import { chipGeometry, chipShadowGeometry, PUCK, puckGeometry } from "../src/scene/table/chipFeel";
 
 describe("chip shadow stand-in", () => {
   it("sits inside the chip's box on y = 0 and stays far cheaper than the chip", () => {
@@ -87,13 +86,5 @@ describe("dealer puck", () => {
     expect(PUCK.h).toBeGreaterThan(CHIP.h * 2);
     expect(PUCK.r).toBeGreaterThan(CHIP.r);
     expect(g.groups.length).toBe(3);
-  });
-});
-
-describe("chip labels", () => {
-  it("are short and distinct for every value", () => {
-    const labels = CHIP_VALUES.map(chipLabel);
-    expect(labels).toEqual(["5K", "1K", "500", "100", "25", "5", "1"]);
-    expect(new Set(labels).size).toBe(labels.length);
   });
 });
