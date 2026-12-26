@@ -8,10 +8,12 @@ import { useStage } from "../state/stage";
 import { useUi } from "../state/ui";
 import { ActionBar } from "./ActionBar";
 import { Chat, EmoteBar } from "./Chat";
+import { banter } from "../shared/banter";
 import { fmt } from "../shared/format";
 import { HostPanel, LedgerPanel } from "./HostPanel";
 import { useClickAway } from "./useClickAway";
 import { Hints } from "./Hints";
+import { SlidersIcon, SpeakerIcon } from "./icons";
 import { goHome } from "../shared/nav";
 import { beatIndex } from "../shared/hudMotion";
 
@@ -81,6 +83,7 @@ function TopBar() {
 }
 
 function CenterNotice() {
+  const [quip] = useState(() => banter("waiting"));
   const view = useApp((s) => s.view);
   const send = useApp((s) => s.send);
   if (!view) return null;
@@ -132,7 +135,11 @@ function CenterNotice() {
           </div>
         </>
       ) : (
-        <p className="muted">Waiting for the host to start…</p>
+        <p className="muted">
+          Waiting for the host to start…
+          <br />
+          {quip}
+        </p>
       )}
     </div>
   );
@@ -252,7 +259,7 @@ function SoundMenu() {
   return (
     <div className="menu" ref={box}>
       <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Sound" aria-label="Sound">
-        {silent ? "🔇" : "🔊"}
+        <SpeakerIcon off={silent} />
       </button>
       {open && (
         <div className="menu-pop panel sound-pop">
@@ -290,7 +297,7 @@ function ComfortMenu() {
   return (
     <div className="menu" ref={box}>
       <button className={`btn ghost icon${open ? " on" : ""}`} onClick={() => setOpen(!open)} title="Display and motion" aria-label="Display and motion settings">
-        ⚙
+        <SlidersIcon />
       </button>
       {open && (
         <div className="menu-pop panel sound-pop comfort-pop">

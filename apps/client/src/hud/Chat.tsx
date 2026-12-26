@@ -3,7 +3,9 @@
 // appear as bubbles over the seats. Emotes: keys 1–9 and 0 (the first ten) work without opening the tray.
 import { useEffect, useRef, useState } from "react";
 import { cooldownMs, EMOTES, THROWABLES } from "@poker/protocol";
-import { EMOTE_ICON, EMOTE_LABEL, THROW_ICON, type Emote, type Throwable } from "../shared/emotes";
+import { banter } from "../shared/banter";
+import { EmoteArt } from "../shared/EmoteArt";
+import { EMOTE_LABEL, SHOWSTOPPERS, THROW_ICON, type Emote, type Throwable } from "../shared/emotes";
 import { useClickAway } from "./useClickAway";
 import { useApp } from "../state/store";
 import { useUi } from "../state/ui";
@@ -17,6 +19,7 @@ export function Chat() {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
+  const [quip] = useState(() => banter("chat"));
   const input = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -66,7 +69,7 @@ export function Chat() {
       {open && (
         <div className="dock-pop chat panel">
           <div className="chat-log" ref={log}>
-            {chat.length === 0 && <div className="chat-empty">Trash talk goes here.</div>}
+            {chat.length === 0 && <div className="chat-empty">{quip}</div>}
             {chat.map((c) => (
               <div key={c.id} className={`chat-line${c.from === you ? " me" : ""}`}>
                 <b style={{ color: members?.find((m) => m.id === c.from)?.avatar.accentColor }}>{c.name}</b> {c.text}
@@ -106,6 +109,8 @@ function useWait(since: number, seconds: number) {
   return waiting ? Math.ceil(left / 1000) : 0;
 }
 
+const PLAIN = EMOTES.filter((e) => !SHOWSTOPPERS.includes(e));
+
 /** Emotes and throwables. Pick a throwable, then click a player's seat (scene/seats/Seats.tsx) to throw it. */
 export function EmoteBar() {
   const send = useApp((s) => s.send);
@@ -131,7 +136,7 @@ export function EmoteBar() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const i = e.key === "0" ? 9 : /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
-      if (i >= 0 && i < EMOTES.length) emote(EMOTES[i]);
+      if (i >= 0 && i < PLAIN.length) emote(PLAIN[i]);
       if (e.key === "Escape") close();
     };
     window.addEventListener("keydown", onKey);
@@ -160,8 +165,29 @@ export function EmoteBar() {
       )}
       {open && (
         <div className="dock-pop emote-tray panel">
+          <div className="tray-title">Showstoppers</div>
+          <div className="show-row">
+            {SHOWSTOPPERS.map((e) => (
+              <button
+                key={e}
+                className={`show-btn s-${e}`}
+                disabled={emoteWait > 0}
+                title={EMOTE_LABEL[e]}
+                onClick={() => {
+                  emote(e);
+                  close();
+                }}
+              >
+                <EmoteArt emote={e} still />
+                <span>{e === "dab" ? "Dab" : "LG TV"}</span>
+              </button>
+            ))}
+          </div>
+          <div className="tray-title">
+            Emotes{emoteWait > 0 && <b> · {emoteWait} s</b>}
+          </div>
           <div className="emote-grid">
-            {EMOTES.map((e, i) => (
+            {PLAIN.map((e, i) => (
               <button
                 key={e}
                 className="emote"
@@ -172,14 +198,16 @@ export function EmoteBar() {
                   close();
                 }}
               >
-                {EMOTE_ICON[e]}
+                <EmoteArt emote={e} />
                 {i < 10 && <kbd>{(i + 1) % 10}</kbd>}
               </button>
             ))}
           </div>
-          {emoteWait > 0 && <div className="emote-wait">Emotes again in {emoteWait} s</div>}
           {settings?.throwables && (
             <>
+              <div className="tray-title">
+                Throw at someone{throwWait > 0 && <b> · {throwWait} s</b>}
+              </div>
               <div className="emote-grid throws">
                 {THROWABLES.map((t) => (
                   <button
@@ -196,7 +224,6 @@ export function EmoteBar() {
                   </button>
                 ))}
               </div>
-              {throwWait > 0 && <div className="emote-wait">Throw again in {throwWait} s</div>}
             </>
           )}
         </div>

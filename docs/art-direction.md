@@ -35,7 +35,8 @@ with every action landing with weight.
   shader: fine grain noise + soft centre-lit gradient + thin brass betting line + a faint embossed logo.
   The rail is a thick padded tube in dark leather (normal map + stitch line), with a brushed-brass inner edge.
   Built in R3F from code, no model files.
-- **No room.** The background is a dark gradient with a soft cone of light from above (one additive mesh) and
+- **No room, but a floor** (decision 88): a dark wine casino carpet of diamonds with small brass suits, lit only near the
+  table and lost in the dark further out. Behind it the background is a dark gradient with a soft cone of light from above (one additive mesh) and
   slow dust motes in it (one instanced draw). There's a subtle shadow pool under the table, then darkness.
 - **Contact shadows:** one shadow-casting key light for cards and chips, plus cheap instanced blob shadows
   under stacks. No per-frame contact-shadow passes.

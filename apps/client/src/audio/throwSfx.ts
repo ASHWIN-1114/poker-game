@@ -1,6 +1,6 @@
-// Synthesized sounds for throwables (decision 81): a whoosh when one leaves a seat, and a sound of its
-// own when it lands (wet splat, egg crack, explosion, plane crash...). Pure Web Audio, no sample files, played
-// on the effects bus through sfx.ts `playSynth` so the mixer's sliders and mute apply.
+// The synthesized sounds for throwables (decision 82): now the fallback of emoteSfx.ts, for when the recorded
+// clips haven't loaded. A whoosh when one leaves a seat, and a sound of its own when it lands. Pure Web
+// Audio, no sample files, played on the effects bus through sfx.ts `playSynth` so the sliders and mute apply.
 import type { THROWABLES } from "@poker/protocol";
 import { playSynth } from "./sfx";
 import { burst, noiseBuffer, tone } from "./synth";
@@ -94,7 +94,7 @@ export function throwLaunch(item: Throwable, flight: number) {
     sweep(c, d, t, Math.min(0.5, flight * 0.6), heavy ? 500 : 900, heavy ? 1500 : 2800, 1.4, 0.35);
     if (item === "bomb") sweep(c, d, t, flight, 5200, 6800, 2.5, 0.08, "highpass");
     if (item === "plane") {
-      const hitAt = flight * PLANE_HIT;
+      const hitAt = flight;
       // jet roar swelling as it comes closer, with an engine drone rising in pitch under it
       sweep(c, d, t, hitAt, 350, 1100, 0.9, 0.3);
       warble(c, d, t, hitAt, { freq: 90, to: 160, type: "sawtooth", lfo: 30, depth: 8, filter: 800, q: 1, gain: 0.14, ftype: "lowpass" });
@@ -106,27 +106,6 @@ export function throwLaunch(item: Throwable, flight: number) {
       }
     }
     if (item === "kiss" || item === "rose") sparkle(c, d, t, 3, 1800);
-  });
-}
-
-/** Share of the plane's flight before it hits the buildings (keep in step with THROW_STYLE.plane.hitAt). */
-export const PLANE_HIT = 0.76;
-
-/**
- * The plane smashes into the buildings: glass shattering, concrete and metal, the tower going over,
- * then the whistle of the wreck falling onto its target.
- */
-export function throwHit(item: Throwable) {
-  if (item !== "plane") return;
-  playSynth((c, d) => {
-    const t = c.currentTime + 0.005;
-    burst(c, d, t, 0.5, 500, 0.6, 1.1, "lowpass"); // concrete crunch
-    tone(c, d, t, 0.3, 140, 0.4, "sine", 50);
-    for (let i = 0; i < 14; i++) burst(c, d, t + i * rnd(0.015, 0.05), rnd(0.02, 0.06), rnd(4500, 9000), 9, rnd(0.2, 0.45)); // glass
-    for (let i = 0; i < 8; i++) tone(c, d, t + 0.05 + i * rnd(0.03, 0.08), 0.18, rnd(3000, 6000), 0.035, "sine"); // glass tinkling down
-    for (let i = 0; i < 3; i++) clank(c, d, t + 0.04 + i * rnd(0.07, 0.12), 0.13);
-    burst(c, d, t + 0.25, 1.2, 160, 0.8, 0.7, "lowpass"); // the tower going over
-    tone(c, d, t + 0.1, 0.62, 1700, 0.06, "sine", 380); // falling whistle
   });
 }
 

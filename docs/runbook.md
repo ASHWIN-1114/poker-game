@@ -97,6 +97,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | Sound | `client/src/audio` | nothing | `audio.test.ts` |
 | Small shared helpers | `client/src/shared` | nothing | `chips.test.ts` |
 | Sound sprite from source | `tools/audio/audio_prep.py` (Blender's `aud` as encoder; header says how) | – | `audio.test.ts` |
+| Emote and throw sprite from source | `tools/audio/emote_prep.py` (same way; recordings listed in credits.md) | – | `throws.test.ts` |
 | Browser checks | `e2e/*.mcp.js` | – | – |
 
 - **Only the director writes the stage.** Scene and HUD read it. The engine never knows about animation;
@@ -129,6 +130,7 @@ shared thing into `shared/` instead of adding the import. **To work on a departm
 | `scene/table/` | `Table.tsx` + `tableGeometry.ts` (swept profiles, 4 draws), `Cards.tsx` + `cardAtlas.ts` + `cardFeel.ts` (one InstancedMesh, canvas atlas; card slab geometry + hero hover maths, pure), `Chips.tsx` + `chipFeel.ts` (one InstancedMesh: piles, bets, pots, flights; bevelled chip + dealer puck geometry, pure; value label atlas), `HeroHand.tsx` (your cards in their own pass: hover lift/tilt/sheen, soft shadow) |
 | `scene/seats/Seats.tsx` | Nameplate badges (accent colour, timer ring, status), bet and pot labels, turn marker, dealer button. No bodies |
 | `scene/fx/Fx.tsx` | Chat bubbles, emotes, throwables |
+| `scene/fx/EmotePop.tsx`, `PlaneStrike.tsx`, `particles.ts` | One emote (move, bits, sound); the plane and its skyline; the 2D particle layer (blast, sparkles, splash, confetti, frost). Drawn art: `shared/EmoteArt.tsx`; sounds: `audio/emoteSfx.ts` |
 | `scene/fx/Ripples.tsx` | Felt rings: two per check knock, one brass ring per raise/all-in slam (1 draw, hidden when idle) |
 | `scene/fx/Stamp.tsx` | "ALL IN" stamp at the shover's chips when they land (DOM label, CSS `stamp-slam`) |
 | `hud/` | Top bar (Seat ▾ menu), action bar, chat + emote dock, host panel + ledger, dialogs, banner, toasts, first-time hints (`Hints.tsx`). The bottom strip must fit `SAFE.actionBar` |

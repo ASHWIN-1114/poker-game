@@ -10,7 +10,7 @@ import { RAIL_PERIMETER, tableGeometries } from "./tableGeometry";
 /** Felt-edge distance of the printed betting line (inside the rail, between cards and bets). */
 const BET_LINE = -0.31;
 /** Embossed wordmark between the board and the near seats' bets: centre z and size in world units. */
-const LOGO = { z: 0.37, w: 0.72, h: 0.085, text: "TUCKER  POKER" };
+const LOGO = { z: 0.37, w: 0.98, h: 0.09, text: "♠ ♥  TUCKER POKER  ♦ ♣" };
 
 const NOISE = /* glsl */ `
 float tHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -73,14 +73,14 @@ float tFeltH(vec2 xz) {
   vec2 xz = vTab.xz;
   // Soft pool of light in the middle, darker towards the rail.
   float k = length(vec2(xz.x / ${(TABLE.half + TABLE.radius).toFixed(3)}, xz.y / ${TABLE.radius.toFixed(3)}));
-  vec3 felt = mix(uHi, uMid, smoothstep(0.0, 0.65, k));
+  vec3 felt = mix(uHi, uMid, smoothstep(-0.3, 0.6, k));
   felt = mix(felt, uLo, smoothstep(0.55, 1.05, k));
   // Fibre grain: two octaves, faded where a pixel covers many fibres (no shimmer).
   float fw = fwidth(xz.x) * 260.0;
   float grain = (tNoise(xz * 260.0) - 0.5) * (1.0 - smoothstep(0.4, 1.2, fw)) + (tNoise(xz * 70.0) - 0.5) * 0.6;
   felt *= 1.0 + grain * 0.09;
   // Embossed wordmark: just a shade lighter than the felt.
-  felt = mix(felt, uHi * 1.15, tLogo(xz) * 0.45);
+  felt = mix(felt, uHi * 1.6, tLogo(xz) * 0.6);
   // Printed brass betting line, anti-aliased on the stadium distance field.
   float d = length(vec2(max(abs(xz.x) - ${TABLE.half.toFixed(3)}, 0.0), xz.y)) - ${TABLE.radius.toFixed(3)};
   float aa = fwidth(d);

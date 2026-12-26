@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fredoka";
 import "./styles.css";
+import { play } from "./audio/sfx";
 import { startDirector } from "./director/director";
 import { Hud } from "./hud/Hud";
 import { Profile } from "./lobby/Profile";
@@ -11,6 +12,7 @@ import { goHome } from "./shared/nav";
 import { TableScene } from "./scene/Scene";
 import { useApp } from "./state/store";
 import { useUi } from "./state/ui";
+import { banter } from "./shared/banter";
 
 startDirector();
 
@@ -23,6 +25,7 @@ const roomFromUrl = () => {
 function Loading() {
   const ready = useUi((s) => s.sceneReady);
   const [gone, setGone] = useState(false);
+  const [quip] = useState(() => banter("loading"));
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => setGone(true), 500);
@@ -35,12 +38,20 @@ function Loading() {
         <span className="brand-mark big" aria-hidden />
         Tucker Poker
       </div>
-      <div className="loading-text">Shuffling up…</div>
+      <div className="loading-text">{quip}</div>
     </div>
   );
 }
 
+/** Buttons that answer a press with a soft click (the action bar and the bet presets have their own sounds). */
+const CLICKY = ".btn, .dock-btn, .emote, .show-btn, .room-code, .sit-btn, .seg-btn, .swatch";
+
 function App() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => e.target instanceof Element && e.target.closest(CLICKY) && play("click");
+    window.addEventListener("click", onClick);
+    return () => window.removeEventListener("click", onClick);
+  }, []);
   const [room, setRoom] = useState(roomFromUrl);
   const profile = useApp((s) => s.profile);
   const code = useApp((s) => s.code);

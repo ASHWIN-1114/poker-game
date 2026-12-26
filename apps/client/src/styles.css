@@ -83,6 +83,8 @@
   --display: "Fredoka Variable", "Inter Variable", system-ui, sans-serif;
   --sans: "Inter Variable", system-ui, sans-serif;
   --pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --orange: color-mix(in srgb, var(--coral) 45%, var(--gold));
+  --rainbow: linear-gradient(90deg, var(--coral), var(--orange), var(--gold), var(--mint), var(--chip-blue), var(--chip-purple));
 }
 
 * {
@@ -806,40 +808,105 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 14px;
 }
+.tray-title {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+  padding-left: 2px;
+}
+.tray-title:not(:first-child) {
+  margin-top: 5px;
+}
+.tray-title b {
+  color: var(--coral-hi);
+  font-variant-numeric: tabular-nums;
+}
+/* Each emote is a little key you press down. */
 .emote-grid {
   display: grid;
-  grid-template-columns: repeat(5, 40px);
-  gap: 2px;
+  grid-template-columns: repeat(7, 38px);
+  gap: 5px;
 }
-.emote-grid.throws {
-  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.08);
-  padding-top: 6px;
-  grid-template-columns: repeat(5, 40px);
+.emote,
+.show-btn {
+  position: relative;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(rgb(var(--ink-3-rgb) / 0.95), rgb(var(--ink-2-rgb) / 0.95));
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.13), 0 3px 0 var(--shade);
+  transition: transform 0.14s var(--pop), background 0.12s, box-shadow 0.1s;
 }
 .emote {
-  position: relative;
-  background: none;
-  border: none;
+  width: 38px;
+  height: 37px;
+  padding: 0;
   font-size: 21px;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  transition: transform 0.12s var(--pop), background 0.12s;
+  line-height: 1;
 }
 .emote kbd {
   position: absolute;
-  right: 1px;
-  bottom: 1px;
-  font-size: 8px;
-  padding: 0 2px;
+  right: -2px;
+  top: -4px;
+  margin: 0;
+  padding: 1px 4px;
+  font-family: var(--display);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+  opacity: 1;
+  border: none;
+  color: var(--void);
+  background: var(--brass);
 }
-.emote:hover {
-  transform: scale(1.18) translateY(-2px);
-  background: rgb(var(--white-rgb) / 0.06);
+.throws .emote {
+  background: linear-gradient(rgb(var(--coral-rgb) / 0.3), rgb(var(--coral-rgb) / 0.13));
 }
-.emote.on {
-  background: rgb(var(--gold-rgb) / 0.25);
+.emote:hover,
+.show-btn:hover {
+  z-index: 1;
+  transform: translateY(-4px) scale(1.14) rotate(-4deg);
+  background: linear-gradient(rgb(var(--gold-rgb) / 0.45), rgb(var(--gold-rgb) / 0.2));
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.25), 0 6px 0 var(--shade);
+}
+.emote:active,
+.show-btn:active {
+  transform: translateY(3px) scale(0.98);
+  box-shadow: inset 0 1px 0 rgb(var(--white-rgb) / 0.1), 0 0 0 var(--shade);
+}
+.show-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.show-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 58px;
+  padding: 0 10px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+}
+.show-btn svg {
+  width: auto;
+  height: 46px;
+}
+.show-btn:hover {
+  transform: translateY(-3px) rotate(-1.5deg);
+}
+.show-btn.s-dab {
+  --accent: var(--chip-blue);
+  background: linear-gradient(120deg, rgb(var(--chip-blue-rgb) / 0.55), rgb(var(--rim-light-rgb) / 0.25));
+}
+.show-btn.s-lgtv {
+  background: linear-gradient(rgb(var(--ink-rgb) / 0.35), rgb(var(--ink-rgb) / 0.55)), var(--rainbow);
 }
 
 /* top-bar menu (Seat ▾) */
@@ -1230,7 +1297,7 @@ kbd {
   animation: turn-glow 1.4s ease-in-out infinite;
 }
 .badge.folded {
-  opacity: 0.5;
+  opacity: 0.62;
   filter: saturate(0.35);
   transform: translateY(6px) scale(0.94);
 }
@@ -1332,14 +1399,10 @@ kbd {
   white-space: nowrap;
   pointer-events: none;
 }
-.emote:disabled {
+.emote:disabled,
+.show-btn:disabled {
   opacity: 0.35;
   pointer-events: none;
-}
-.emote-wait {
-  text-align: center;
-  font-size: 12px;
-  color: var(--gold);
 }
 /* Bot tag: a small tab on the bottom of the disc, so the name keeps its room. */
 .bot {
@@ -1564,11 +1627,150 @@ kbd {
   animation: drop-in 0.22s var(--pop);
   pointer-events: none;
 }
-.emote-pop {
-  font-size: 46px;
-  animation: emote-pop 2.6s var(--pop) forwards;
+/* An emote over a seat (scene/fx/EmotePop.tsx): a sunburst in the player's colour, the emoji on top with a
+   move of its own (.m-*, shared/emotes.ts EMOTE_STYLE), and little things flying off it. */
+.emote-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
   pointer-events: none;
-  filter: drop-shadow(0 6px 8px rgb(var(--shade-rgb) / 0.4));
+}
+.emote-box.e-dab {
+  width: 128px;
+  height: 120px;
+}
+.emote-box.e-lgtv {
+  width: 170px;
+  height: 128px;
+}
+.emote-pop {
+  font-size: 52px;
+  line-height: 1;
+  animation: emote-pop 2.6s var(--pop) forwards;
+  filter: drop-shadow(0 6px 8px rgb(var(--shade-rgb) / 0.45));
+}
+.e-lgtv .emote-pop {
+  animation: none;
+}
+.emote-rays {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--accent) 0 15deg, transparent 15deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, black 25%, transparent);
+  mask: radial-gradient(closest-side, black 25%, transparent);
+  animation: rays 2.6s linear forwards;
+}
+.e-lgtv .emote-rays {
+  animation-duration: 1.7s;
+}
+.m-wag { transform-origin: 70% 90%; animation: m-wag 0.36s ease-in-out 0.15s 5 alternate both; }
+.m-bounce { animation: m-bounce 0.3s ease-in-out 0.2s 6 alternate both; }
+.m-sob { animation: m-sob 0.22s ease-in-out 0.2s 9 alternate both; }
+.m-rattle { animation: m-rattle 0.09s linear 0.2s 14 alternate both; }
+.m-clap { animation: m-clap 0.16s ease-in 0.12s 9 alternate both; }
+.m-punch { animation: m-punch 0.55s var(--pop) 0.1s both; }
+.m-tilt { animation: m-tilt 0.7s ease-in-out 0.2s 3 alternate both; }
+.m-slide { animation: m-slide 0.6s var(--pop) both; }
+.m-jolt { animation: m-jolt 0.07s linear 0.1s 16 alternate both; }
+.m-flicker { transform-origin: 50% 100%; animation: m-flicker 0.13s ease-in-out 16 alternate; }
+.m-nod { animation: m-nod 0.3s ease-in-out 0.2s 5 alternate both; }
+.m-look { animation: m-look 1.7s ease-in-out 0.2s both; }
+.m-glow { animation: m-glow 0.8s ease-in-out 0.2s 3 alternate both; }
+.m-breathe { animation: m-breathe 0.75s ease-in-out 0.1s 3 alternate both; }
+@keyframes m-wag { from { transform: rotate(-16deg); } to { transform: rotate(22deg); } }
+@keyframes m-bounce { from { transform: translateY(4px) scale(1.08, 0.92); } to { transform: translateY(-9px) scale(0.96, 1.05); } }
+@keyframes m-sob { from { transform: translateY(0); } to { transform: translateY(4px) scale(1.04, 0.95); } }
+@keyframes m-rattle { from { transform: translateX(-3px) rotate(-3deg); } to { transform: translateX(3px) rotate(3deg); } }
+@keyframes m-clap { from { transform: scale(0.94); } to { transform: scale(1.12) rotate(-5deg); } }
+@keyframes m-punch { 0% { transform: scale(1.9) rotate(25deg); } 55% { transform: scale(0.88) rotate(-8deg); } 100% { transform: none; } }
+@keyframes m-tilt { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
+@keyframes m-slide { 0% { transform: translateX(-46px) rotate(-22deg); } 100% { transform: none; } }
+@keyframes m-jolt { from { transform: translate(-3px, 2px) scale(1.1); } to { transform: translate(3px, -2px) scale(1.18); } }
+@keyframes m-flicker { from { transform: scale(1, 0.94) skewX(-3deg); } to { transform: scale(0.95, 1.13) skewX(4deg); } }
+@keyframes m-nod { from { transform: translateY(-3px) rotate(-6deg); } to { transform: translateY(4px) rotate(6deg); } }
+@keyframes m-look { 0%, 18% { transform: translateX(-10px); } 28%, 52% { transform: translateX(10px); } 64%, 100% { transform: none; } }
+@keyframes m-glow { from { filter: brightness(1); } to { filter: brightness(1.35); transform: scale(1.08); } }
+@keyframes m-breathe { from { transform: scale(0.95); } to { transform: scale(1.09); } }
+@keyframes rays {
+  0% { opacity: 0; transform: scale(0.3); }
+  12% { opacity: 0.75; transform: scale(1.1) rotate(8deg); }
+  80% { opacity: 0.55; }
+  100% { opacity: 0; transform: scale(1) rotate(70deg); }
+}
+.emote-bit {
+  position: absolute;
+  left: calc(50% + var(--x));
+  top: 26%;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  -webkit-text-stroke: 3px var(--shade);
+  paint-order: stroke fill;
+  opacity: 0;
+  translate: -50% 0;
+  animation: emote-bit 1.1s calc(0.25s + var(--i) * 0.28s) ease-out forwards;
+}
+.emote-bit.fall {
+  top: 48%;
+  animation-name: emote-bit-fall;
+  animation-timing-function: ease-in;
+}
+@keyframes emote-bit {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 1; transform: translateY(-10px) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 0.8), -46px) scale(0.95) rotate(calc(var(--x) * 0.7)); }
+}
+@keyframes emote-bit-fall {
+  0% { opacity: 0; transform: scale(0.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 0.5), 40px); }
+}
+
+/* The dab: two drawings, arms down then the pose, swapped hard as the 808 lands (DAB_LOCK 0.22 s). */
+.dab-art { display: block; width: 122px; overflow: visible; }
+.dab-rest { transform-origin: 60px 118px; animation: dab-rest 0.22s ease-in forwards; }
+.dab-pose { transform-origin: 60px 100px; animation: dab-pose 0.4s 0.22s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.dab-art.still .dab-pose { animation: none; }
+@keyframes dab-rest {
+  60% { transform: scale(1.1, 0.86) rotate(4deg); opacity: 1; }
+  99% { opacity: 1; }
+  100% { transform: scale(1.16, 0.8) rotate(6deg); opacity: 0; }
+}
+@keyframes dab-pose {
+  0% { opacity: 0; transform: scale(1.35) rotate(-14deg); }
+  10% { opacity: 1; }
+  100% { transform: none; }
+}
+/* The LG TV: pops on with static, the rainbow pours in and fills it, it swells and shakes, then bursts
+   (LGTV_BURST 1.7 s; the sparkles are particles). */
+.tv-art { display: block; width: 158px; overflow: visible; }
+.tv-set { transform-origin: 75px 56px; animation: tv-in 0.35s var(--pop) backwards, tv-swell 0.5s 1.15s ease-in forwards, tv-burst 0.16s 1.65s ease-out forwards; }
+.tv-static { fill: var(--rim-light); opacity: 0.5; animation: tv-static 0.09s steps(2) 0.1s 5 alternate both; }
+.tv-stripe { transform-box: fill-box; transform-origin: 0 50%; animation: tv-stripe 0.22s ease-out backwards; }
+.tv-text { transform-box: fill-box; transform-origin: 50% 50%; animation: tv-text 0.35s 0.95s var(--pop) backwards; }
+.tv-beam { stroke-dasharray: 1 2; animation: tv-beam 1.2s ease-in-out both; }
+.tv-art.still :is(.tv-set, .tv-stripe, .tv-text) { animation: none; }
+@keyframes tv-in { from { transform: scale(0.1, 0.02); } }
+@keyframes tv-static { from { opacity: 0.15; } to { opacity: 0.7; } }
+@keyframes tv-stripe { from { transform: scaleX(0); } }
+@keyframes tv-text { from { transform: scale(0) rotate(-20deg); } }
+@keyframes tv-beam {
+  0% { stroke-dashoffset: 1; }
+  45%, 60% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+@keyframes tv-swell {
+  0%, 30%, 60% { transform: rotate(-2deg) scale(1.03); }
+  15%, 45%, 75% { transform: rotate(2deg) scale(1.08); }
+  100% { transform: rotate(-3deg) scale(1.2); }
+}
+@keyframes tv-burst {
+  from { transform: scale(1.2); opacity: 1; }
+  to { transform: scale(1.8); opacity: 0; filter: brightness(3); }
 }
 /* The "ALL IN" stamp (J.3): drops from big and tilted, slams flat with a squash, holds, fades. */
 .stamp {
@@ -1611,7 +1813,6 @@ kbd {
   font-size: 16px;
   animation: fuse 0.12s steps(2) infinite;
 }
-.projectile.landed.l-crash { animation: vanish 0.12s forwards; }
 .projectile.landed.l-boom { animation: vanish 0.12s forwards; }
 .projectile.landed.l-petals,
 .projectile.landed.l-smooch { animation: heart-beat 0.9s var(--pop) forwards; }
@@ -1650,15 +1851,7 @@ kbd {
   background: radial-gradient(circle, var(--c) 0 20%, transparent 62%);
   opacity: 0.55;
 }
-.impact-boom .impact-blob,
-.impact-crash .impact-blob {
-  left: -70px;
-  top: -70px;
-  width: 140px;
-  height: 140px;
-  background: radial-gradient(circle, var(--hero-light) 0 15%, var(--c) 30%, var(--coral-lo) 48%, transparent 66%);
-  animation: boom-blob 0.9s ease-out forwards;
-}
+.impact-boom .impact-blob { display: none; }
 .impact-ring {
   position: absolute;
   left: -30px;
@@ -1691,9 +1884,6 @@ kbd {
 .impact-smooch .bit,
 .bit.rise { animation: bit-rise 1.6s var(--d) ease-out forwards; }
 .impact-stink .bit:not(.rise) { animation: bit-orbit 2.4s var(--d) linear forwards; font-size: 13px; }
-.impact-boom .bit,
-.impact-crash .bit { font-size: 24px; animation-duration: 0.9s; }
-.impact-crash .bit:nth-child(3n) { animation-duration: 1.4s; }
 .impact-callout {
   position: absolute;
   left: 0;
@@ -1711,7 +1901,24 @@ kbd {
   animation: callout 1.2s var(--pop) forwards;
 }
 .impact-boom .impact-callout,
-.impact-crash .impact-callout { font-size: 30px; color: var(--gold-hi); }
+.impact-callout.kaboom { font-size: 34px; color: var(--gold-hi); }
+.impact-callout.kaboom { --c: var(--coral-lo); top: -160px; font-size: 48px; animation: callout 1.9s 0.22s var(--pop) both; }
+.impact-callout.kaboom.under { top: 14px; }
+.impact-callout.cold,
+.impact-callout.rainbow { left: 50%; top: -14px; font-size: 24px; animation: callout 1.7s 0.3s var(--pop) both; }
+.impact-callout.cold { --c: var(--chip-blue); color: var(--rim-light); }
+.impact-callout.rainbow {
+  top: 38%;
+  font-size: 40px;
+  -webkit-text-stroke: 0;
+  color: transparent;
+  background: var(--rainbow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 0 1px var(--white)) drop-shadow(0 3px 0 rgb(var(--shade-rgb) / 0.8));
+  animation-delay: 1.75s;
+}
 .impact.below .impact-callout { top: 34px; }
 .impact-stink .impact-callout { animation-duration: 1.6s; }
 
@@ -1758,117 +1965,111 @@ kbd {
   background: radial-gradient(circle at 50% 60%, rgb(var(--hero-light-rgb) / 0.95), rgb(var(--coral-rgb) / 0.6) 40%, transparent 75%);
   animation: flash 0.7s ease-out forwards;
 }
-/* The plane: turned by Fx.tsx each frame to face its way; catches fire and trails smoke as it dives. */
-.plane {
-  position: relative;
-  display: grid;
-  place-items: center;
-  font-size: 40px;
-}
-.plane-fire,
-.plane-smoke {
+/* The plane and its skyline (scene/fx/PlaneStrike.tsx moves both, in screen pixels). */
+.strike,
+.strike-at {
   position: absolute;
-  opacity: 0;
+  left: 0;
+  top: 0;
   pointer-events: none;
 }
-.plane-fire {
-  font-size: 20px;
-  left: 4px;
-  top: 14px;
-}
-.plane-smoke {
-  font-size: 22px;
-  left: -14px;
-  top: 26px;
-}
-.plane.burning .plane-fire {
-  opacity: 1;
-  animation: fuse 0.12s steps(2) infinite;
-}
-.plane.burning .plane-smoke {
-  animation: smoke-trail 0.45s linear infinite;
-}
-.plane.burning .plane-smoke.s2 { animation-delay: 0.22s; }
-.impact-smoke {
+.plane-art {
   position: absolute;
-  left: -45px;
-  top: -70px;
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--ink-3-rgb) / 0.8), rgb(var(--ink-rgb) / 0.4) 50%, transparent 70%);
-  animation: smoke-rise 2s 0.2s ease-out forwards;
-  opacity: 0;
+  left: -68px;
+  top: -37px;
+  width: 136px;
+  overflow: visible;
+  filter: drop-shadow(0 8px 6px rgb(var(--shade-rgb) / 0.45));
 }
-.screen-crash {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  font-size: 220px;
-  transform: translate(-50%, -50%);
-  animation: crash-pop 1.2s var(--pop) forwards;
-}
-/* The plane's skyline (Fx.tsx Skyline): three towers rise in its path; the middle one takes the hit,
-   flashes, tilts over and burns while glass and bricks fly; everything sinks away after the explosion. */
+.plane-prop { transform-box: fill-box; transform-origin: 50% 50%; animation: prop 0.07s linear infinite alternate; }
+@keyframes prop { from { transform: scaleY(1); } to { transform: scaleY(0.25); } }
 .skyline {
-  position: relative;
-  width: 170px;
-  height: 86px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  translate: -50% 0;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  gap: 2px;
+  filter: drop-shadow(0 5px 6px rgb(var(--shade-rgb) / 0.6));
+}
+.tower { display: block; transform-origin: 50% 100%; animation: tower-rise 0.45s var(--pop) backwards; }
+.tower-wall { fill: var(--navy); stroke: var(--shade); stroke-width: 3; }
+.t1 .tower-wall { fill: var(--rail-hi); }
+.t3 .tower-wall { fill: var(--ink-3); }
+.t4 .tower-wall { fill: var(--navy-lo); }
+.tower .lit { fill: var(--gold-hi); }
+.tower .unlit { fill: rgb(var(--shade-rgb) / 0.55); }
+.tower.t1 { animation-delay: 0.1s; }
+.tower.t3 { animation-delay: 0.3s; }
+.tower.t4 { animation-delay: 0.4s; }
+.tower-tall { position: relative; transform-origin: 50% 100%; animation: tower-rise 0.45s 0.2s var(--pop) backwards; }
+.tower-tall .tower { animation: none; }
+.tower-tall .stump { margin-top: -2px; }
+.mast {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  background: var(--shade);
+}
+.mast::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--coral);
+  box-shadow: 0 0 8px var(--coral);
+  animation: throb 0.5s ease-in-out infinite;
+}
+.plinth {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  bottom: -4px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--shade);
+}
+.skyline.hit .top { animation: tower-snap 1s cubic-bezier(0.4, 0, 0.9, 0.7) forwards; }
+.skyline.hit .mast { opacity: 0; }
+.skyline.hit :is(.t1, .stump, .t3, .t4) { animation: tower-fall 1.1s 0.35s cubic-bezier(0.6, 0, 0.9, 0.6) forwards; }
+.skyline.hit .t1 { animation-delay: 0.7s; }
+.skyline.hit .t4 { animation-delay: 0.85s; }
+.skyline.hit .tower .lit { fill: var(--orange); }
+.skyline.hit .plinth { animation: vanish 0.6s 1.9s forwards; }
+@keyframes tower-rise { from { transform: scaleY(0); } }
+@keyframes tower-snap {
+  15% { transform: translate(calc(var(--dir) * 6px), -6px) rotate(calc(var(--dir) * 8deg)); }
+  90% { opacity: 1; }
+  100% { transform: translate(calc(var(--dir) * 58px), 62px) rotate(calc(var(--dir) * 118deg)); opacity: 0; }
+}
+@keyframes tower-fall {
+  8%, 24% { transform: translateX(-3px) rotate(-2deg); }
+  16%, 32% { transform: translateX(3px) rotate(2deg); }
+  85% { opacity: 1; }
+  100% { transform: translateY(14px) scaleY(0.05) rotate(calc(var(--dir) * 5deg)); opacity: 0; }
+}
+/* The 2D particle layer (scene/fx/particles.ts): over the seats, under the HUD. */
+.particles {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 46;
   pointer-events: none;
-  filter: drop-shadow(0 4px 5px rgb(var(--shade-rgb) / 0.5));
 }
-.skyline .bld {
-  display: block;
-  line-height: 1;
-  transform-origin: 50% 100%;
-  animation: bld-rise 0.45s var(--pop) backwards;
-}
-.skyline .b1 { font-size: 50px; animation-delay: 0.15s; }
-.skyline .b2 { font-size: 72px; animation-delay: 0.25s; margin: 0 -6px; }
-.skyline .b3 { font-size: 44px; animation-delay: 0.35s; }
-.skyline .ground {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: -3px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgb(var(--shade-rgb) / 0.55);
-}
-.skyline.hit .b2 { animation: bld-topple 1s cubic-bezier(0.5, 0, 0.8, 0.6) forwards; }
-.skyline.hit .b1,
-.skyline.hit .b3 { animation: bld-shake 0.35s ease-out; filter: brightness(0.75); }
-.skyline.gone { animation: bld-sink 0.9s 0.6s ease-in forwards; }
-.bld-flash {
-  position: absolute;
-  left: 30px;
-  top: -14px;
-  width: 110px;
-  height: 110px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--hero-light-rgb) / 0.95), rgb(var(--coral-rgb) / 0.6) 40%, transparent 70%);
-  animation: boom-blob 0.6s ease-out forwards;
-}
-.shard {
-  position: absolute;
-  left: 76px;
-  top: 20px;
-  font-size: 17px;
-  opacity: 0;
-  animation: shard 0.9s var(--d) cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
-}
-.bld-fire {
-  position: absolute;
-  bottom: 4px;
-  font-size: 22px;
-  animation: fuse 0.15s steps(2) infinite, drop-in 0.3s var(--pop);
-}
-.bld-fire.f1 { left: 30px; font-size: 26px; }
-.bld-fire.f2 { left: 112px; font-size: 22px; animation-delay: 0.07s, 0.15s; }
 body.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+body.shake-soft { animation: shake-soft 0.35s linear; }
+@keyframes shake-soft {
+  20%, 60% { transform: translate(-2px, 1px); }
+  40%, 80% { transform: translate(2px, -1px); }
+}
 
 /* banner + toasts: glass that pops in with a spring. The banner's lower edge sits just above the
    board (top = bannerY from the scene, layout/framing.ts bannerBottom), so it never covers a seat. */
@@ -2907,41 +3108,150 @@ body.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
   30%, 50%, 70% { transform: translate(-7px, 3px); }
   40%, 60% { transform: translate(7px, -3px); }
 }
-@keyframes smoke-trail {
-  0% { opacity: 0.9; transform: translate(0, 0) scale(0.5); }
-  100% { opacity: 0; transform: translate(-22px, -6px) scale(1.4); }
+
+/* --- Personality pass (F48) ------------------------------------------------------------------- */
+.hud-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
-@keyframes smoke-rise {
-  0% { opacity: 0; transform: scale(0.4); }
-  20% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-40px) scale(1.6); }
+/* The last action is a sticker, not a line of text: mint call, gold raise, coral all-in. */
+.badge-action {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-family: var(--display);
+  letter-spacing: 0.03em;
+  color: var(--void);
+  background: rgb(var(--ivory-rgb) / 0.35);
+  animation: sticker 0.32s var(--pop);
 }
-@keyframes crash-pop {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-15deg); }
-  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(5deg); }
-  30% { transform: translate(-50%, -50%) scale(1) rotate(0); }
-  75% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+.badge-action:is(.k-check, .k-call) { background: var(--mint); }
+.badge-action:is(.k-bet, .k-raise) { background: var(--gold); }
+.badge-action.k-allin { color: var(--white); background: var(--coral-lo); }
+.badge-action.k-fold { color: rgb(var(--ivory-rgb) / 0.75); background: rgb(var(--ivory-rgb) / 0.14); }
+.badge-action.k-post { padding: 0; font-family: var(--sans); font-size: 9px; letter-spacing: 0; color: rgb(var(--ivory-rgb) / 0.6); background: none; }
+.badge-action.k-timeout { color: rgb(var(--ivory-rgb) / 0.8); background: rgb(var(--ivory-rgb) / 0.16); }
+@keyframes sticker {
+  from { transform: scale(1.8) rotate(-12deg); opacity: 0; }
 }
-@keyframes bld-rise {
-  from { transform: scaleY(0); opacity: 0; }
-  to { transform: scaleY(1); opacity: 1; }
+/* The result: a stamped, slightly crooked title over turning rays (kept inside the banner). */
+.banner {
+  overflow: hidden;
+  border: 2px solid var(--brass);
+  box-shadow: 0 0 0 3px rgb(var(--rail-rgb) / 0.9), 0 18px 40px -8px rgb(var(--shade-rgb) / 0.7), 0 0 34px rgb(var(--gold-rgb) / 0.25);
 }
-@keyframes bld-shake {
-  20% { transform: translateX(-3px) rotate(-3deg); }
-  50% { transform: translateX(3px) rotate(2deg); }
-  80% { transform: translateX(-1px); }
+.banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 520px;
+  height: 520px;
+  margin: -260px;
+  background: repeating-conic-gradient(rgb(var(--gold-rgb) / 0.2) 0 10deg, transparent 10deg 20deg);
+  animation: spin 24s linear infinite;
 }
-@keyframes bld-topple {
-  0% { transform: rotate(0); }
-  12% { transform: rotate(-6deg) translateX(-2px); }
-  100% { transform: rotate(78deg) translate(6px, 8px); opacity: 0.6; }
+.banner-title {
+  padding: 0 6px 3px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  -webkit-text-stroke: 5px var(--shade);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--shade);
+  rotate: -1.5deg;
 }
-@keyframes bld-sink {
-  to { transform: translateY(16px) scaleY(0.2); opacity: 0; }
+.banner-sub {
+  font-weight: 700;
 }
-@keyframes shard {
-  0% { opacity: 1; transform: rotate(var(--a)) translateX(0) rotate(0); }
-  60% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--a)) translateX(58px) rotate(320deg) translateY(30px); }
+/* The pot: a proper plaque. */
+.pot-label {
+  padding: 2px 14px 3px;
+  font-weight: 700;
+  border: 2px solid var(--brass);
+  background: linear-gradient(rgb(var(--ink-2-rgb) / 0.95), rgb(var(--ink-rgb) / 0.95));
+  box-shadow: 0 3px 0 var(--shade), 0 8px 16px rgb(var(--shade-rgb) / 0.4), inset 0 1px 0 rgb(var(--white-rgb) / 0.14);
+}
+.bet-pill {
+  font-weight: 700;
+  border-width: 1.5px;
+  background: rgb(var(--ink-rgb) / 0.9);
+  box-shadow: 0 2px 0 var(--shade);
+}
+.dock-btn {
+  width: 46px;
+  height: 46px;
+  font-size: 22px;
+  border: 2px solid rgb(var(--brass-rgb) / 0.55);
+}
+.emote-corner .dock-btn {
+  width: 54px;
+  height: 54px;
+  font-size: 28px;
+}
+.emote-corner .dock-pop {
+  bottom: 68px;
+}
+.emote-corner .dock-btn:hover {
+  transform: translateY(-3px) scale(1.08) rotate(-10deg);
+}
+.emote-corner .aim-tip {
+  left: 66px;
+  bottom: 8px;
+}
+/* Home: four aces dealt behind the logo. */
+.home-stack {
+  position: relative;
+  margin-top: 60px;
+}
+.card-fan {
+  position: absolute;
+  left: 50%;
+  top: -84px;
+}
+.card-fan i {
+  position: absolute;
+  left: -46px;
+  top: 0;
+  width: 92px;
+  height: 128px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-style: normal;
+  font-size: 52px;
+  color: var(--ink);
+  background: linear-gradient(var(--ivory), var(--ivory-edge));
+  box-shadow: 0 6px 14px rgb(var(--shade-rgb) / 0.55), inset 0 0 0 1px rgb(var(--white-rgb) / 0.6);
+  transform-origin: 50% 150%;
+  transform: rotate(calc(var(--i) * 15deg));
+  animation: fan-in 0.7s calc(0.25s + (var(--i) + 1.5) * 0.09s) var(--pop) backwards;
+}
+.card-fan i.red {
+  color: var(--coral-lo);
+}
+.card-fan b {
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  font-family: var(--display);
+  font-size: 22px;
+}
+.tagline b {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+@keyframes fan-in {
+  from { transform: translateY(120px) rotate(0); opacity: 0; }
+}
+.reduce-motion .banner::before,
+.reduce-motion .emote-rays,
+.reduce-motion .badge-action,
+.reduce-motion .card-fan i {
+  animation: none;
 }

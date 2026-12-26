@@ -174,4 +174,5 @@ def main():
     print(f"sprite.ts: {len(sprite)} entries")
 
 
-main()
+if __name__ == "__main__":
+    main()

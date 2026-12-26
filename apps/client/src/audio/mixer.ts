@@ -9,7 +9,7 @@ export type Sfx =
 /** effects: every action sound. music: the short jingle cues (new hand, river, all-in, the win). */
 export type Bus = "effects" | "music";
 /** Voice groups, each with its own cap (see CAPS). */
-export type Group = "card" | "chip" | "ui" | "cue";
+export type Group = "card" | "chip" | "ui" | "cue" | "fun";
 
 /** One sample to play: a sprite key prefix ("deal" picks deal_1..deal_7), level, delay, pitch spread and bus. */
 export type Layer = { prefix: string; gain: number; delay: number; spread: number; group: Group; bus: Bus };
@@ -18,7 +18,7 @@ export type SynthLayer = { synth: "thump"; gain: number } | { synth: "sting"; ga
 export type Recipe = (Layer | SynthLayer)[];
 
 /** Most voices per group at once, and in total; the oldest is cut when a new one would pass the cap. */
-export const CAPS: Record<Group, number> = { card: 4, chip: 6, ui: 3, cue: 1 };
+export const CAPS: Record<Group, number> = { card: 4, chip: 6, ui: 3, cue: 1, fun: 4 };
 export const TOTAL_CAP = 12;
 
 const L = (prefix: string, gain: number, group: Group, delay = 0, spread = 0.05): Layer => ({ prefix, gain, delay, spread, group, bus: "effects" });

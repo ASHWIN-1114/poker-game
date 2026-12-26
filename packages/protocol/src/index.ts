@@ -131,6 +131,7 @@ export const cooldownMs = (seconds: number) => Math.max(SPAM_MS, seconds * 1000)
 export const EMOTES = [
   "wave", "laugh", "cry", "angry", "clap", "thumbs", "think", "cool", "shock", "sweat",
   "money", "poker", "fire", "skull", "eyes", "pray", "gg", "sleep", "clown", "crossed",
+  "dab", "lgtv",
 ] as const;
 export const THROWABLES = [
   "tomato", "egg", "pie", "poop", "bomb", "plane", "rose", "kiss", "confetti",

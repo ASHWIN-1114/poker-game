@@ -4,6 +4,7 @@
 // master output keeps stacked sounds (an all-in with chips flying) from clipping. If the files can't
 // load, every sound falls back to the synthesizer (synth.ts), so the game is never silent.
 import { Howl, Howler } from "howler";
+import { EMOTE_SPRITE } from "./emoteSprite";
 import { SPRITE } from "./sprite";
 import { busGain, jitterRate, parseMix, pickVariant, recipe, Voices, type Layer, type Mix, type Sfx, type SynthLayer } from "./mixer";
 import { fallback, sting, thump } from "./synth";
@@ -12,6 +13,7 @@ export type { Bus, Mix, Sfx } from "./mixer";
 
 const BASE = "/assets/sfx/";
 const KEYS = Object.keys(SPRITE);
+const EMOTE_KEYS = Object.keys(EMOTE_SPRITE);
 const MIX_KEY = "vr:mix";
 
 let mix: Mix = parseMix(localStorage.getItem(MIX_KEY), localStorage.getItem("vr:vol"));
@@ -20,6 +22,9 @@ const listeners = new Set<(m: Mix) => void>();
 let unlocked = false;
 let sprite: Howl | null = null;
 let spriteOk = false;
+/** Emote and throwable clips: a second file, loaded alongside, so the table sounds never wait for it. */
+let emotes: Howl | null = null;
+let emotesOk = false;
 let synthBus: GainNode | null = null;
 const voices = new Voices();
 const lastVariant = new Map<string, string>();
@@ -44,6 +49,13 @@ function init() {
     pool: 16,
     onload: () => (spriteOk = true),
     onloaderror: () => (spriteOk = false),
+  });
+  emotes = new Howl({
+    src: [BASE + "emotes.ogg", BASE + "emotes.mp3"],
+    sprite: Object.fromEntries(Object.entries(EMOTE_SPRITE).map(([k, [a, d]]) => [k, [a, d] as [number, number]])),
+    pool: 6,
+    onload: () => (emotesOk = true),
+    onloaderror: () => (emotesOk = false),
   });
   sprite.on("end", (id: number) => voices.end(id));
   sprite.on("stop", (id: number) => voices.end(id));
@@ -131,6 +143,35 @@ export function setMix(patch: Partial<Mix>) {
 export function onMix(fn: (m: Mix) => void) {
   listeners.add(fn);
   return () => void listeners.delete(fn);
+}
+
+const fun = new Voices();
+
+/**
+ * Play a clip of the emotes sprite ("dab" picks dab_1, "laugh" one of its two). False when the file isn't
+ * there (yet), so the caller can fall back; true when it played or was rightly silent.
+ */
+export function playClip(prefix: string, gain: number, spread = 0.03): boolean {
+  if (!unlocked || mix.muted) return true;
+  init();
+  if (!emotes || !emotesOk) return false;
+  const level = gain * busGain(mix, "effects");
+  const key = pickVariant(prefix, EMOTE_KEYS, lastVariant.get(prefix), Math.random);
+  if (!key) return false;
+  if (level <= 0) return true;
+  lastVariant.set(prefix, key);
+  const h = emotes;
+  const now = performance.now();
+  for (const old of fun.admit("fun", now)) {
+    h.fade(h.volume(old) as number, 0, 40, old);
+    setTimeout(() => h.stop(old), 50);
+  }
+  const id = h.play(key);
+  h.volume(level, id);
+  h.rate(jitterRate(spread, Math.random), id);
+  fun.add(id, "fun", now);
+  h.once("end", () => fun.end(id), id);
+  return true;
 }
 
 /**

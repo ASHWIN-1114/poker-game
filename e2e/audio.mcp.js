@@ -2,7 +2,7 @@
 // (filename: e2e/audio.mcp.js). One tab at 1280×720: first click unlocks audio; plays a few hands with
 // 2 bots; reports which sound files loaded (and their HTTP status), console errors, the Sound menu
 // (screenshot OUT/sound-menu.jpg: Mute, Effects, Music), that the mix is remembered after a reload,
-// and that only the one sprite (sfx.*) is ever downloaded: no background loop. It can't judge how
+// and that only the two sprites (sfx.*, emotes.*) are ever downloaded: no background loop. It can't judge how
 // things *sound*: that's your listening pass (plan 3.5).
 async (page) => {
   const PORT = 5173;
